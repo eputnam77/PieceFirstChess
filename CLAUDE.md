@@ -52,10 +52,10 @@ Which one moves the opponent, and how deep it thinks, is controlled by `opponent
 
 - `src/data/curriculum.js` — the 99 items (id, tier, PF step, prereqs, mastery test). The single source of truth for *what* is learned.
 - `src/data/curriculum-positions.js` — merges drill positions per item from six sources; the `type` field on each position selects a drill component. Every item has content, and `session.test.js` fails if one does not.
-- `src/lib/srs.js` + `srs-db.js` — FSRS-6 scheduler and its own IndexedDB (`chess-srs-db`, v2: `cards` + `errors`).
+- `src/lib/srs.js` + `srs-db.js` — FSRS-6 scheduler and its own IndexedDB (`chess-srs-db`, v4: `cards`, `errors`, `events`, `bands`).
 - `src/lib/session.js` — the queue builder: reviews, then items on your weakest PF step, then new material, fitted to a minute budget. Shows a rotating window of positions per item rather than all of them.
 - `src/lib/pf-error-log.js` — tags each analysed mistake with the PF step that would have caught it. `App.jsx` folds a finished game's report into the tally, and the tally reorders the queue.
-- Drill components, one per position `type`: `study-mode.jsx` (`puzzle`, `line`), `endgame-drill.jsx`, `blunder-check-drill.jsx`, `protocol-drill.jsx`, `tabiya-card.jsx`, `structure-drill.jsx`. All take `position`/`onMiss`/`onHelp`/`onResolve` and are dispatched by `DRILL_COMPONENTS` in `study-mode.jsx`.
+- Drill components — twelve position `type`s over eight components, since several types share one: `study-mode.jsx` (`puzzle`, `line`), `endgame-drill.jsx`, `blunder-check-drill.jsx`, `protocol-drill.jsx` (`protocol`, `completion`), `tabiya-card.jsx`, `structure-drill.jsx`, `@pf/step-drill.jsx` (`stepdrill`, `cue`), `@pf/scan-drill.jsx` (`scan`, `sweep`). All take `position`/`onMiss`/`onHelp`/`onResolve` and are dispatched by `DRILL_COMPONENTS` in `study-mode.jsx`.
 - `curriculum-dashboard.jsx` — all 99 items with per-item state, and the way to drill any single one.
 
 **Generated and certified content.** Tactical and mating positions are imported from the CC0 Lichess database by `npm run import:puzzles` (theme tags plus board-level detectors in `scripts/puzzle-matchers.js`; `scripts/zstd-frames.js` exists because the archive is multi-frame zstd and Node's decompressor silently stops after the first frame). Tier 4/5 tabiya are SAN lines in `src/data/tabiya.js` replayed by `src/lib/tabiya.js` — no hand-written FENs. Endgame and play-out FENs are certified against Stockfish by `npm run verify:endgames`, which is a gate: no position ships without passing it.

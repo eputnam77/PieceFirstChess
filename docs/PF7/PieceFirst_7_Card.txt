@@ -1,4 +1,5 @@
 PIECEFIRST 7 — OVER-THE-BOARD CARD
+v1.1 - eight steps
 
 PF1 RESET
 What did the opponent's last move change?
@@ -11,6 +12,11 @@ My checks -> captures -> threats.
 
 PF4 BREAK
 Is there a necessary or favorable pawn break?
+
+PF4.5 PREVENT
+What do they want over their next 3-5 moves?
+If they had a free move, what would it be?
+Can I take that square, file, or piece away instead?
 
 PF5 PIECEFIRST
 What is my worst piece?
@@ -34,3 +40,8 @@ Weak squares | Open lines | Passed pawns | Initiative | Trades
 
 LOW-TIME VERSION
 Check? Threat? My checks/captures? Worst piece? Blunder scan.
+(PF2 PF3 PF5 PF7. Drops PF1, PF4, PF4.5, PF6 - never the blunder scan.)
+
+STUCK
+Two candidates still equal after your allotted time?
+Play the one leaving more pieces defended and fewer squares weak. Move on.
