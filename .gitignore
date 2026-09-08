@@ -3,3 +3,4 @@ dist
 .env
 dist/index.html
 .DS_Store
+build/

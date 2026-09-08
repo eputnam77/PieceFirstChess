@@ -22,6 +22,8 @@
     "verify:drills": "node --import ./scripts/register-aliases.js scripts/verify-drills.js",
     "certify:drills": "node --import ./scripts/register-aliases.js scripts/verify-drills.js --engine",
     "import:puzzles": "node scripts/import-lichess-puzzles.js",
+    "build:epub": "node --import ./scripts/register-aliases.js scripts/build-epub.js",
+    "generate:diagrams": "node --import ./scripts/register-aliases.js scripts/generate-handbook-diagrams.js",
     "generate:scan": "node --import ./scripts/register-aliases.js scripts/generate-scan-drills.js",
     "simulate:band": "node --import ./scripts/register-aliases.js scripts/simulate-band.js"
   },

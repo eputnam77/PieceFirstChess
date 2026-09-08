@@ -16,9 +16,14 @@ Version 1.1 — Standard / Classical Chess
 > `src/data/curriculum-positions.js`. Part XIX says why they are not copied
 > here, and Part XX says what they are.
 >
-> Companion documents: `PieceFirst_7_Card.txt` (the over-the-board card),
-> `LEARNING-SYSTEM.md` (curriculum design and sequencing), and
-> `../IMPLEMENTATION-PLAN.md` (the build order of record).
+> Companion documents: `PieceFirst_7_Study_Guide.md` (the same system shown on
+> boards — 93 annotated diagrams, one line of text each),
+> `PieceFirst_7_Card.txt` (the over-the-board card), `LEARNING-SYSTEM.md`
+> (curriculum design and sequencing), and `../IMPLEMENTATION-PLAN.md` (the
+> build order of record).
+>
+> **Read the study guide first if you want to apply the protocol rather than
+> understand it.** This file argues; that one shows.
 
 ## Purpose
 
