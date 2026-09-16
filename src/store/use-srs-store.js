@@ -43,7 +43,7 @@ const useSrsStore = create((set, get) => ({
     set({ isLoading: true, error: null });
     try {
       // `readBands` swallows its own failures and returns {}, which the
-      // session builder reads as "no band" — the pre-staircase behaviour.
+      // session builder reads as "no band" — the pre-staircase behavior.
       const [all, tally, bands] = await Promise.all([
         getAllCards(),
         getErrorTally().catch(() => null),
@@ -113,7 +113,7 @@ const useSrsStore = create((set, get) => ({
   /**
    * Fold a finished game's errors into the failure-step tally.
    *
-   * Called once per analysed game. This is the input side of the feedback loop:
+   * Called once per analyzed game. This is the input side of the feedback loop:
    * what you actually got wrong over the board decides what gets promoted in
    * tomorrow's queue.
    * @param {object[]} blunders entries from `analyzeFullGame().blunders`

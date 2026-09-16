@@ -8,7 +8,7 @@
  * arrow is derived from a move the application already stores — a puzzle's
  * `solution`, a blunder check's `candidate` and `refutation`, a step drill's
  * `claim.moves`, a scan drill's proved `targets`. The annotation layer chooses
- * which of those to draw and in what colour; it never invents one.
+ * which of those to draw and in what color; it never invents one.
  *
  * That is what keeps `docs/PF7/PieceFirst_7_Study_Guide.md` honest. If a
  * position is corrected in `src/data`, the diagram changes with it on the next

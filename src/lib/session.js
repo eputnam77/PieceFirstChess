@@ -132,7 +132,7 @@ export const getLearnedIds = (cards = []) =>
  *
  * Rotating by review count means repeated reviews of the same item are not
  * repeated reviews of the same three boards — which is the difference between
- * learning a pattern and memorising a position.
+ * learning a pattern and memorizing a position.
  * @param {object[]} positions every position for the item
  * @param {number} reps how many times the item has been reviewed
  * @param {number} [limit] how many to show
@@ -158,7 +158,7 @@ export const selectPositions = (
  * When the item's PieceFirst step has a difficulty band, selection goes
  * through the adaptive staircase (§81.3, D4); otherwise it is the plain
  * rotation this has always been. A learner with no band — a fresh install, or
- * a step with no rated content — gets exactly today's behaviour.
+ * a step with no rated content — gets exactly today's behavior.
  * @param {object} item the curriculum item
  * @param {object|null} card its SRS card
  * @param {string} kind why it is in the queue

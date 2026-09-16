@@ -110,7 +110,7 @@ export const HINT_PIECE_CONTEXTS = {
   q: [
     "Your queen has a lot of potential energy here — unleash it.",
     "Look for where your queen creates multiple threats.",
-    "Queen moves often combine attack with defence.",
+    "Queen moves often combine attack with defense.",
   ],
   k: [
     "King safety matters — consider your king's position.",

@@ -28,7 +28,7 @@
  *
  * Per D15, a Lichess puzzle rating is *population difficulty* — the share of
  * players who solve it — and not a per-PF-step scale for one learner. So this
- * number is labelled "puzzle difficulty" everywhere it is shown, and it is not
+ * number is labeled "puzzle difficulty" everywhere it is shown, and it is not
  * shown at all until a step has `MIN_REPS_TO_SHOW` counted reps behind it.
  *
  * ## Known limit, in the content rather than the code
@@ -137,7 +137,7 @@ const isRated = (position) => typeof position?.rating === "number";
  * The rotation `selectPositions` has always used, over an arbitrary list.
  *
  * Repeated reviews of one item must not be repeated reviews of the same three
- * boards, which is the difference between learning a pattern and memorising a
+ * boards, which is the difference between learning a pattern and memorizing a
  * position. Band filtering happens first and then this rotates what survives,
  * so both properties hold at once.
  */

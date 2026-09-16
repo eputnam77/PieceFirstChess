@@ -8,9 +8,9 @@
  * the position is legal, is not already finished, and that the engine's verdict
  * actually matches the declared goal. That gate exists because the original
  * `endgames.js` data did not survive it: a "two bishops mate" had both bishops
- * on dark squares (unwinnable), a "wrong-coloured bishop" draw had no pawn at
- * all, and several K+P endings labelled "promote" are dead drawn against
- * correct defence — drills the student could never complete.
+ * on dark squares (unwinnable), a "wrong-colored bishop" draw had no pawn at
+ * all, and several K+P endings labeled "promote" are dead drawn against
+ * correct defense — drills the student could never complete.
  *
  * Goals are deliberately reduced to two objectively detectable outcomes:
  * WIN   – reach checkmate within the move budget
@@ -52,7 +52,7 @@ export const ENDGAME_DRILLS = [
     goal: GOAL.WIN,
     studentColor: "white",
     maxMoves: 30,
-    prompt: "Mate the black king from the centre. Avoid stalemate.",
+    prompt: "Mate the black king from the center. Avoid stalemate.",
     concept: "Shrink the box a rank at a time; never stalemate.",
   },
 
@@ -63,7 +63,7 @@ export const ENDGAME_DRILLS = [
     goal: GOAL.WIN,
     studentColor: "white",
     maxMoves: 30,
-    prompt: "Queen and king against a bare king in the centre. Mate it.",
+    prompt: "Queen and king against a bare king in the center. Mate it.",
     concept:
       "Cut the king's space with the queen a rank at a time, then walk your own king up to finish.",
   },
@@ -76,7 +76,7 @@ export const ENDGAME_DRILLS = [
     maxMoves: 25,
     prompt: "You have queen and king against a bare king. Mate it.",
     concept:
-      "The same box works from either colour; the queen needs no checks at all until your king arrives.",
+      "The same box works from either color; the queen needs no checks at all until your king arrives.",
   },
   {
     id: "kqk-stalemate-trap",
@@ -182,7 +182,7 @@ export const ENDGAME_DRILLS = [
     maxMoves: 50,
     prompt: "Two bishops against a bare king. Drive it to a corner.",
     concept:
-      "Any corner will do. Unlike bishop and knight, two bishops cover both colours between them.",
+      "Any corner will do. Unlike bishop and knight, two bishops cover both colors between them.",
   },
   {
     id: "two-bishops-corner",
@@ -468,7 +468,7 @@ export const ENDGAME_DRILLS = [
     prompt:
       "The pawns are locked and neither king can be improved. Do not be the one who gives way.",
     concept:
-      "When every move worsens your position you are in zugzwang. Recognise it early and steer for the repetition.",
+      "When every move worsens your position you are in zugzwang. Recognize it early and steer for the repetition.",
   },
   {
     id: "zugzwang-front-block",
@@ -621,7 +621,7 @@ export const ENDGAME_DRILLS = [
     studentColor: "white",
     maxMoves: 30,
     prompt:
-      "A knight pawn instead of a centre pawn. The bridge still works. Find it.",
+      "A knight pawn instead of a center pawn. The bridge still works. Find it.",
     concept:
       "The bridge needs three files of space on one side, and a knight pawn just barely has them.",
   },
@@ -634,7 +634,7 @@ export const ENDGAME_DRILLS = [
     goal: GOAL.HOLD,
     studentColor: "black",
     maxMoves: 25,
-    prompt: "Hold the third-rank defence, then check from behind.",
+    prompt: "Hold the third-rank defense, then check from behind.",
     concept: "Sit on the sixth until the pawn advances, then check from afar.",
   },
 
@@ -658,9 +658,9 @@ export const ENDGAME_DRILLS = [
     studentColor: "white",
     maxMoves: 25,
     prompt:
-      "You are the defender for once. Set up the third-rank defence and hold.",
+      "You are the defender for once. Set up the third-rank defense and hold.",
     concept:
-      "The method is colour-blind: rook on the rank three in front of the pawn, king in front of the pawn.",
+      "The method is color-blind: rook on the rank three in front of the pawn, king in front of the pawn.",
   },
   {
     id: "philidor-check-from-behind",
@@ -681,12 +681,12 @@ export const ENDGAME_DRILLS = [
     goal: GOAL.HOLD,
     studentColor: "black",
     maxMoves: 25,
-    prompt: "Third-rank defence again, this time against an f-pawn. Hold it.",
+    prompt: "Third-rank defense again, this time against an f-pawn. Hold it.",
     concept:
       "The rook does not have to sit on the pawn's file. Anywhere on that rank does the same job.",
   },
 
-  // ── E-12 Short-side and long-side defence ──────────────────────────────────
+  // ── E-12 Short-side and long-side defense ──────────────────────────────────
   {
     id: "short-side-defence",
     itemId: "E-12",
@@ -865,7 +865,7 @@ export const ENDGAME_DRILLS = [
       "When the defending king is out of range, king and rook simply collect the pawn. No sacrifice needed.",
   },
 
-  // ── E-15 Wrong-coloured bishop and rook pawn ───────────────────────────────
+  // ── E-15 Wrong-colored bishop and rook pawn ───────────────────────────────
   {
     id: "wrong-bishop",
     itemId: "E-15",
@@ -875,7 +875,7 @@ export const ENDGAME_DRILLS = [
     maxMoves: 15,
     prompt:
       "White has a bishop and a pawn. Head for the corner the bishop cannot cover.",
-    concept: "A rook pawn plus the wrong-coloured bishop is only a draw.",
+    concept: "A rook pawn plus the wrong-colored bishop is only a draw.",
   },
 
   {
@@ -912,7 +912,7 @@ export const ENDGAME_DRILLS = [
     prompt:
       "Black has bishop and h-pawn against your bare king. Find the drawing square.",
     concept:
-      "Head for the corner in front of the pawn and compare its colour with the bishop's. That is the whole assessment.",
+      "Head for the corner in front of the pawn and compare its color with the bishop's. That is the whole assessment.",
   },
   {
     id: "wrong-bishop-run-for-it",
@@ -923,10 +923,10 @@ export const ENDGAME_DRILLS = [
     maxMoves: 15,
     prompt: "You are not in the corner yet. Get there before the pawn does.",
     concept:
-      "Recognising the draw is worth nothing if the king has already walked the wrong way. Head for the corner immediately.",
+      "Recognizing the draw is worth nothing if the king has already walked the wrong way. Head for the corner immediately.",
   },
 
-  // ── E-16 Opposite-coloured bishops ─────────────────────────────────────────
+  // ── E-16 Opposite-colored bishops ─────────────────────────────────────────
   {
     id: "opposite-bishops",
     itemId: "E-16",
@@ -935,7 +935,7 @@ export const ENDGAME_DRILLS = [
     studentColor: "black",
     maxMoves: 25,
     prompt: "Two pawns down with opposite bishops. Blockade and hold.",
-    concept: "Blockade on the colour your own bishop controls.",
+    concept: "Blockade on the color your own bishop controls.",
   },
 
   {
@@ -946,7 +946,7 @@ export const ENDGAME_DRILLS = [
     studentColor: "white",
     maxMoves: 25,
     prompt:
-      "Two pawns down with bishops of opposite colour. Set up the blockade.",
+      "Two pawns down with bishops of opposite color. Set up the blockade.",
     concept:
       "Put the blockade on squares your own bishop controls; the enemy bishop can then never dislodge it.",
   },
@@ -960,7 +960,7 @@ export const ENDGAME_DRILLS = [
     prompt:
       "Two connected passers against your bishop and king. Stop them both.",
     concept:
-      "One pawn is stopped by the bishop, the other by the king. With opposite bishops that division of labour is usually enough.",
+      "One pawn is stopped by the bishop, the other by the king. With opposite bishops that division of labor is usually enough.",
   },
   {
     id: "opposite-bishops-far-bishop",
@@ -972,7 +972,7 @@ export const ENDGAME_DRILLS = [
     prompt:
       "Your bishop is on the far side of the board. Get it onto the blockading diagonal in time.",
     concept:
-      "With opposite bishops the defence is a diagonal, not a square. Pick the long one and the pawns never move again.",
+      "With opposite bishops the defense is a diagonal, not a square. Pick the long one and the pawns never move again.",
   },
   {
     id: "opposite-bishops-defend-white",
@@ -1009,7 +1009,7 @@ export const ENDGAME_DRILLS = [
     maxMoves: 30,
     prompt: "Bishop against knight with pawns on both wings. Keep the balance.",
     concept:
-      "Pawns on both wings favour the bishop, but only if you actually create play on both. Otherwise it is just a draw.",
+      "Pawns on both wings favor the bishop, but only if you actually create play on both. Otherwise it is just a draw.",
   },
   {
     id: "knight-vs-bishop-black",
@@ -1033,7 +1033,7 @@ export const ENDGAME_DRILLS = [
     prompt:
       "A locked pawn chain, knight against bishop. Hold, and notice which piece has the moves.",
     concept:
-      "Fixed pawns on one colour blunt the bishop; the knight hops over the chain and is at least its equal.",
+      "Fixed pawns on one color blunt the bishop; the knight hops over the chain and is at least its equal.",
   },
   {
     id: "bishop-open-position",
@@ -1078,7 +1078,7 @@ export const ENDGAME_DRILLS = [
     goal: GOAL.WIN,
     studentColor: "white",
     maxMoves: 40,
-    prompt: "A centre pawn one square from queening. Win it.",
+    prompt: "A center pawn one square from queening. Win it.",
     concept:
       "Check the king onto the promotion square itself. That is the free tempo you need to bring your own king closer.",
   },
@@ -1090,7 +1090,7 @@ export const ENDGAME_DRILLS = [
     studentColor: "white",
     maxMoves: 20,
     prompt:
-      "The same technique as against a centre pawn, but it fails here. Play it out and find the reason.",
+      "The same technique as against a center pawn, but it fails here. Play it out and find the reason.",
     concept:
       "On a bishop pawn the king steps into the corner and stalemate saves Black. Check the file before you start.",
   },
@@ -1158,9 +1158,9 @@ export const ENDGAME_DRILLS = [
     studentColor: "white",
     maxMoves: 20,
     prompt:
-      "A pawn down with opposite-coloured bishops. Keep the king on the blockade square and the extra pawn never matters.",
+      "A pawn down with opposite-colored bishops. Keep the king on the blockade square and the extra pawn never matters.",
     concept:
-      "With opposite-coloured bishops, a blockade on a square the enemy bishop can never attack cannot be broken. Recognise one and stop calculating.",
+      "With opposite-colored bishops, a blockade on a square the enemy bishop can never attack cannot be broken. Recognize one and stop calculating.",
   },
 ];
 

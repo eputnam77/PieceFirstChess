@@ -16,6 +16,8 @@ const NON_CHAT_MESSAGE_TYPES = new Set([
   "gm-thought",
 ]);
 
+// Matches what the student types, so it keeps both spellings on purpose. The
+// repo writes U.S. English; a learner in London does not.
 const SUMMARY_REQUEST_PATTERN =
   /\b(summary|summarize|summarise|recap|recapitulate|what have we discussed|catch me up)\b/i;
 const DEFAULT_ACTIVE_CONTEXT_TARGET_TOKENS = 6000;

@@ -150,7 +150,7 @@ def analyse_position(
 ) -> Dict:
     mover = board.turn
 
-    best_infos = engine.analyse(
+    best_infos = engine.analyze(
         board,
         chess.engine.Limit(depth=depth),
         multipv=multipv,
@@ -162,7 +162,7 @@ def analyse_position(
     best_move = best_info["pv"][0]
     best_score = score_cp(best_info["score"], mover)
 
-    played_info = engine.analyse(
+    played_info = engine.analyze(
         board,
         chess.engine.Limit(depth=depth),
         root_moves=[played],

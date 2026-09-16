@@ -2,12 +2,12 @@
  * The book cover, as one SVG document.
  *
  * Drawn rather than photographed, from the same primitives as the diagrams
- * inside: the board's own two colours, the application's piece glyphs, and the
+ * inside: the board's own two colors, the application's piece glyphs, and the
  * annotation language the book teaches — a solid arrow for the move to play, a
  * dotted one for an idea, a dash-dot ring for the move that loses. The cover is
  * a diagram, which is the argument the book makes.
  *
- * Sized 1600x2560 (Amazon's recommended cover ratio) and rasterised to PNG by
+ * Sized 1600x2560 (Amazon's recommended cover ratio) and rasterized to PNG by
  * `build-epub.js`.
  */
 
@@ -40,8 +40,8 @@ const CROP_Y = 1180;
 const piece = (key, column, row) =>
   `<svg x="${CROP_X + column * CELL}" y="${CROP_Y + row * CELL}" width="${CELL}" height="${CELL}" viewBox="0 0 45 45">${pieceGlyph(key)}</svg>`;
 
-/** Centre of a crop cell. */
-const centre = (column, row) => ({
+/** Center of a crop cell. */
+const center = (column, row) => ({
   x: CROP_X + column * CELL + CELL / 2,
   y: CROP_Y + row * CELL + CELL / 2,
 });
@@ -55,8 +55,8 @@ const centre = (column, row) => ({
  */
 const arrow = ([fromColumn, fromRow], [toColumn, toRow], kind) => {
   const { color, dash } = PRINT_KINDS[kind];
-  const start = centre(fromColumn, fromRow);
-  const end = centre(toColumn, toRow);
+  const start = center(fromColumn, fromRow);
+  const end = center(toColumn, toRow);
   const dx = end.x - start.x;
   const dy = end.y - start.y;
   const length = Math.hypot(dx, dy);
@@ -90,7 +90,7 @@ const crop = () => {
     }
   }
 
-  const loose = centre(3, 0);
+  const loose = center(3, 0);
   return [
     ...squares,
     // The move that loses: a ring in the "bad" kind, on the loose piece.

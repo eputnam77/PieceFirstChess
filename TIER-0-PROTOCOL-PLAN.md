@@ -44,7 +44,7 @@ literature puts one after the last (PRD §80.1). The full ladder, per PF step:
 | 2 | `completion` | Seven steps are filled in; supplies the missing one |
 | 3 | `stepdrill` | Answers that step alone on a fresh position, multiple choice |
 | 4 | `scan` / `sweep` / `blundercheck` | Many fast reps of the same question |
-| 5 | `protocol` unlabelled, or `cue` | Isn't told which step applies, and has to notice |
+| 5 | `protocol` unlabeled, or `cue` | Isn't told which step applies, and has to notice |
 
 Rung 4 is why this step now waits on `sweep`: rungs 1–3 are cheap and hand-authored,
 and rung 4 is not authorable at volume — it has to be generated (PRD §79.2).
@@ -137,7 +137,7 @@ see PRD §82.4), and hand-author the rest.
 The first draft leaned on `selectPositions` rotation to re-show the worked
 example. Replace that with a deliberate stage, driven off the `PF-PROTOCOL`
 card — and per decision D7 in `docs/IMPLEMENTATION-PLAN.md`, driven by
-demonstrated performance on unlabelled positions, with FSRS stability only as
+demonstrated performance on unlabeled positions, with FSRS stability only as
 the default trigger:
 
 | Stage | Default trigger | What is shown |
@@ -145,7 +145,7 @@ the default trigger:
 | 1 | new card | All eight steps, each with `STEP_HINTS` and a filled-in `stepAnswers` |
 | 2 | learning | All eight step names plus `STEP_HINTS`; learner answers each |
 | 3 | review, stability < 7d | Step names only, no hints; a prompt asks which steps were used |
-| 4 | stability ≥ 21d, and unlabelled reps passing | Nothing. Find the move; the protocol is checked only on a miss |
+| 4 | stability ≥ 21d, and unlabeled reps passing | Nothing. Find the move; the protocol is checked only on a miss |
 
 This is what gates the already-shipped `STEP_HINTS`: they stay exactly as
 written and become stage-1–2 content instead of unconditional. Kalyuga's
@@ -162,7 +162,7 @@ In `protocol-drills.js`, change the sequence to:
 → [stepdrill: PF1 → PF4 → PF4.5 → PF5 → PF6]
 → [cue drills]
 → interleave(remaining rehearsals, blunder-checks)   // unchanged from today
-                                                     // rehearsal tail runs unlabelled at stage 4
+                                                     // rehearsal tail runs unlabeled at stage 4
 ```
 
 `selectPositions` already shows a rotating window of `POSITIONS_PER_ITEM` (3)

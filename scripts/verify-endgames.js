@@ -4,9 +4,9 @@
  *
  * Why this exists: the original `src/data/endgames.js` shipped positions that
  * contradicted their own labels — a "two bishops mate" with both bishops on
- * dark squares (insufficient material, unwinnable), a "wrong-coloured bishop"
- * draw with no pawn on the board, and several K+P endings labelled "promote"
- * that are dead drawn against correct defence. A drill you cannot complete
+ * dark squares (insufficient material, unwinnable), a "wrong-colored bishop"
+ * draw with no pawn on the board, and several K+P endings labeled "promote"
+ * that are dead drawn against correct defense. A drill you cannot complete
  * teaches nothing; a drill with the wrong verdict teaches something false.
  *
  * So no position ships without passing this script. Run:
@@ -25,14 +25,14 @@ import { ENDGAME_DRILLS, GOAL } from "../src/data/endgame-drills.js";
 import { createEngine, describeScore } from "./uci-engine.js";
 
 const MOVETIME_MS = Number(process.env.VERIFY_MOVETIME ?? 3000);
-/** Above this (in the student's favour) the position is a real win. */
+/** Above this (in the student's favor) the position is a real win. */
 export const WIN_THRESHOLD_CP = 200;
 /**
  * Inside this band the position counts as a genuine draw.
  *
  * Deliberately wider than "about zero": engines report a small material-based
  * plus in known fortress draws they cannot prove without tablebases. The
- * wrong-coloured-bishop draw evaluates near -1.00 at depth 35 while being a
+ * wrong-colored-bishop draw evaluates near -1.00 at depth 35 while being a
  * dead draw. The band still rejects anything actually decisive.
  */
 export const DRAW_BAND_CP = 150;
@@ -108,7 +108,7 @@ export const goalProblems = (drill, score) => {
   const { cp } = score;
   if (drill.goal === GOAL.WIN && cp < WIN_THRESHOLD_CP) {
     return [
-      `declared WIN but evaluates ${(cp / 100).toFixed(2)} — not winning, so the drill is uncompletable against correct defence`,
+      `declared WIN but evaluates ${(cp / 100).toFixed(2)} — not winning, so the drill is uncompletable against correct defense`,
     ];
   }
   if (drill.goal === GOAL.HOLD && Math.abs(cp) > DRAW_BAND_CP) {

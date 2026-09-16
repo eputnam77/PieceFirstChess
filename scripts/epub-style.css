@@ -2,7 +2,7 @@
  * PieceFirst 7 — e-reader stylesheet.
  *
  * Written for Kindle first: no fixed positioning, no CSS variables, no grid,
- * sizes in em, and every colour chosen to survive a greyscale screen. Body
+ * sizes in em, and every color chosen to survive a grayscale screen. Body
  * type is deliberately left to the reader's own font choice; only the
  * furniture — headings, rules, tables, callouts — is styled.
  */
@@ -111,7 +111,7 @@ pre code {
 /* ── Diagrams ─────────────────────────────────────────────────────────────── */
 
 /*
- * One board per block, centred, and deliberately not full width: a board is
+ * One board per block, centered, and deliberately not full width: a board is
  * square, so at 100% of a six-inch screen it fills the page and pushes its own
  * caption onto the next one. At 74% the board and the line that explains it
  * are read together, which is the whole design of the guide.

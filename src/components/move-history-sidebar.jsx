@@ -31,7 +31,7 @@ const qualityVariantMap = {
  * Accepts score as null | { cp: number|null, mate: number|null }
  */
 const EvalBar = ({ score }) => {
-  // Normalise: extract a numeric centipawn value and optional mate count
+  // Normalize: extract a numeric centipawn value and optional mate count
   let numericScore = null;
   let mateIn = null;
 

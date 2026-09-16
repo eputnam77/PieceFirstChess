@@ -101,7 +101,7 @@ describe("describePrediction", () => {
     });
   });
 
-  it("recognises the learner finding the engine's own move", () => {
+  it("recognizes the learner finding the engine's own move", () => {
     const prediction = describePrediction({
       fen: ITALIAN,
       playedUci: "d2d3",

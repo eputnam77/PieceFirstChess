@@ -50,7 +50,7 @@ The three recent code commits all survive intact:
 
 | Shipped | Verdict | Note |
 |---|---|---|
-| Tier-3 endgame content (`endgame-drills.js`, +793 lines) | Keep | `npm run verify:endgames` re-run on the audit: **94/94 certified**. This is exactly the model PRD §83.2 generalises to `verify:drills` |
+| Tier-3 endgame content (`endgame-drills.js`, +793 lines) | Keep | `npm run verify:endgames` re-run on the audit: **94/94 certified**. This is exactly the model PRD §83.2 generalizes to `verify:drills` |
 | Drill-board sizing fix (6 components) | Keep | Unrelated to this plan |
 | `ProtocolDrill` off-by-one fix | Keep | The ladder in step 10 builds directly on it |
 | `STEP_HINTS` in `protocol-drills.js` | Keep, then gate | Always-on scaffolding. PRD §80.3 says assistance must fade, so in step 10 these become the *stage 1–2* rendering rather than unconditional. Not a revert — a condition added around existing content |
@@ -85,9 +85,9 @@ left choosing between a section and its own footnote.
 | D4 | Adaptive band: `+15` correct / `−30` miss "converges to 80–85%" (§81.3) | **Arithmetically wrong** — that rule has zero drift at 66.7%. Use a **transformed staircase: difficulty up one step (50 rating points) after 4 consecutive correct, down one step on any miss** — converges to ≈84% with no model fitting. (The weighted-up-down equivalent, if per-answer deltas are wanted, is +15/−85, not +15/−30.) Simulate before shipping. Label the dashboard value **"puzzle difficulty"**, never a rating |
 | D5 | Wrong reason chip downgrades the move grade to `hard` (§78.4) | **No.** Move accuracy and explanation accuracy are two traces. Keep the objective move grade; schedule the concept card sooner instead. Several reason chips may be defensible |
 | D6 | Fixed non-skippable 20-rep warm-up floor (§82.5) | **Adaptive and skippable:** 3–10 reps per step, driven by recent live-game errors. A fixed floor overrides FSRS on stable skills and can eat a whole 20-minute session |
-| D7 | Scaffold fades at stability < 7d / ≥ 21d (§80.3) | Calendar thresholds are **defaults only**. Advance and restore the stage from demonstrated performance on fresh unlabelled transfer items — FSRS stability estimates card recall, not procedural fluency |
+| D7 | Scaffold fades at stability < 7d / ≥ 21d (§80.3) | Calendar thresholds are **defaults only**. Advance and restore the stage from demonstrated performance on fresh unlabeled transfer items — FSRS stability estimates card recall, not procedural fluency |
 | D8 | Verify LLM output by regexing SAN/UCI and numbers (notes §6.5) | **Schema-constrained JSON** whose claims carry IDs referencing the supplied engine payload; render the final sentence deterministically. Validate referenced moves against the frozen FEN. Regex over prose is too brittle to be the safety boundary |
-| D9 | OpenRouter attribution header `X-Title` (§84.2, notes §6.6) | Use **`X-OpenRouter-Title`**; `X-Title` is only the backward-compatible form. Also: OpenAI wire compatibility ≠ behavioural compatibility — tool/structured-output/streaming flags live **per curated model**, not per provider |
+| D9 | OpenRouter attribution header `X-Title` (§84.2, notes §6.6) | Use **`X-OpenRouter-Title`**; `X-Title` is only the backward-compatible form. Also: OpenAI wire compatibility ≠ behavioral compatibility — tool/structured-output/streaming flags live **per curated model**, not per provider |
 | D10 | Near-miss share 1 in 6 → "raise to 1 in 4" as research-derived (§75.4, §78.3) | Ship as a **named constant** with the importer and a test enforcing whatever it is set to; treat 1-in-4 as a hypothesis to compare, not a finding |
 | D11 | Priority order PF7 → PF2 → PF3 → PF6 → rest (§76) | This is the **cold-start prior**, not a permanent rule. Once the learner's own error tally has mass, it sets the weights |
 | D12 | Commit Gate default on ("Coached reveal", default on) (§77.1) | **Default off, behind a flag, for one instrumented pilot.** Selecting a candidate must never commit the game move or let the engine reply first: snapshot the queried FEN and use a reversible ghost-candidate interaction. Decide default-on from measured skip rate, completion rate, and added seconds per query |
@@ -113,14 +113,14 @@ depends on it.
 | 6 | ✅ **Commit Gate**, flag-off, ghost candidate, frozen FEN, `srs-db` v3 event store (D12) | medium | 4, 5 | One PF-tagged event per committed prediction; skip is one click; no game move can be committed by predicting |
 | 7 | ✅ Commit Gate pilot readout: skip rate, completion rate, added seconds, events/session | tiny | 6 | Enough data to decide the default honestly |
 | 8 | ✅ **PF7 Readout** card, beside Think Like a GM for one release | small | 4 | Eight one-clause lines, all engine- or detector-derived, "nothing obvious" allowed; no LLM on the path |
-| 9 | ✅ `npm run verify:drills` — generalise `verify-endgames.js`; certificate schema per D14; wire into CI | medium | 2, 4 | No generated position ships without a reproducible certificate |
+| 9 | ✅ `npm run verify:drills` — generalize `verify-endgames.js`; certificate schema per D14; wire into CI | medium | 2, 4 | No generated position ships without a reproducible certificate |
 | 10 | ✅ **`scan` / `sweep`** drills + generator (D13), untimed first, latency as telemetry (D3) | medium | 9 | 20 reps/minute, offline, deterministic; `sweep` gives partial credit; PF2 has a dedicated drill |
 | 11 | ✅ Adaptive warm-up (D6): 3–10 reps per step at the head of the queue, skippable | small | 10 | Session budget still honest with new `MINUTES_PER_POSITION` entries |
-| 12 | ✅ **Tier-0 ladder** — `TIER-0-PROTOCOL-PLAN.md` as revised, plus rungs 2 (`completion`) and 5 (unlabelled), `cue` type, scaffold stages (D7) | medium | 10 | Still 1 item, still 99; worked example → completion → `stepdrill` → speeded → unlabelled; `STEP_HINTS` shown only at stages 1–2 |
+| 12 | ✅ **Tier-0 ladder** — `TIER-0-PROTOCOL-PLAN.md` as revised, plus rungs 2 (`completion`) and 5 (unlabeled), `cue` type, scaffold stages (D7) | medium | 10 | Still 1 item, still 99; worked example → completion → `stepdrill` → speeded → unlabeled; `STEP_HINTS` shown only at stages 1–2 |
 | 13 | ✅ Lock visibility in `curriculum-dashboard.jsx` (§81.2) | small | — | Every locked item names its key in one sentence |
 | 14 | ✅ Adaptive band + stretch rep (D4), simulated before shipping | small | 10, 12 | Per-PF-step difficulty converges near the target band; a missed stretch rep neither lowers the band nor grades `again` |
 | 15 | **`compare` drills** — stronger / recovery / near-miss (D5, D10) | medium | 9 | One component, three generators; recovery graded on `practicalLoss`; near-miss share enforced by test |
-| 16 | **Personal deck** — `positions` store, own blunders as `compare` drills, then structurally similar family reps (GPT §82.2) | medium | 6, 15 | A Tuesday blunder returns Thursday with your own move as a candidate, and seeds discrimination reps rather than exact-FEN memorisation |
+| 16 | **Personal deck** — `positions` store, own blunders as `compare` drills, then structurally similar family reps (GPT §82.2) | medium | 6, 15 | A Tuesday blunder returns Thursday with your own move as a candidate, and seeds discrimination reps rather than exact-FEN memorization |
 | 17 | Recurrence escalation + retire, constants marked tunable (§82.3) | small | 16 | Pin announces itself once and states its exit condition |
 | 18 | Provider registry + OpenRouter (D8, D9); AI off by default in drills | small | — | Adding a provider is a data entry; every AI surface has an engine-authored fallback as its default rendering path |
 
@@ -150,7 +150,7 @@ touching the 99, the control bar, or requiring a key.
   in step 10.
 - **Numbers in §§75–82 are falsifiable parameters, not settled science.** Any
   ratio, threshold, or cadence ships as a named constant in one place.
-- **Instrument before defaulting.** Nothing becomes default-on for a behaviour
+- **Instrument before defaulting.** Nothing becomes default-on for a behavior
   change (the gate, the band, latency-driven scheduling) until the app's own
   data supports it.
 
@@ -197,7 +197,7 @@ reported **16,914 errors, every one of them `prettier/prettier` "Delete ␍"**:
 the index is LF, `core.autocrlf=true` checks the tree out as CRLF on Windows,
 and Prettier enforces LF. A lint gate that is red for a reason unrelated to the
 change under test is not a gate. Fixed with a `.gitattributes` pinning
-`* text=auto eol=lf` plus a one-off normalisation of the 171 affected
+`* text=auto eol=lf` plus a one-off normalization of the 171 affected
 working-tree files. `git diff` confirms this changed no committed content — the
 index was already LF. Lint is now **0 errors, 127 warnings**.
 
@@ -439,7 +439,7 @@ drill**, which was §80.4's whole point.
   otherwise clicking every square scores full marks.
 - A `sweep` with fewer than two answers is refused: it is a `scan` wearing a
   sweep's prompt, and it would teach stopping after the first click.
-- A drill with no answer is refused too. Recognising a safe position is a real
+- A drill with no answer is refused too. Recognizing a safe position is a real
   skill, but an empty drill cannot be told apart from a broken generator, and
   anything that cannot be told apart from a bug will be assumed to be one.
 - Deterministic: same corpus in the same order, same file out, on any machine.
@@ -541,7 +541,7 @@ teaching answer (Na3) and the detector's answer (Rh1) disagreed. The position
 was dropped rather than the check weakened.
 
 The scaffold (D7) is `src/pf/scaffold.js`: stage 1–4, calendar as the default
-and demonstrated performance as the trigger. Unlabelled reps — a rehearsal run
+and demonstrated performance as the trigger. Unlabeled reps — a rehearsal run
 at stage 3 or above — are logged to the v3 `events` store under their own
 source, and read back over a **window of the last ten**, not a lifetime tally.
 A lifetime tally stops responding: after fifty passes a bad week cannot move
@@ -709,7 +709,7 @@ Two things keep this honest rather than alarmist:
   train PF7 VERIFY properly and `scan`/`sweep` train PF2 recognition, so the
   learner meets more of these questions in Study than the in-game card answers.
   The gap is in the card and in candidate generation.
-- **One clause per step is a deliberate design choice** (§ step 8). Summarising
+- **One clause per step is a deliberate design choice** (§ step 8). Summarizing
   six checks in one clause is fine. *Never computing five of them* is not, and
   the two were never distinguished in writing until now.
 
@@ -745,7 +745,7 @@ outranks the rest.
   scheduler work.
 - **The `src/App.jsx` collapse.** Still not done, and now slightly larger: the
   Commit Gate added one hook call and two threaded props. It is merge-cost work,
-  not behaviour — PRD §85.3 wants one `usePieceFirst()` hook and one
+  not behavior — PRD §85.3 wants one `usePieceFirst()` hook and one
   `<PieceFirstLayer/>` mount, under 15 changed lines against upstream.
 - **Timing on scan drills.** Deliberately absent per D3 and §75.5: the
   infrastructure records latency, nothing schedules on it, and nothing will

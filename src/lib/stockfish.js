@@ -21,7 +21,7 @@ const MOVETIME = { easy: 150, medium: 800, hard: 2000 };
  * There is a single `_pending` slot, so two overlapping requests can orphan the
  * first: it is neither resolved nor rejected, and whatever awaits it waits
  * forever. Callers driving a UI need a way back from that; callers that do not
- * pass a timeout keep the original behaviour.
+ * pass a timeout keep the original behavior.
  * @returns {{wrap: Function, arm: Function}} settler wrapper plus timer starter
  */
 const createWatchdog = () => {
@@ -227,7 +227,7 @@ export class StockfishEngine {
    * @param {number} [movetimeMs] wall-clock ceiling on the search. A depth
    *   search has no time bound, and on the single-threaded lite WASM build a
    *   cluttered middlegame at depth 12 can take tens of seconds — fine for a
-   *   one-off report, far too slow for a drill that analyses every move. Set
+   *   one-off report, far too slow for a drill that analyzes every move. Set
    *   with `depth` and the engine stops at whichever limit it reaches first;
    *   set alone (`depth = 0`) for a purely time-boxed search. Callers driving
    *   an interactive board must set this — see `analysisBudget()` in

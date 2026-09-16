@@ -28,7 +28,7 @@ import { showsAnswers, showsHints, showsSteps } from "@pf/scaffold.js";
  *   blanks the eighth; the learner picks its answer from a short list, and
  *   there is no move at the end. The claim a completion makes is about the
  *   eight questions, not about a best move.
- * - **Rung 5, unlabelled.** At scaffold stage 4 the steps are not shown at
+ * - **Rung 5, unlabeled.** At scaffold stage 4 the steps are not shown at
  *   all — find the move; the protocol is checked only on a miss.
  *
  * `stage` comes from `scaffoldStage` and decides how much is on screen. It

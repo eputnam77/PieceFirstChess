@@ -28,7 +28,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import CommitGateStrip from "@pf/commit-gate-strip";
 
-// ── Quality colour map ────────────────────────────────────────────────────
+// ── Quality color map ────────────────────────────────────────────────────
 const QUALITY_STYLES = {
   Brilliant: {
     border: "border-cyan-500/60",
@@ -170,7 +170,7 @@ const formatCompactTokens = (value) => {
   return `${value}`;
 };
 
-// ── Eval score colour helper ──────────────────────────────────────────────
+// ── Eval score color helper ──────────────────────────────────────────────
 /**
  *
  */
@@ -197,7 +197,7 @@ const evalIcon = (wScore) => {
  *
  */
 const MoveChip = ({ move, idx }) => {
-  // Detect special SAN features for mini colouring
+  // Detect special SAN features for mini coloring
   const isCapture = move.includes("x");
   const isCheck = move.includes("+");
   const isMate = move.includes("#");

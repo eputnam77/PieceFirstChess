@@ -94,7 +94,7 @@ const TACTIC_CASES = [
 
 describe("mating-pattern detectors", () => {
   for (const [itemId, fen, ucis] of MATE_CASES) {
-    it(`recognises the archetype for ${itemId}`, () => {
+    it(`recognizes the archetype for ${itemId}`, () => {
       const matcher = matcherFor(itemId);
       expect(matcher?.match).toBeTypeOf("function");
       expect(matcher.match(context(fen, ucis))).toBe(true);
@@ -116,7 +116,7 @@ describe("mating-pattern detectors", () => {
 
 describe("tactical detectors", () => {
   for (const [itemId, fen, ucis] of TACTIC_CASES) {
-    it(`recognises the archetype for ${itemId}`, () => {
+    it(`recognizes the archetype for ${itemId}`, () => {
       const matcher = matcherFor(itemId);
       expect(matcher?.match).toBeTypeOf("function");
       expect(matcher.match(context(fen, ucis))).toBe(true);

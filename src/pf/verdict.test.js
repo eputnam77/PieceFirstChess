@@ -309,7 +309,7 @@ describe("isRealTactic", () => {
     expect(TACTIC_GAP_CP).toBe(150);
   });
 
-  it("honours a caller-supplied gap", () => {
+  it("honors a caller-supplied gap", () => {
     const lines = [
       line({ pvIdx: 1, scoreCp: 200, pv: ["d5e7"] }),
       line({ pvIdx: 2, scoreCp: 100, pv: ["f3g5"] }),

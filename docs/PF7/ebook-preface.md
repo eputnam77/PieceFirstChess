@@ -12,8 +12,8 @@ rule.
 
 ## Reading the diagrams
 
-Every board is annotated in the same five kinds. Each kind has both a colour
-and a line pattern, so the boards read on a grey screen as well as a colour
+Every board is annotated in the same five kinds. Each kind has both a color
+and a line pattern, so the boards read on a gray screen as well as a color
 one.
 
 | Kind | Line | Meaning |

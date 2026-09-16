@@ -113,7 +113,7 @@ const listNames = (ids) => ids.map((id) => nameOf(id)).join(" and ");
  *
  * The returned `sentence` is the whole point of the feature: one line naming
  * the key and the distance, per PRD §81.2 and §81.5 ("Z depends on Y, and Y is
- * not learned yet" — never a judgement about the learner).
+ * not learned yet" — never a judgment about the learner).
  * @param {object} item a curriculum item
  * @param {Set<string>} learned learned item ids, from `learnedIdSet`
  * @returns {{blockers: string[], startWith: string, distance: number,

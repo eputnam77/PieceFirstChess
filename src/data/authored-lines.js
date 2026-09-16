@@ -25,7 +25,7 @@
 /**
  * Légal's mate — two knights and a bishop, reached from the trap that made the
  * pattern famous. It is drilled from the sacrifice and again from the mate
- * itself, because recognising the finish and choosing to enter it are different
+ * itself, because recognizing the finish and choosing to enter it are different
  * skills.
  */
 const LEGALS_LINE = [

@@ -18,7 +18,7 @@ the app would mark wrong. Regenerate all 93 diagrams with
 
 <img src="diagrams/key-legend.svg" width="420" alt="Diagram key: green is the move to play, red loses, amber is the opponent's threat, blue is an idea, yellow is the last move">
 
-| Colour | Meaning |
+| Color | Meaning |
 |---|---|
 | Green | Play this. |
 | Red | This loses, or this is what can be won from you. |
@@ -130,7 +130,7 @@ e4. Answer with …Be7, …Nbd7, or …h6.
 
 <img src="diagrams/step-pf1-najdorf-e5.svg" width="400" alt="Black's e5 kicks the d4 knight and concedes the d5 square">
 
-…e5 kicks the knight and takes the centre. The price is a hole on d5 and a
+…e5 kicks the knight and takes the center. The price is a hole on d5 and a
 backward d6 pawn. The knight has Nb3, Nf5 and Nf3 — it is hit, not trapped.
 
 ## PF4 BREAK — attack a pawn chain at its base
@@ -142,7 +142,7 @@ backward d6 pawn. The knight has Nb3, Nf5 and Nf3 — it is hit, not trapped.
 …cxd4 now, against the base of the d4–e5 chain. …f6 against its head later.
 d4 is held only by c3 and the f3 knight, so take there first.
 
-**Black to move. The centre is locked. Where is the break?**
+**Black to move. The center is locked. Where is the break?**
 
 <img src="diagrams/step-pf4-kings-indian.svg" width="400" alt="Black prepares f5 with Ne8 or Nd7 first">
 
@@ -176,7 +176,7 @@ one reason. Bc2 keeps the bishop.
 
 <img src="diagrams/step-pf45-minority-defence.svg" width="400" alt="White plans b4 and b5, the minority attack">
 
-b2–b4–b5, then a trade on c6 that leaves you a weak pawn. Counter in the centre
+b2–b4–b5, then a trade on c6 that leaves you a weak pawn. Counter in the center
 or on the kingside. You will not win the queenside race.
 
 ## PF5 PIECEFIRST — improve your worst piece
@@ -362,7 +362,7 @@ Qe7 Bxe7, Qf5 exf5, Qf4 Bxf4, Qe6 Bxe6.
 
 <img src="diagrams/force-m-01-q.svg" width="330" alt="White to move: the back rank"> <img src="diagrams/force-m-01-a.svg" width="330" alt="Rd8+ forces Re8">
 
-**Rd8+.** …Re8 is the only defence.
+**Rd8+.** …Re8 is the only defense.
 
 <img src="diagrams/force-m-01-a2.svg" width="330" alt="Rxe8 is mate">
 
@@ -459,7 +459,7 @@ promote.
 
 ### Philidor (E-11)
 
-<img src="diagrams/end-philidor.svg" width="330" alt="The Philidor third-rank defence">
+<img src="diagrams/end-philidor.svg" width="330" alt="The Philidor third-rank defense">
 
 Sit on the sixth rank until the pawn advances, then check from behind.
 
@@ -470,11 +470,11 @@ Sit on the sixth rank until the pawn advances, then check from behind.
 Tarrasch's rule: rooks belong behind passed pawns — yours and theirs. Escort it
 home.
 
-### Wrong-coloured bishop (E-15)
+### Wrong-colored bishop (E-15)
 
-<img src="diagrams/end-wrong-bishop.svg" width="330" alt="Rook pawn with the wrong-coloured bishop">
+<img src="diagrams/end-wrong-bishop.svg" width="330" alt="Rook pawn with the wrong-colored bishop">
 
-A rook pawn plus the wrong-coloured bishop is a draw. Head for the corner the
+A rook pawn plus the wrong-colored bishop is a draw. Head for the corner the
 bishop cannot cover.
 
 ### Fortress (T-35)
@@ -586,7 +586,7 @@ and they are the two steps club players skip.
 | `src/data/lichess-positions.js` | The motifs in Part 4 and the blunder checks in Part 5 |
 | `src/data/endgame-drills.js` | The endgames in Part 6 |
 | `src/data/puzzles.js` | The gallery in Part 7 |
-| `scripts/handbook-diagrams.js` | Which of those each diagram draws, and in what colour |
+| `scripts/handbook-diagrams.js` | Which of those each diagram draws, and in what color |
 
 Fix a position in `src/data`, run `npm run generate:diagrams`, and this guide
 follows.

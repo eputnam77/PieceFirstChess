@@ -116,7 +116,7 @@ describe("the tier-0 deck", () => {
     const firstOf = (type) => types.indexOf(type);
     expect(firstOf("completion")).toBeLessThan(firstOf("stepdrill"));
     expect(firstOf("stepdrill")).toBeLessThan(firstOf("cue"));
-    // The six imported rehearsals are the unlabelled tail; they come last.
+    // The six imported rehearsals are the unlabeled tail; they come last.
     const lastLadder = Math.max(
       types.lastIndexOf("completion"),
       types.lastIndexOf("stepdrill"),

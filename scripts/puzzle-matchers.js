@@ -48,7 +48,7 @@ const rayDirections = (type) => {
 const findKing = (game, color) => game.findPiece({ type: "k", color })[0];
 
 /** Squares adjacent to `name`, clipped to the board. */
-const neighbours = (name) => {
+const neighbors = (name) => {
   const out = [];
   for (const [df, dr] of [...DIAGONALS, ...ORTHOGONALS]) {
     const file = fileOf(name) + df;
@@ -104,7 +104,7 @@ const isRoyalFork = (context) => {
  * second enemy piece directly behind it on the same ray.
  * @param {object} game position to read
  * @param {string} from square the pinning piece stands on
- * @param {string} enemy colour being pinned
+ * @param {string} enemy color being pinned
  * @returns {object[]} one `{ near, far }` per pin found
  */
 const pinsFrom = (game, from, enemy) => {
@@ -253,11 +253,11 @@ const isConnectedPassers = (context) => {
 /**
  * T-10: the move defends a friendly piece *through* an enemy piece.
  *
- * That is the whole motif: the defence only works because the line will clear
+ * That is the whole motif: the defense only works because the line will clear
  * once the enemy piece on it moves or is captured, so it has to be seen rather
  * than counted.
  * @param {object} context position facts for the puzzle
- * @returns {boolean} true when an x-ray defence was set up
+ * @returns {boolean} true when an x-ray defense was set up
  */
 const isXrayDefence = (context) => {
   const { after, student, firstMove } = context;
@@ -270,7 +270,7 @@ const isXrayDefence = (context) => {
     if (!near || near.piece.color !== enemy) continue;
     const far = firstOccupant(after, near.square, df, dr);
     if (!far || far.piece.color !== student) continue;
-    // A defence of something nobody is attacking is not a defence.
+    // A defense of something nobody is attacking is not a defense.
     if (after.attackers(far.square, enemy).length > 0) return true;
   }
   return false;
@@ -569,7 +569,7 @@ const isBlackburne = (facts) => {
   if (bishops.length < 2 || knights.length === 0) return false;
   // The knight must be part of the net, not idle on the far wing.
   return knights.some((name) =>
-    neighbours(facts.king).some((flight) =>
+    neighbors(facts.king).some((flight) =>
       facts.final.attackers(flight, facts.winner).includes(name),
     ),
   );

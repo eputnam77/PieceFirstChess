@@ -51,7 +51,7 @@ describe("tabiya data", () => {
     }
   });
 
-  it("does not ask you to memorise your way into a structure", () => {
+  it("does not ask you to memorize your way into a structure", () => {
     // A structure is reached from many openings; the drill that teaches it is
     // the play-out, not a move order.
     for (const entry of TABIYA.filter((item) => item.id.startsWith("S-"))) {

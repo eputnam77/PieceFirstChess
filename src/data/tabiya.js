@@ -8,7 +8,7 @@
  * Two ideas shape this file.
  *
  * **A card is a position plus its plans, never a move list.** The handbook's
- * rule is explicit: memorise moves only far enough to reach a position you
+ * rule is explicit: memorize moves only far enough to reach a position you
  * understand. So each entry stores the moves as the *route* to a tabiya, and
  * everything the student is actually meant to know lives in `card`.
  *
@@ -72,7 +72,7 @@ const STRUCTURES = [
       theirs:
         "Attack the base and the head of the chain: ...cxd4 and ...Qb6, ...Nge7–f5 and ...Rc8 against d4, then ...f6 against e5. Trade off the bad c8 bishop if allowed.",
       breaks:
-        "White: c4, or f4–f5 if Black's king lingers in the centre. Black: ...c5 (already played) and ...f6.",
+        "White: c4, or f4–f5 if Black's king lingers in the center. Black: ...c5 (already played) and ...f6.",
       placement:
         "White: c3, Nf3 heading for e5 or via d2–f1–g3, Be3 or Bf4, rooks e1 and c1. Black: Nc6, Nge7–f5, Qb6, Rc8, bishop out via d7.",
       worstPiece:
@@ -155,7 +155,7 @@ const STRUCTURES = [
     ],
     card: {
       yours:
-        "Expect b4–b5. Answer it with ...a6 and ...Rb8, or meet b5 with ...c5 or ...axb5. Reroute the passive pieces — ...Ne8–d6 and ...Nf8–e6 — and counter in the centre with ...Ne4 or on the kingside once White commits to the queenside.",
+        "Expect b4–b5. Answer it with ...a6 and ...Rb8, or meet b5 with ...c5 or ...axb5. Reroute the passive pieces — ...Ne8–d6 and ...Nf8–e6 — and counter in the center with ...Ne4 or on the kingside once White commits to the queenside.",
       theirs:
         "The minority attack: b4, Rb1, b5, leaving Black a backward c-pawn on a half-open file. Failing that, Ne5 and f3/e4 with a central push.",
       breaks:
@@ -211,7 +211,7 @@ const STRUCTURES = [
   },
   {
     id: "S-05",
-    title: "The closed e4/d3 centre",
+    title: "The closed e4/d3 center",
     side: "white",
     playOut: 12,
     line: [
@@ -241,7 +241,7 @@ const STRUCTURES = [
       placement:
         "White: Bb3, Re1, knight on g3 or e3, pawn h3, queen c2 or e2. Black: mirror it — ...Ba7, ...Ne7–g6, ...Re8, ...h6.",
       worstPiece:
-        "White's b1 knight until it reaches g3 or e3. Improving it is the whole manoeuvre.",
+        "White's b1 knight until it reaches g3 or e3. Improving it is the whole maneuver.",
       endgame:
         "Slightly better for whoever kept the more useful bishop; the structure itself is balanced.",
       avoidTrade:
@@ -361,7 +361,7 @@ const STRUCTURES = [
       yours:
         "The d6 pawn cannot be defended by another pawn, and the d-file is half open. Pile up on it: Rd1, Qd2 or Qe1–g3, a knight to b3 or f3, and provoke ...d5 or ...e5 only when it creates a second weakness.",
       theirs:
-        "Get rid of the weakness by playing ...d5 or ...e5 under favourable circumstances, or make it irrelevant with counterplay on the c-file and the long diagonal.",
+        "Get rid of the weakness by playing ...d5 or ...e5 under favorable circumstances, or make it irrelevant with counterplay on the c-file and the long diagonal.",
       breaks:
         "For the attacker, e5 or f5 to open lines at the pawn. For the defender, ...d5 or ...e5 — timing is everything.",
       placement:
@@ -409,10 +409,10 @@ const OPENINGS = [
       theirs:
         "...Ba7 or ...Bb6 to keep the bishop and pressure d4 and f2; ...Ne7–g6 with ...c6 and ...d5; or ...Re8, ...h6 and ...Be6.",
       breaks:
-        "d4, and only after Re1, c3 and the knight manoeuvre are in place. Early d4 gives Black the initiative.",
+        "d4, and only after Re1, c3 and the knight maneuver are in place. Early d4 gives Black the initiative.",
       placement: "Bb3, Re1, knight on g3 or e3, pawn h3, queen c2 or e2.",
       worstPiece:
-        "The b1 knight until it reaches g3 or e3. That manoeuvre is the opening.",
+        "The b1 knight until it reaches g3 or e3. That maneuver is the opening.",
       endgame:
         "Good for you if you keep the light-squared bishop while Black's is stuck behind ...e5 and ...d6.",
       avoidTrade:
@@ -521,7 +521,7 @@ const OPENINGS = [
     ],
     card: {
       yours:
-        "Hold d4 with c3 and pieces rather than passive defence, then use the space: Re1, Bf4 or Bg5, Nb1–d2–f1–g3, sometimes h4 and Nh2–g4. dxc5 followed by b4 is a real option when Black over-commits.",
+        "Hold d4 with c3 and pieces rather than passive defense, then use the space: Re1, Bf4 or Bg5, Nb1–d2–f1–g3, sometimes h4 and Nh2–g4. dxc5 followed by b4 is a real option when Black over-commits.",
       theirs:
         "...cxd4 and pressure on d4 with ...Qb6, ...Nf5 and ...Rc8; ...f6 against e5; and any chance to trade off the bad c8 bishop.",
       breaks:
@@ -531,7 +531,7 @@ const OPENINGS = [
       worstPiece:
         "Black's c8 bishop — the whole French. Your job is to keep it bad.",
       endgame:
-        "Favourable if the e5 wedge survives and Black's light bishop never got out.",
+        "Favorable if the e5 wedge survives and Black's light bishop never got out.",
       avoidTrade:
         "Do not let Black trade the light-squared bishop for free, and do not give up your dark-squared bishop while d4 still needs it.",
     },
@@ -596,7 +596,7 @@ const OPENINGS = [
     ],
     card: {
       yours:
-        "Bank the development lead: every move should gain a tempo on the queen or cover d5 and e4. Bd2 and Qe2 support Nd5 and a possible d4–d5; castle, connect, and open the centre while the queen is still awkward.",
+        "Bank the development lead: every move should gain a tempo on the queen or cover d5 and e4. Bd2 and Qe2 support Nd5 and a possible d4–d5; castle, connect, and open the center while the queen is still awkward.",
       theirs:
         "Consolidate with ...c6, ...Bf5, ...e6 and ...Nbd7, retreat the queen to c7, and equalise slowly in a sound if passive position.",
       breaks: "d4–d5, plus Ne4 and Nd5 jumps that behave like breaks.",
@@ -611,7 +611,7 @@ const OPENINGS = [
   },
   {
     id: "O-07",
-    title: "Classical centre vs Pirc, Modern and Alekhine",
+    title: "Classical center vs Pirc, Modern and Alekhine",
     side: "white",
     structure: "S-05",
     line: [
@@ -629,7 +629,7 @@ const OPENINGS = [
     ],
     card: {
       yours:
-        "Build the classical centre and hold it — e4, d4, Nc3, Nf3, Be2 or Be3, O-O, then Re1 and h3. Consider e5 or d5 only afterwards, and never start a wing attack while Black can still hit the centre.",
+        "Build the classical center and hold it — e4, d4, Nc3, Nf3, Be2 or Be3, O-O, then Re1 and h3. Consider e5 or d5 only afterwards, and never start a wing attack while Black can still hit the center.",
       theirs:
         "...c5 or ...e5 against d4, ...Nc6 or ...Nbd7 with ...Bg4, and queenside expansion with ...a6 and ...b5. Black wants you over-extended.",
       breaks:
@@ -637,12 +637,12 @@ const OPENINGS = [
       placement:
         "Be3, Re1, pawn h3, queen d2; knights stay on c3 and f3 until a target appears.",
       worstPiece:
-        "Your c1 bishop before Be3, and the a1 rook until the centre is settled.",
+        "Your c1 bishop before Be3, and the a1 rook until the center is settled.",
       endgame:
         "Comfortable — you hold more space, and Black's g7 bishop can end up biting on granite.",
       avoidTrade:
         "Do not exchange dark-squared bishops on Black's terms; the g7 bishop is his best piece.",
-      note: "The same recipe answers the Alekhine after 1.e4 Nf6 2.e5 Nd5 3.d4 — develop and stabilise instead of chasing the knight.",
+      note: "The same recipe answers the Alekhine after 1.e4 Nf6 2.e5 Nd5 3.d4 — develop and stabilize instead of chasing the knight.",
     },
   },
   {
@@ -830,7 +830,7 @@ const OPENINGS = [
       theirs:
         "Central pressure with Bd3, Qc2 and e4, or the minority attack if the structure turns Carlsbad.",
       breaks:
-        "...c5 and ...e5. The goal is not passive defence — it is development and then a break.",
+        "...c5 and ...e5. The goal is not passive defense — it is development and then a break.",
       placement:
         "Rook e8, knights d7 and f6 or e8 and d6, bishop e7, queen c7 or a5.",
       worstPiece:
@@ -866,7 +866,7 @@ const OPENINGS = [
     ],
     card: {
       yours:
-        "Expect b4–b5. Prepare ...a6 and ...Rb8, or answer b5 with ...c5 or ...axb5. Reroute with ...Ne8–d6 and ...Nf8–e6, and counter with ...Ne4 in the centre or on the kingside once White commits.",
+        "Expect b4–b5. Prepare ...a6 and ...Rb8, or answer b5 with ...c5 or ...axb5. Reroute with ...Ne8–d6 and ...Nf8–e6, and counter with ...Ne4 in the center or on the kingside once White commits.",
       theirs:
         "The minority attack — b4, Rb1, b5 — to leave you a backward c-pawn on a half-open file. Otherwise Ne5 with f3 and e4.",
       breaks:

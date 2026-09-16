@@ -53,19 +53,19 @@ describe("renderBoard", () => {
     expect(firstFile(black)).toBe("h");
   });
 
-  it("draws an arrow between the two square centres", () => {
+  it("draws an arrow between the two square centers", () => {
     const svg = renderBoard({
       fen: LONE_KING,
       arrows: [{ from: "e1", to: "e2", kind: "play" }],
     });
     const line = svg.match(/<line x1="([\d.]+)" y1="([\d.]+)"/);
     expect(Number(line[1])).toBe(PAD + 4 * SQ + SQ / 2);
-    // The tail is trimmed towards the target, so it starts above e1's centre.
+    // The tail is trimmed towards the target, so it starts above e1's center.
     expect(Number(line[2])).toBeLessThan(HEAD + PAD + 7 * SQ + SQ / 2);
     expect(svg).toContain("#1b7f3b");
   });
 
-  it("highlights the square a highlight names, in that kind's colour", () => {
+  it("highlights the square a highlight names, in that kind's color", () => {
     const svg = renderBoard({ fen: LONE_KING, highlights: { a8: "bad" } });
     expect(svg).toContain(`<rect x="${PAD}" y="${HEAD + PAD}" width="60"`);
     expect(svg).toContain("#c62828");
@@ -85,7 +85,7 @@ describe("renderBoard", () => {
 });
 
 describe("the print palette", () => {
-  // CIE lightness of an sRGB hex colour — the thing a greyscale screen keeps.
+  // CIE lightness of an sRGB hex color — the thing a grayscale screen keeps.
   const lightness = (hex) => {
     const [r, g, b] = [1, 3, 5]
       .map((index) => Number.parseInt(hex.slice(index, index + 2), 16) / 255)
@@ -104,7 +104,7 @@ describe("the print palette", () => {
 
   it("keeps every kind at least 10 points of lightness from the others", () => {
     // This is the whole reason the palette exists: the screen palette puts
-    // play, bad and idea within 4 points of each other, which is one grey.
+    // play, bad and idea within 4 points of each other, which is one gray.
     const values = Object.entries(PRINT_KINDS).map(([kind, { color }]) => [
       kind,
       lightness(color),
@@ -114,7 +114,7 @@ describe("the print palette", () => {
         if (kind === other) continue;
         expect(
           Math.abs(value - otherValue),
-          `${kind} and ${other} are the same grey`,
+          `${kind} and ${other} are the same gray`,
         ).toBeGreaterThan(10);
       }
     }

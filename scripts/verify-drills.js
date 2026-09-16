@@ -3,7 +3,7 @@
  * Certify every drill position in the curriculum.
  *
  * `verify:endgames` proved the idea on 94 positions: no endgame ships without
- * passing it. This generalises that to all 655, because a generated drill with
+ * passing it. This generalizes that to all 655, because a generated drill with
  * a wrong answer key is worse than no drill at all — it teaches the wrong
  * pattern *and* destroys the learner's trust in the grader, which is the app's
  * only real asset (PRD §83.4).
@@ -254,7 +254,7 @@ const choiceProblems = (position) => {
   const correct = choices.filter((choice) => choice.correct).length;
   if (correct !== 1) problems.push(`${correct} correct choices, expected 1`);
   if (choices.some((choice) => !choice.label)) {
-    problems.push("unlabelled choice");
+    problems.push("unlabeled choice");
   }
   if (new Set(choices.map((choice) => choice.id)).size !== choices.length) {
     problems.push("duplicate choice ids");

@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
  * One step of the protocol, answered on its own — rungs 3 and 5 of the tier-0
  * ladder.
  *
- * The shape is `blunder-check-drill.jsx` generalised from yes/no to N answers,
+ * The shape is `blunder-check-drill.jsx` generalized from yes/no to N answers,
  * and the reason for the shape is the same: **the board cannot be touched**.
  * The skill being trained is answering *this question* — what changed, where
  * the break is, which piece is worst — and letting the learner grab a move
@@ -54,7 +54,7 @@ export default function StepDrill({ position, onMiss, onHelp, onResolve }) {
     onResolve?.("revealed");
   }, [answered, onHelp, onMiss, onResolve]);
 
-  /** Colour a choice by what it turned out to be, once that is known. */
+  /** Color a choice by what it turned out to be, once that is known. */
   const toneOf = (choice) => {
     if (!answered) {
       return "border-border hover:border-primary/50 hover:bg-primary/5";

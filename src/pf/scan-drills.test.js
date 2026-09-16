@@ -265,7 +265,7 @@ describe("generateScanSet", () => {
     expect(fens).toEqual([...new Set(fens)]);
   });
 
-  it("honours the limit", () => {
+  it("honors the limit", () => {
     const drills = generateScanSet({
       corpus: [
         { id: "a", fen: LOOSE },

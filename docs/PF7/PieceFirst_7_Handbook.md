@@ -219,7 +219,7 @@ Before improving your own position, spend one question on theirs:
 > What is my opponent trying to achieve over the next three to five moves?
 
 Not their next move — PF2 covered the emergency and PF3 covered what is
-forcing. This is the *plan*: the manoeuvre, the break, the piece that is going
+forcing. This is the *plan*: the maneuver, the break, the piece that is going
 somewhere, the trade they want and the reason they want that one.
 
 Ask:
@@ -1097,7 +1097,7 @@ Tag every important error with one primary cause.
 Every code below belongs to exactly one protocol step — the step that would
 have caught it. The code names the pattern; the step names the habit that
 failed, and **the step is what the trainer schedules on**, because a habit is
-what you can practise.
+what you can practice.
 
 | Codes | Step that would have caught it |
 |---|---|
@@ -1430,7 +1430,7 @@ Four things worth knowing about the shape:
   position, not one: positions where *you* execute the motif, positions where the
   *opponent* threatens it — the PF2 half that most training skips entirely —
   and a near-miss where the pattern is on the board and does not work. That third
-  kind is discrimination, which is the half of the skill a labelled puzzle does
+  kind is discrimination, which is the half of the skill a labeled puzzle does
   for you.
 - **Tier 3 is the most completable tier in chess.** Endgame knowledge is finite,
   concrete, verifiable, and once known it never rots. Capablanca's advice to
@@ -1532,7 +1532,7 @@ Twelve position types, each asking a different question:
 | `line` | Play the opening line |
 | `endgame` | Play it out against the engine to a result |
 | `structure` | Play the structure out, with plan checkpoints before the engine replies |
-| `card` | Recall the plans — the break, the best piece, the bad piece, the favourable endgame, the trade to avoid |
+| `card` | Recall the plans — the break, the best piece, the bad piece, the favorable endgame, the trade to avoid |
 | `blundercheck` | Is this move safe? |
 | `scan` | Click the one square that qualifies |
 | `sweep` | Click **every** square that qualifies |
@@ -1565,13 +1565,13 @@ Tier 0 is one item and stays one item, but reading eight questions once on an
 unfamiliar position gave PF1 through PF6 none of the practice PF7 gets from its
 blunder-check reps. So its content is five rungs, per step: a fully answered
 **worked example**, a **completion** with one step blanked, a **step drill** on
-that step alone, **speeded reps**, and finally an **unlabelled** position where
+that step alone, **speeded reps**, and finally an **unlabeled** position where
 you are not told which step applies.
 
 Two details are the interesting ones. A blunder check runs every third position
 through the ladder rather than waiting behind it, so **every sitting has a PF7
 rep in it** — thirty ladder positions with no blunder check would be a
-fortnight without practising the step club players actually lose to. And a
+fortnight without practicing the step club players actually lose to. And a
 completion carries no "correct" move: the claim a completion makes is about the
 eight questions, and requiring one right move on a quiet strategic position
 would mark you wrong for playing a perfectly good alternative.
@@ -1579,7 +1579,7 @@ would mark you wrong for playing a perfectly good alternative.
 **The scaffold fades.** The per-step hints and the filled-in answers are stage
 one and two content, because guidance that helps a novice harms someone who has
 internalised the procedure. Stability sets the default stage, but the trigger is
-demonstrated performance on unlabelled reps, read over a window of the last ten
+demonstrated performance on unlabeled reps, read over a window of the last ten
 — not a lifetime tally, which stops responding, so that after fifty passes a
 bad week could not move it.
 
@@ -1624,7 +1624,7 @@ change, and no penalty to the schedule.
 Two limits worth stating plainly. The imported corpus bottoms out around rating
 800, so a learner below roughly 1150 cannot be served down to their own level.
 And PF3 is the only step with enough rated content today for its band to move
-much. The number shown is labelled **puzzle difficulty**, never a rating.
+much. The number shown is labeled **puzzle difficulty**, never a rating.
 
 ## The map, and the locks
 
@@ -1641,7 +1641,7 @@ curriculum that refuses to show you something is a cage.
 
 This is the part no commercial product will ever do for you personally.
 
-Finish a game, analyse it, and each mistake is tagged with the protocol step
+Finish a game, analyze it, and each mistake is tagged with the protocol step
 that would have caught it (Part XIV). Those tags accumulate across every game
 you play, and the tally **reorders tomorrow's queue** and sizes tomorrow's
 warm-up. Frequency-driven training, exactly as Part XIV prescribes, running by

@@ -168,7 +168,7 @@ export default function SavedGamesDialog({
               <Input
                 placeholder={
                   moveCount > 0
-                    ? `e.g. My favourite game · ${moveCount} moves`
+                    ? `e.g. My favorite game · ${moveCount} moves`
                     : "Play some moves first…"
                 }
                 value={saveName}

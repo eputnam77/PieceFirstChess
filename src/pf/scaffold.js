@@ -22,7 +22,7 @@
  * `docs/IMPLEMENTATION-PLAN.md` decision D7: FSRS stability estimates *card
  * recall*, not procedural fluency, so a stability number alone cannot say
  * whether someone can run the protocol unprompted. It sets the default stage;
- * **demonstrated performance on unlabelled reps moves it**. An unlabelled rep
+ * **demonstrated performance on unlabeled reps moves it**. An unlabeled rep
  * is a rehearsal run at stage 3 or above — step names and nothing else — and
  * three clean ones promote a mature card to stage 4, while more misses than
  * passes put the hints back. Restoring the scaffold on a miss is the half of
@@ -40,7 +40,7 @@
 import { CARD_STATE } from "@/lib/srs";
 import { getEvents, putEvent } from "@/lib/srs-db";
 
-/** The `events` row source for an unlabelled protocol rehearsal. */
+/** The `events` row source for an unlabeled protocol rehearsal. */
 export const SCAFFOLD_SOURCE = "protocol-unlabelled";
 
 /**
@@ -51,13 +51,13 @@ export const SCAFFOLD_SOURCE = "protocol-unlabelled";
  */
 export const MATURE_STABILITY_DAYS = 21;
 
-/** Clean unlabelled rehearsals needed before the scaffold comes off entirely. */
+/** Clean unlabeled rehearsals needed before the scaffold comes off entirely. */
 export const PASSES_FOR_STAGE_4 = 3;
 
-/** How many recent unlabelled reps the two counters are read over. */
+/** How many recent unlabeled reps the two counters are read over. */
 export const PERFORMANCE_WINDOW = 10;
 
-/** The lowest stage whose reps count as unlabelled evidence. */
+/** The lowest stage whose reps count as unlabeled evidence. */
 export const UNLABELLED_FROM_STAGE = 3;
 
 /**
@@ -66,16 +66,16 @@ export const UNLABELLED_FROM_STAGE = 3;
  * Pure. Takes the card and the two counters and returns 1–4; it reads no
  * database and no clock, so the whole ladder can be tested without one.
  * @param {object|null} card the `PF-PROTOCOL` SRS card, or null if it is new
- * @param {object} [performance] demonstrated unlabelled performance
- * @param {number} [performance.passes] clean unlabelled rehearsals
- * @param {number} [performance.misses] unlabelled rehearsals missed or revealed
+ * @param {object} [performance] demonstrated unlabeled performance
+ * @param {number} [performance.passes] clean unlabeled rehearsals
+ * @param {number} [performance.misses] unlabeled rehearsals missed or revealed
  * @returns {1|2|3|4} the stage
  */
 export const scaffoldStage = (card, { passes = 0, misses = 0 } = {}) => {
   if (!card || card.state === CARD_STATE.NEW) return 1;
   if (card.state !== CARD_STATE.REVIEW) return 2;
 
-  // A miss on an unlabelled rep is the signal the calendar cannot give: the
+  // A miss on an unlabeled rep is the signal the calendar cannot give: the
   // card is due in three weeks and the procedure still is not automatic.
   if (misses > passes) return 2;
 
@@ -93,7 +93,7 @@ export const showsHints = (stage) => stage <= 2;
 export const showsSteps = (stage) => stage <= 3;
 
 /**
- * Record one unlabelled rehearsal.
+ * Record one unlabeled rehearsal.
  *
  * Only stage 3 and 4 reps count. The question these rows answer is "can they
  * run the protocol with nothing filled in", and a rep with the answers or the
@@ -127,7 +127,7 @@ export const recordUnlabelledRep = async ({
 };
 
 /**
- * Unlabelled performance over the last `PERFORMANCE_WINDOW` reps.
+ * Unlabeled performance over the last `PERFORMANCE_WINDOW` reps.
  * @returns {Promise<{passes: number, misses: number}>} the two counters
  */
 export const readUnlabelledPerformance = async () => {

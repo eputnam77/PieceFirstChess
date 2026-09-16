@@ -208,7 +208,7 @@ export const RULE_STEPS = Object.freeze({
  * Build one drill from one position, if the rule finds anything there.
  *
  * Returns null rather than an empty drill. A `sweep` whose answer is "nothing"
- * is a defensible drill in principle — recognising a safe position is a real
+ * is a defensible drill in principle — recognizing a safe position is a real
  * skill — but it cannot be told apart from a broken generator, and one that
  * cannot be told apart from a bug will be assumed to be one.
  * @param {object} options generation inputs

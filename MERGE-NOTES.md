@@ -73,7 +73,7 @@ ours alone.
 | `src/components/control-bar.jsx` | Two buttons — **Study** (primary, with the due badge) and **Curriculum** (ghost) — plus their three props | The only entry points to the curriculum | Low, and **frozen**: two buttons, no more, ever (PRD §74.4) |
 | `src/components/control-bar.jsx` (wordmark) | `♟ Chess King` → `♟ PieceFirst Chess` | The app is not Chess King and has not been since the fork; shipping upstream's name in our own header is the single most visible thing wrong with a public release | Low: one text node. **Take ours on conflict** — upstream will keep its own name here, and that is correct for them |
 | `index.html` | `<title>` `AI Chess Coach` → `PieceFirst Chess`, a `<meta name="description">`, and the favicon repointed from `/vite.svg` to `/piecefirst.svg` | Same reason as the wordmark. The favicon was still the **Vite scaffold logo**, which is what a browser tab, a bookmark and a phone home screen actually show | Low. Take ours on conflict. `public/vite.svg` is deliberately **left in place** rather than deleted — it is upstream's file, and an unreferenced 1.5 kB asset is cheaper than a delete/modify conflict |
-| `src/lib/stockfish.js` | Optional `timeoutMs` on `getMove()`; optional `timeoutMs` + `movetimeMs` on `analyze()`, plus the `createWatchdog` helper | There is one `_pending` slot, so overlapping requests orphan a promise forever, and a depth search has no wall-clock bound — on the single-threaded lite WASM build depth 12 in a middlegame can take tens of seconds | Low: trailing optional arguments that default to the original behaviour, so upstream call sites are unaffected by construction |
+| `src/lib/stockfish.js` | Optional `timeoutMs` on `getMove()`; optional `timeoutMs` + `movetimeMs` on `analyze()`, plus the `createWatchdog` helper | There is one `_pending` slot, so overlapping requests orphan a promise forever, and a depth search has no wall-clock bound — on the single-threaded lite WASM build depth 12 in a middlegame can take tens of seconds | Low: trailing optional arguments that default to the original behavior, so upstream call sites are unaffected by construction |
 | `src/lib/analyzer.js` | Imports its quality thresholds from `@pf/verdict.js` instead of defining them | One adjudicator for the whole app: the same move in the same position must get the same verdict in the game report, the hint cards and every drill (PRD §83.1) | Low: one import line replacing a local constant |
 | `src/lib/intelligence.js` | Same — imports the threshold table instead of holding a byte-identical second copy | It builds the live-mode cards, so leaving it out would have left the one-verdict invariant false where the learner sees it most | Low: one import line replacing a local constant |
 | `src/hooks/use-engine-coach.js` | One optional `commitGate` prop defaulting to `null`, read at two call sites; plus a new `handleProtocolReadout` | The Commit Gate (PRD §77) and the PF7 Readout (§77.3). With the prop absent or the flag off, Best Move and Analyze behave exactly as before | Low: one destructured default and two `commitGate?.` guards. An upstream rewrite drops them and nothing breaks |
@@ -83,6 +83,31 @@ ours alone.
 | `src/lib/google-ai.js` | Gemini provider with the `set_board_position` / `make_move` / `flip_board` function-calling tools | Board demonstrations from the chat coach | Medium |
 | `src/lib/db.js` | `openDB()` wrapped in `try/catch` | Safari private browsing throws **synchronously** from `indexedDB.open` rather than going through `request.onerror`, so the promise never settles | Low — worth offering upstream |
 | `src/lib/progress.js` | `openProgressDB()` wrapped in `try/catch` | Same Safari synchronous-throw fix | Low — worth offering upstream. Note PRD §85.3 lists this file as "untouched"; it is not, and this is why |
+
+### U.S. spellings
+
+A repo-wide sweep on 2026-09-16 converted British spellings to U.S. in prose,
+comments and UI strings. Eight upstream-shared files were touched, in comments
+and one placeholder only — no logic, no exported names:
+
+`chat-panel.jsx`, `move-history-sidebar.jsx`, `puzzle-mode.jsx`,
+`saved-games-dialog.jsx`, `use-ai-chat.js`, `chess-helpers.js`,
+`google-ai.js`, `stockfish.js`.
+
+**On conflict, take upstream's line and re-apply the spelling.** These are
+one-word changes with no behavior attached; re-deriving them costs nothing and
+fighting for them costs a merge.
+
+Two things the sweep deliberately did **not** rename:
+
+- **Position ids** — `kqk-centre`, `short-side-defence`,
+  `short-side-defence-white`, `queen-vs-centre-pawn`,
+  `pf45-minority-defence`, and `protocol-unlabelled` in `scaffold.js`.
+  They key the engine certificates and a learner's saved FSRS cards. Renaming
+  them would invalidate 599 certificates and orphan real progress in browsers
+  that already hold it.
+- **`SUMMARY_REQUEST_PATTERN` in `use-ai-chat.js`** keeps `summarise`
+  alongside `summarize`. It matches what a student types, not what we write.
 
 ### Configuration and tooling
 
@@ -94,8 +119,8 @@ ours alone.
 | `eslint.config.js` | `@pf` in the `import/resolver` alias map | The merge seam |
 | `.github/workflows/deploy.yml` | A `verify` job (`npm run lint`, `npm run test:run`, `npm run verify:drills -- --strict`) that `build` depends on | A curriculum whose grader can ship broken is not a curriculum (PRD §83.4) |
 | `package.json` | `test:run`, `verify:endgames`, `verify:drills`, `certify:drills`, `generate:scan`, `generate:diagrams`, `build:epub`, `import:puzzles`, `simulate:band` scripts and the deps they need | CI needs a non-watch test command; the content pipeline needs the rest, and D4 makes simulating the difficulty staircase a shipping condition |
-| `package.json` (metadata) | `name` `app` → `piecefirst-chess`, `version` `0.0.0` → `0.1.0`, plus `license`, `description`, `author`, `contributors`, `repository`, `homepage`, `bugs` | Upstream ships an unnamed, unlicensed `0.0.0` manifest. A public release needs a declared licence and a resolvable repository, and `contributors` is where upstream's authorship is preserved. `private: true` is deliberately **kept** — this is a deployed site, never an npm package | Low: an additive header block. Take ours on conflict |
-| `README.md` (licence section + badges) | Real attribution for both copyright holders, a second badge for the GPL engine, and a "The engine is not MIT" section pointing at `THIRD-PARTY-NOTICES.md` | Upstream's README asserts "MIT License © Shudipto Trafder" with no `LICENSE` file behind it, and says nothing about redistributing a GPL-3.0 engine. Both had to be fixed before a public release | Low. Take ours on conflict |
+| `package.json` (metadata) | `name` `app` → `piecefirst-chess`, `version` `0.0.0` → `0.1.0`, plus `license`, `description`, `author`, `contributors`, `repository`, `homepage`, `bugs` | Upstream ships an unnamed, unlicensed `0.0.0` manifest. A public release needs a declared license and a resolvable repository, and `contributors` is where upstream's authorship is preserved. `private: true` is deliberately **kept** — this is a deployed site, never an npm package | Low: an additive header block. Take ours on conflict |
+| `README.md` (license section + badges) | Real attribution for both copyright holders, a second badge for the GPL engine, and a "The engine is not MIT" section pointing at `THIRD-PARTY-NOTICES.md` | Upstream's README asserts "MIT License © Shudipto Trafder" with no `LICENSE` file behind it, and says nothing about redistributing a GPL-3.0 engine. Both had to be fixed before a public release | Low. Take ours on conflict |
 | `package-lock.json` | Follows `package.json` | Regenerate rather than merge — `git checkout --ours` then `npm install` |
 | `.gitignore` | One added entry | — |
 | `.claude/settings.json` | Local agent settings | Ours; take ours on conflict |

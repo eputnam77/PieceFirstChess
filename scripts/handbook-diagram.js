@@ -10,7 +10,7 @@
  * the guide therefore cannot look like a different game from the board the
  * learner drills on.
  *
- * Colours are the drill boards' colours (`#f0d9b5` / `#4a7c59`, as set in
+ * Colors are the drill boards' colors (`#f0d9b5` / `#4a7c59`, as set in
  * `protocol-drill.jsx` and its siblings), for the same reason.
  */
 
@@ -48,21 +48,21 @@ export const KINDS = Object.freeze({
 });
 
 /**
- * The same five kinds, redrawn for a grey screen.
+ * The same five kinds, redrawn for a gray screen.
  *
- * **Colour alone does not survive e-ink.** The screen palette puts play, bad
+ * **Color alone does not survive e-ink.** The screen palette puts play, bad
  * and idea at CIE lightness 46.6, 43.8 and 43.2 — three different hues that
- * become the same grey on a Kindle, on boards where two of them appear
+ * become the same gray on a Kindle, on boards where two of them appear
  * together (`worked-pf3` draws play and idea side by side). This palette fixes
  * both halves of the problem:
  *
  * - **Lightness is separated** to roughly L* 26 / 40 / 59 / 70 / 88, about 14
- *   points apart, so the five stay distinct after any greyscale conversion.
+ *   points apart, so the five stay distinct after any grayscale conversion.
  * - **Each kind also carries a stroke pattern** — solid, dash-dot, dashed,
  *   dotted — so a reader who sees no tonal difference at all can still tell a
  *   candidate move from a threat.
  *
- * Hue is kept rather than thrown away, because the same file is read on colour
+ * Hue is kept rather than thrown away, because the same file is read on color
  * tablets and phones.
  */
 export const PRINT_KINDS = Object.freeze({
@@ -74,9 +74,9 @@ export const PRINT_KINDS = Object.freeze({
 });
 
 /**
- * The halo colour drawn under a print annotation.
+ * The halo color drawn under a print annotation.
  *
- * An arrow crosses both square colours on its way, and on a low-contrast grey
+ * An arrow crosses both square colors on its way, and on a low-contrast gray
  * screen a light annotation vanishes on the cream squares while a dark one
  * vanishes on the green. A wider stroke of near-black behind the light kinds —
  * and of the same ink behind the dark ones — gives every annotation an edge
@@ -156,12 +156,12 @@ const boardRows = (fen, orientation) => {
 };
 
 /**
- * Pixel centre of a square.
+ * Pixel center of a square.
  * @param {string} square algebraic square, e.g. "e4"
  * @param {string} orientation "white" | "black"
- * @returns {{x: number, y: number}} centre in SVG user units
+ * @returns {{x: number, y: number}} center in SVG user units
  */
-const centreOf = (square, orientation) => {
+const centerOf = (square, orientation) => {
   const file = FILES.indexOf(square[0]);
   const rank = Number(square[1]) - 1;
   const column = orientation === "black" ? 7 - file : file;
@@ -204,7 +204,7 @@ const highlightLayer = (highlights, orientation, kinds) =>
   Object.entries(highlights)
     .map(([square, kind]) => {
       const { color, dash, halo } = kinds[kind] ?? kinds.idea;
-      const { x, y } = centreOf(square, orientation);
+      const { x, y } = centerOf(square, orientation);
       const left = x - SQ / 2;
       const top = y - SQ / 2;
       const pattern = dash ? ` stroke-dasharray="${dash}"` : "";
@@ -244,13 +244,13 @@ const dotsLayer = (dots, orientation, kinds) =>
       const square = typeof entry === "string" ? entry : entry.square;
       const kind = typeof entry === "string" ? "play" : (entry.kind ?? "play");
       const { color, halo } = kinds[kind] ?? kinds.play;
-      const { x, y } = centreOf(square, orientation);
+      const { x, y } = centerOf(square, orientation);
       return `<circle cx="${x}" cy="${y}" r="${SQ * 0.17}" fill="${color}" fill-opacity="0.9" stroke="${halo ? HALO : "#ffffff"}" stroke-width="${halo ? 3.5 : 2.5}"/>`;
     })
     .join("");
 
 /**
- * One arrow, from square centre to square centre.
+ * One arrow, from square center to square center.
  *
  * Shortened at both ends so the piece underneath stays readable, which matters
  * more here than geometric exactness — the reader needs to see what moved.
@@ -261,8 +261,8 @@ const dotsLayer = (dots, orientation, kinds) =>
  */
 const arrow = ({ from, to, kind = "play" }, orientation, kinds) => {
   const { color, dash, halo } = kinds[kind] ?? kinds.play;
-  const start = centreOf(from, orientation);
-  const end = centreOf(to, orientation);
+  const start = centerOf(from, orientation);
+  const end = centerOf(to, orientation);
   const dx = end.x - start.x;
   const dy = end.y - start.y;
   const length = Math.hypot(dx, dy) || 1;
@@ -278,7 +278,7 @@ const arrow = ({ from, to, kind = "play" }, orientation, kinds) => {
   const left = `${base.x - uy * headWidth},${base.y + ux * headWidth}`;
   const right = `${base.x + uy * headWidth},${base.y - ux * headWidth}`;
 
-  // The dash pattern is what carries the kind on a screen with no colour, so
+  // The dash pattern is what carries the kind on a screen with no color, so
   // it is measured in stroke widths rather than pixels — it has to survive the
   // shortest arrow on the board, one square long.
   const pattern = dash ? ` stroke-dasharray="${dash}"` : "";
@@ -397,7 +397,7 @@ export const renderLegend = (palette = "screen") => {
     })
     .join("");
   return [
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="Diagram key: square highlight and arrow colours">`,
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="Diagram key: square highlight and arrow colors">`,
     `<title>Diagram key</title>`,
     `<rect width="${width}" height="${height}" fill="${PAPER}"/>`,
     body,
@@ -417,7 +417,7 @@ export const renderProtocolStrip = (steps, palette = "screen") => {
   const width = 760;
   const height = 20 + steps.length * rowHeight + 20;
   // Which kind of question each step asks: a safety check, a forcing search, or
-  // a positional one. The colour is the same one the boards use for it.
+  // a positional one. The color is the same one the boards use for it.
   const accent = [
     "bad",
     "bad",

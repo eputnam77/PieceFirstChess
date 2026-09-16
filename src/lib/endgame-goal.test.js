@@ -80,7 +80,7 @@ describe("evaluateOutcome — draws", () => {
     });
   });
 
-  it("recognises insufficient material as a hold", () => {
+  it("recognizes insufficient material as a hold", () => {
     const game = new Chess(INSUFFICIENT);
     expect(game.isInsufficientMaterial()).toBe(true);
 
@@ -90,7 +90,7 @@ describe("evaluateOutcome — draws", () => {
     });
   });
 
-  it("recognises threefold repetition as a hold", () => {
+  it("recognizes threefold repetition as a hold", () => {
     const game = new Chess("8/8/8/3k4/8/3K4/8/Q7 w - - 0 1");
     // Shuffle the queen and kings back and forth to repeat the position.
     for (let round = 0; round < 2; round++) {

@@ -2257,9 +2257,9 @@ the clutter the Human Comment is worried about.
 |---|---|---|
 | **Live Mode** | Playing, and engine truth on demand | **Commit Gate** (§77) — predict before reveal; logs a PF-tagged event |
 | **Training** | Browsing content by choice | **"Drill this in Study"** — one affordance, hands a position to the scheduler |
-| **Study / Curriculum** | Deciding what you practise today | Everything else: the queue, the bands, the personal deck |
+| **Study / Curriculum** | Deciding what you practice today | Everything else: the queue, the bands, the personal deck |
 
-The division of labour is *who chooses the position*. Training is where **you**
+The division of labor is *who chooses the position*. Training is where **you**
 choose; Study is where the **scheduler** chooses. That is a real difference, so
 neither duplicates the other, and neither has to be rewritten.
 
@@ -2328,8 +2328,8 @@ Three consequences shape every decision below:
    failure. The fix is to file patterns under the *cue* that should surface
    them — exactly what indexing the curriculum by PF step does
    (`LEARNING-SYSTEM.md` §0).
-3. **Automaticity has a latency signature.** A pattern recognised in 1.5s and
-   one recognised in 12s are not the same knowledge, and accuracy alone cannot
+3. **Automaticity has a latency signature.** A pattern recognized in 1.5s and
+   one recognized in 12s are not the same knowledge, and accuracy alone cannot
    tell them apart. Drills must therefore measure time, not only correctness
    (§79.3).
 
@@ -2343,16 +2343,16 @@ Three consequences shape every decision below:
 | **Self-explanation / elaborative interrogation** | Chi et al.; Pressley et al. | Reason chips: you pick *why*, not only *what* (§77.1, §78.4) |
 | **Worked example → completion → full problem** | Sweller, cognitive load theory | The five-rung ladder per PF step (§80.1) |
 | **Expertise reversal — fade the scaffold** | Kalyuga et al. | Scaffold stage driven by card stability (§80.3); already a stated principle in §7.4 |
-| **Interleaving / contextual interference** | Rohrer & Taylor 2007; Shea & Morgan 1979 (motor) | Unlabelled and mixed-motif rungs; near-miss positions (§75.4, §78.3) |
+| **Interleaving / contextual interference** | Rohrer & Taylor 2007; Shea & Morgan 1979 (motor) | Unlabeled and mixed-motif rungs; near-miss positions (§75.4, §78.3) |
 | **Learning from errors, with immediate correction** | Metcalfe 2017 | Personal deck: the position you blundered in comes back with your own move as a candidate (§82.2) |
 | **Implementation intentions (if–then cue pairing)** | Gollwitzer 1999 | PF7 taught as cue→question pairs, not a list to recite (§80.2) |
-| **Transfer-appropriate processing** | Morris, Bransford & Franks 1977 | The last rung of every ladder is an *unlabelled* position, ideally from your own games (§75.4, §82) |
+| **Transfer-appropriate processing** | Morris, Bransford & Franks 1977 | The last rung of every ladder is an *unlabeled* position, ideally from your own games (§75.4, §82) |
 | **~85% success is the optimal training difficulty** | Wilson et al. 2019 | The adaptive rating band (§81.3) |
 | **Deliberate practice: just beyond reach, immediate feedback, corrected repetition** | Ericsson et al. 1993 | The band plus the stretch rep (§81.4) |
 | **Short, daily, sleep-spaced sessions** | Consolidation literature; spacing | Already built: `buildSession({ minutes })`, 20/40/60 models |
 
 > GPT Comment: The mechanism list is directionally strong, especially retrieval,
-> spacing, worked examples, fading, and later unlabelled discrimination. Add an
+> spacing, worked examples, fading, and later unlabeled discrimination. Add an
 > "evidence status" column: direct chess evidence, robust general-learning
 > evidence, cross-domain analogy, or PF7 product hypothesis. At present the table
 > visually gives all rows equal certainty even though several implementation
@@ -2381,7 +2381,7 @@ that away.
 > not a per-PF-step scale. Instrument outcomes and compare bands before making
 > 85% normative. See the [original paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC6831579/).
 
-## 75.4 Desirable difficulty: why labelled puzzles under-train
+## 75.4 Desirable difficulty: why labeled puzzles under-train
 
 This is the sharpest critique of *all* puzzle training, this repo's current
 drills included, and it is worth stating plainly:
@@ -2391,14 +2391,14 @@ drills included, and it is worth stating plainly:
 > discrimination — has been done for you.
 
 Bjork's desirable-difficulties framing and Rohrer & Taylor's interleaving
-results point the same way: blocked, labelled practice produces better
+results point the same way: blocked, labeled practice produces better
 in-session performance and worse retention and transfer. Chess-specifically,
-over the board nothing is labelled, no one tells you a tactic exists, and about
+over the board nothing is labeled, no one tells you a tactic exists, and about
 half of what matters is the opponent's tactic rather than yours.
 
 Three corrections, all cheap:
 
-1. **Unlabelled rungs.** Late positions within an item show "White to move" and
+1. **Unlabeled rungs.** Late positions within an item show "White to move" and
    nothing else. `study-mode.jsx` currently renders the PF step badge and item
    title above every board; that badge is precisely what to withhold at rung 5.
 2. **Near-miss positions.** The pattern is on the board and does **not** work.
@@ -2409,10 +2409,10 @@ Three corrections, all cheap:
    threatening the motif (PF2 recognition). Already specified in
    `LEARNING-SYSTEM.md`; not yet enforced by the importer or by any test.
 
-> GPT Comment: I agree with introducing unlabelled, opponent-side, and near-miss
+> GPT Comment: I agree with introducing unlabeled, opponent-side, and near-miss
 > positions, but the proposed ratios are design hypotheses. Interleaving is most
 > useful when learners must discriminate similar categories, and its effect is
-> moderated by the material; initial blocked and labelled examples can still be
+> moderated by the material; initial blocked and labeled examples can still be
 > useful for acquisition. The five-rung ladder later in this document already
 > gives the right sequence. Test 1-in-6 versus 1-in-4 rather than declaring the
 > latter research-derived. See the [interleaving meta-analysis](https://pubmed.ncbi.nlm.nih.gov/31556629/).
@@ -2468,7 +2468,7 @@ than merely offer it:
 |---|---|---|---|
 | 1 | **PF7 VERIFY** | Blunder-check reps | Directly removes the loss mechanism. Cheapest reps in the app, and content is already derived free from the import |
 | 2 | **PF2 SAFETY** | Scan / sweep drills | The other half of the same loss: what *they* can take |
-| 3 | **PF3 FORCE** | Tactical recognition, unlabelled | Where the wins come from once you stop losing |
+| 3 | **PF3 FORCE** | Tactical recognition, unlabeled | Where the wins come from once you stop losing |
 | 4 | **PF6 CALCULATE** | Compare drills | Choosing correctly *between* forcing moves |
 | 5 | PF1 / PF4 / PF4.5 / PF5 | Step drills, structures | Real, but not decisive below roughly 1400 |
 
@@ -2546,7 +2546,7 @@ One interaction delivers five of the mechanisms in §75.2 at once — generation
 prediction-before-feedback, immediate corrective feedback, self-explanation, and
 error attribution — on **the surface the learner already uses most**, in a live
 position they actually care about. That is the definition of
-transfer-appropriate practice (§75.4): a real game, nothing labelled, no one
+transfer-appropriate practice (§75.4): a real game, nothing labeled, no one
 telling you a tactic exists.
 
 It also fixes the deepest structural gap in the app: **every drill event today
@@ -2816,7 +2816,7 @@ and the interleaving literature puts one after the last:
 | 2 | **Completion problem** — six of eight steps filled in, you supply the missing one | The missing middle. Bridges example to problem without the full load of either |
 | 3 | **Full problem** — the step alone, on a fresh position, multiple choice (`stepdrill` as planned) | Retrieval practice |
 | 4 | **Speeded rep** — the same question, timed, many positions (`scan` / `blundercheck`) | Automaticity (§79.3) |
-| 5 | **Interleaved / unlabelled** — the step is not named; you have to notice which question applies | Transfer. This is the rung the app is missing entirely today |
+| 5 | **Interleaved / unlabeled** — the step is not named; you have to notice which question applies | Transfer. This is the rung the app is missing entirely today |
 
 Rung 5 is where the combined eight-step walkthrough belongs, and rung 5 is what
 the game itself is. Reaching it is the point.
@@ -2858,7 +2858,7 @@ their own routine.
 
 > GPT Comment: Fade scaffolding, but do not use FSRS stability at fixed 7/21-day
 > cutoffs as a proxy for procedural fluency. Stability estimates recall of a
-> card, while the target is successful use of PF7 in fresh, unlabelled positions.
+> card, while the target is successful use of PF7 in fresh, unlabeled positions.
 > Advance or restore scaffolding from demonstrated performance on those transfer
 > items, with the calendar thresholds only as defaults. Expertise reversal is an
 > aptitude-treatment interaction, not evidence for these specific time cutoffs.
@@ -2874,7 +2874,7 @@ and `curriculum.test.js`'s `EXPECTED_TOTAL` does not move. Additions:
   eight steps.
 - `type: "scan"` / `"sweep"` for rung 4 (§79).
 - The scaffold stage in §80.3 replaces the plan's implicit "worked example
-  resurfaces on rotation" behaviour with something deliberate.
+  resurfaces on rotation" behavior with something deliberate.
 - Its §2 defers PF2 for lack of a dedicated drill. **`sweep` is that drill** —
   "click every piece of yours they can win" is PF2 SAFETY in one click, with a
   free answer key. Build it and PF2 stops being the thin step.
@@ -2963,12 +2963,12 @@ above band** (roughly +200 rating), badged `Stretch`, and:
 - A *solved* stretch rep bumps the band by a full step. This is how the ceiling
   actually rises.
 - Framing in the UI is explicit — "this one is above your level, have a go" —
-  because expected failure that is labelled as such is motivating, and expected
-  failure that is unlabelled is discouraging.
+  because expected failure that is labeled as such is motivating, and expected
+  failure that is unlabeled is discouraging.
 
 ## 81.5 What "you are not ready for Z" is allowed to mean
 
-Only ever: *"Z depends on Y, and Y is not learned yet."* Never a judgement about
+Only ever: *"Z depends on Y, and Y is not learned yet."* Never a judgment about
 the learner, and never a refusal to show something on request. Every lock traces
 to a `prereqs` edge in `curriculum.js`, so the reason is always nameable — and
 if a lock cannot be explained in one sentence, the edge is wrong and should be
@@ -3174,7 +3174,7 @@ wall-clock bound. Make it a rule rather than a note:
 ## 83.4 The drill gate
 
 `npm run verify:endgames` is already a gate: no endgame position ships without
-passing it. Generalise it to `npm run verify:drills`, covering compare, scan and
+passing it. Generalize it to `npm run verify:drills`, covering compare, scan and
 blundercheck content, and run it in CI. A generated drill with a wrong answer
 key is worse than no drill at all — it teaches the wrong pattern *and* destroys
 the learner's trust in the grader, which is the app's only real asset.
@@ -3194,7 +3194,7 @@ curriculum.
 That instinct is correct, and it deserves to be written down as a boundary
 rather than left as a doubt.
 
-## 84.1 The division of labour
+## 84.1 The division of labor
 
 | Decision | Owner |
 |---|---|
@@ -3235,7 +3235,7 @@ OpenRouter takes the identical request body plus `HTTP-Referer` and
 **Resolved, D9**), so it is one registry entry, one extra button in
 `settings-dialog.jsx` (which already has a two-provider toggle), and a model
 list. Tool, structured-output and streaming support are **per curated model**,
-not per provider: wire compatibility is not behavioural compatibility. Details
+not per provider: wire compatibility is not behavioral compatibility. Details
 and the tool-calling caveat are in `docs/ai-notes.md` §6.
 
 > GPT Comment: Update this implementation note to use `X-OpenRouter-Title`;
@@ -3246,7 +3246,7 @@ and the tool-calling caveat are in `docs/ai-notes.md` §6.
 
 Why it is worth having: one key reaches many models, which makes it cheap to
 find the smallest model that can phrase a verdict acceptably — and for this
-workload that is the whole optimisation. Note that board-control function
+workload that is the whole optimization. Note that board-control function
 calling currently exists only on the Gemini path (`google-ai.js`); OpenRouter
 starts as chat-only and gains tools behind the registry's `tools` flag.
 

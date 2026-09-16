@@ -74,7 +74,7 @@ The seven steps become the **retrieval structure**. You are not learning 99 fact
 > blunder-check reps. Per step: **worked example** (fully answered) →
 > **completion** (seven steps filled in, you supply the eighth) → **step drill**
 > (that step alone, multiple choice) → **speeded reps** (`scan` / `sweep` /
-> `blundercheck`) → **unlabelled** (you are not told which step applies).
+> `blundercheck`) → **unlabeled** (you are not told which step applies).
 >
 > 234 positions in the one item: 1 worked example, 10 completions, 15 step
 > drills for the five steps that had no dedicated practice (PF1, PF4, PF4.5,
@@ -85,7 +85,7 @@ The seven steps become the **retrieval structure**. You are not learning 99 fact
 > The scaffold — the per-step hints and the filled-in answers — fades by stage
 > as the card matures, since guidance that helps a novice harms someone who has
 > internalised the procedure. Stability sets the default stage; the trigger is
-> demonstrated performance on unlabelled reps, read over the last ten. Spec:
+> demonstrated performance on unlabeled reps, read over the last ten. Spec:
 > `TIER-0-PROTOCOL-PLAN.md`; sequence and dependencies:
 > `docs/IMPLEMENTATION-PLAN.md`; code: `src/pf/step-drills.js` and
 > `src/pf/scaffold.js`.
@@ -119,7 +119,7 @@ The single highest-ROI tier. Everything here is a **pattern**, and patterns are 
 
 Each item needs **~6 positions**: 3 where you execute it, 2 where the *opponent* threatens it (PF2 recognition — this is the half that most training skips), 1 near-miss where the pattern is on the board but does not work.
 
-> **2026-09-04:** neither the opponent-side share nor the near-miss share is enforced today — the importer does not check them and no test asserts them. Both become named constants with a test behind them (`docs/IMPLEMENTATION-PLAN.md` step 15, decision D10), and the near-miss share is a candidate to raise toward 1-in-4 — as something to measure, not as a finding. Discrimination is the half of the skill that labelled puzzles do for you, so this mix is the thing most worth getting right.
+> **2026-09-04:** neither the opponent-side share nor the near-miss share is enforced today — the importer does not check them and no test asserts them. Both become named constants with a test behind them (`docs/IMPLEMENTATION-PLAN.md` step 15, decision D10), and the near-miss share is a candidate to raise toward 1-in-4 — as something to measure, not as a finding. Discrimination is the half of the skill that labeled puzzles do for you, so this mix is the thing most worth getting right.
 
 ---
 
@@ -165,7 +165,7 @@ There are roughly 14 canonical pawn structures in all of chess. **The PF7 repert
 | `S-02` **IQP** | Alapin (exd5, d4) | Panov attack against your Caro |
 | `S-03` **Carlsbad** (minority attack) | — | QGD Exchange, Caro Exchange |
 | `S-04` **Caro/Slav formation** (c6/e6/d5) | — | Caro-Kann Classical |
-| `S-05` **Closed e4/d3 centre** (Pianissimo) | Italian | — |
+| `S-05` **Closed e4/d3 center** (Pianissimo) | Italian | — |
 
 Two of your five structures are learned from **both** sides of the board. Knowing both sides of the French chain and both sides of the IQP is worth far more than knowing eight structures from one side — you learn what the opponent is trying to do because you have *been* the opponent.
 
@@ -180,7 +180,7 @@ Plus three you will meet regardless of repertoire:
 
 **Last, smallest, and deliberately so.** These are not move lists. Each card is a *position* (roughly move 8–12) plus its plans. You memorize moves only far enough to reach a position you understand.
 
-**White, 1.e4 (7):** `O-01` Italian/Pianissimo · `O-02` Alapin vs …d5 · `O-03` Alapin vs …Nf6 · `O-04` French Advance · `O-05` Caro Advance · `O-06` Scandinavian · `O-07` Pirc/Modern & Alekhine (classical centre)
+**White, 1.e4 (7):** `O-01` Italian/Pianissimo · `O-02` Alapin vs …d5 · `O-03` Alapin vs …Nf6 · `O-04` French Advance · `O-05` Caro Advance · `O-06` Scandinavian · `O-07` Pirc/Modern & Alekhine (classical center)
 
 **Black vs 1.e4 — Caro-Kann (4):** `O-08` Classical (3.Nc3/3.Nd2) · `O-09` Advance · `O-10` Exchange · `O-11` Panov
 
@@ -291,7 +291,7 @@ Already specified in `../ai-notes.md` §E: tag each blunder with its PF failure 
 > Two honest limits: the imported corpus bottoms out at rating 801, so a
 > learner below roughly 1150 cannot be served down to their own target; and
 > PF3 is the only step with enough rated content for its band to move much
-> today. The number is labelled *puzzle difficulty*, never a rating.
+> today. The number is labeled *puzzle difficulty*, never a rating.
 
 > **Built 2026-09-06, and the locks are visible too.** Every item the scheduler is not yet willing to offer carries a padlock and one sentence naming what opens it and how far away it is — "Unlocks after T-06 Absolute pin — 2 items away; start with T-06 Absolute pin". The lock is informational only: it reports what the *queue* will offer, and every row stays drillable by hand, because a curriculum that refuses to show you something is a cage. The sentence is derived from the same predicate the session builder gates on (`src/pf/locks.js`), so the map and the queue cannot disagree.
 

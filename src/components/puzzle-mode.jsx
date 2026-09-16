@@ -92,7 +92,7 @@ export default function PuzzleMode({ onClose, initialDifficulty = null }) {
     };
   }, [initialDifficulty]);
 
-  // ── Initialise / reset on puzzle change ──────────────────────────────────
+  // ── Initialize / reset on puzzle change ──────────────────────────────────
   useEffect(() => {
     const entry = quizEntries[puzzleIndex];
     if (!entry) return;

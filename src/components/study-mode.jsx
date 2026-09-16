@@ -430,7 +430,7 @@ export default function StudyMode({ onClose, itemIds = null }) {
 
   // How much of the eight-step scaffold the protocol drills show. Loaded once
   // per session: it changes when a rep is recorded, not while one is on screen.
-  const [unlabelled, setUnlabelled] = useState({ passes: 0, misses: 0 });
+  const [unlabeled, setUnlabelled] = useState({ passes: 0, misses: 0 });
 
   const itemStartedAt = useRef(0);
   // Misses on the position currently on screen, as a ref rather than state:
@@ -477,7 +477,7 @@ export default function StudyMode({ onClose, itemIds = null }) {
 
   // Kalyuga's expertise-reversal effect in one number: the scaffold that helps
   // a novice harms someone who has internalised the procedure, so it fades.
-  const stage = scaffoldStage(entry?.card ?? null, unlabelled);
+  const stage = scaffoldStage(entry?.card ?? null, unlabeled);
 
   const stretching = position?.stretch === true;
 
@@ -703,8 +703,8 @@ export default function StudyMode({ onClose, itemIds = null }) {
             {positionIndex + 1} of {entry.positions.length}
           </span>
         </div>
-        {/* Expected failure that is labelled as such is motivating; expected
-            failure that is unlabelled is discouraging (§81.4). So the drill
+        {/* Expected failure that is labeled as such is motivating; expected
+            failure that is unlabeled is discouraging (§81.4). So the drill
             says outright that this one is above the band, and the grade below
             is computed as if it had not been shown. */}
         {stretching && (

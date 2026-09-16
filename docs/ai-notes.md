@@ -546,7 +546,7 @@ OpenRouter specifics:
 - `HTTP-Referer` and `X-Title` are optional but expected; without them requests
   are unattributed.
 - Model ids are namespaced (`anthropic/…`, `openai/…`, `google/…`). Keep the
-  model list short and curated rather than fetching the full catalogue — a
+  model list short and curated rather than fetching the full catalog — a
   hundred-entry dropdown is its own usability bug.
 
 > GPT Comment: The provider direction is sound, but update the attribution header
@@ -569,7 +569,7 @@ OpenRouter specifics:
 Why bother, given §6.1 limits the LLM to phrasing: one key reaches many models,
 which makes it cheap to find the *smallest* model that phrases a verdict
 acceptably. For a workload that is "rewrite this structured object as two
-sentences", that search is the entire optimisation — and a smaller model is also
+sentences", that search is the entire optimization — and a smaller model is also
 a faster one, which matters because latency between reps is the thing that
 actually degrades practice.
 

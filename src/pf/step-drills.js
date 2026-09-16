@@ -206,7 +206,7 @@ const ANNOTATED = [
       ],
       PF6: [
         "Only one candidate matters: …Qxb2, and you have to calculate whether the queen gets out.",
-        "…Nxe5 and …Nxd4 — the two captures in the centre are the whole decision.",
+        "…Nxe5 and …Nxd4 — the two captures in the center are the whole decision.",
       ],
     },
   },
@@ -252,7 +252,7 @@ const ANNOTATED = [
         "Black played …Nf8 preparing …Ng6 and …Nh4, which wins your f3 knight.",
       ],
       PF4: [
-        "e3–e4 at once: blow the centre open while Black's pieces are on the back rank.",
+        "e3–e4 at once: blow the center open while Black's pieces are on the back rank.",
         "f2–f4–f5, storming the kingside where you have the extra space.",
       ],
       "PF4.5": [
@@ -449,7 +449,7 @@ const STEP_DRILLS = [
     choices: [
       {
         label:
-          "It kicks the d4 knight and takes the centre, at the price of a permanent hole on d5 and a backward pawn on d6.",
+          "It kicks the d4 knight and takes the center, at the price of a permanent hole on d5 and a backward pawn on d6.",
         correct: true,
         explanation:
           "Every pawn move gives something up. PF1 is where you notice what — the knight has to move, but d5 is yours forever.",
@@ -463,7 +463,7 @@ const STEP_DRILLS = [
       {
         label: "Nothing — …e5 is a developing move that changes no lines.",
         explanation:
-          "A pawn move never changes nothing. It opened the a7–g1 diagonal, closed the centre and conceded d5.",
+          "A pawn move never changes nothing. It opened the a7–g1 diagonal, closed the center and conceded d5.",
       },
     ],
   },
@@ -487,7 +487,7 @@ const STEP_DRILLS = [
         label:
           "No break exists here — play on the kingside with …g5 and …h5 instead.",
         explanation:
-          "There are two breaks. Storming with the king still in the centre is how a French goes wrong.",
+          "There are two breaks. Storming with the king still in the center is how a French goes wrong.",
       },
       {
         label:
@@ -519,14 +519,14 @@ const STEP_DRILLS = [
       "Ne7",
       "Ne1",
     ],
-    prompt: "Black to move. The centre is locked. Where is the break?",
+    prompt: "Black to move. The center is locked. Where is the break?",
     choices: [
       {
         label:
           "…f5 — but the f6 knight is in the way, so …Ne8 or …Nd7 has to come first.",
         correct: true,
         explanation:
-          "With the centre locked by d5 and e4, you break on the side your pawns point at. Seeing that the break needs one move of preparation is the actual skill here.",
+          "With the center locked by d5 and e4, you break on the side your pawns point at. Seeing that the break needs one move of preparation is the actual skill here.",
         claim: { moves: ["Ne8", "Nd7"] },
       },
       {
@@ -712,7 +712,7 @@ const STEP_DRILLS = [
           "b2–b4–b5: the minority attack, trading on c6 to leave you a weak pawn there.",
         correct: true,
         explanation:
-          "Rab1 has one purpose in this structure. Counter in the centre or on the kingside — you will not win the queenside race.",
+          "Rab1 has one purpose in this structure. Counter in the center or on the kingside — you will not win the queenside race.",
         claim: { theirMoves: ["b4"] },
       },
       {
@@ -864,7 +864,7 @@ const STEP_DRILLS = [
       {
         label: "The f6 bishop — it is in front of your own pawns.",
         explanation:
-          "It is aimed straight at d4 through the centre. Compare mobility before you judge a piece by where it stands.",
+          "It is aimed straight at d4 through the center. Compare mobility before you judge a piece by where it stands.",
       },
     ],
   },
@@ -957,7 +957,7 @@ const STEP_DRILLS = [
           "A knight on c6 does not see b7. Check the geometry before you count a piece as a defender.",
       },
       {
-        label: "…Nxe4 — count the tactic, White's queen has left the centre.",
+        label: "…Nxe4 — count the tactic, White's queen has left the center.",
         explanation:
           "Bxf7+ and it is Qe6 mate whichever way the king goes. Counting only your own tactic is how PF6 becomes wishful thinking.",
       },
@@ -1082,7 +1082,7 @@ const CUE_FIRST = [
     ],
     prompt:
       "There is not one legal capture or check on the board. Which step decides this position for White?",
-    note: "A locked centre is decided by where the pawns break — c4–c5 for White, …f5 for Black. When the forcing steps come back empty, this is the one that produces a move.",
+    note: "A locked center is decided by where the pawns break — c4–c5 for White, …f5 for Black. When the forcing steps come back empty, this is the one that produces a move.",
   },
   {
     id: "cue-decide-prevent",

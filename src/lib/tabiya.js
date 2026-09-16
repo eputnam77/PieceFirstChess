@@ -103,7 +103,7 @@ const positionsFor = (entry) => {
   const positions = [];
 
   // Only opening cards get a move-order drill. A structure is not something you
-  // memorise your way into — it is reached from many openings, and the drill
+  // memorize your way into — it is reached from many openings, and the drill
   // that teaches it is the play-out below.
   if (!isStructure && ucis.length > startPly) {
     positions.push({

@@ -1,5 +1,5 @@
 /**
- * The behaviour that makes `sweep` worth building: partial credit, and a wrong
+ * The behavior that makes `sweep` worth building: partial credit, and a wrong
  * click costing as much as a miss.
  *
  * The board is `react-chessboard`, so these drive the component through its

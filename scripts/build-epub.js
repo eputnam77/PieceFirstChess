@@ -11,10 +11,10 @@
  * Three things have to happen that markdown cannot express:
  *
  * 1. **The diagrams have to be raster.** Kindle's renderer does not draw SVG
- *    reliably, so every board is re-rendered and rasterised to PNG at 2x.
- * 2. **The annotations have to survive greyscale.** The screen palette puts
+ *    reliably, so every board is re-rendered and rasterized to PNG at 2x.
+ * 2. **The annotations have to survive grayscale.** The screen palette puts
  *    play, bad and idea within 4 points of the same CIE lightness — three
- *    hues that become one grey on e-ink. The boards are re-rendered in
+ *    hues that become one gray on e-ink. The boards are re-rendered in
  *    `PRINT_KINDS`, which separates them by lightness *and* gives each kind a
  *    stroke pattern. See the note on that palette in `handbook-diagram.js`.
  * 3. **Two documents have to become one book.** Each keeps its own part
@@ -59,7 +59,7 @@ const SCALE = 2;
 /**
  * Reuse the rasters already on disk.
  *
- * Rasterising 93 boards is the slow half of the build, and iterating on the
+ * Rasterizing 93 boards is the slow half of the build, and iterating on the
  * cover, the stylesheet or the manuscript does not touch them.
  */
 const skipImages = process.argv.includes("--skip-images");
@@ -74,7 +74,7 @@ const BOOK = Object.freeze({
   file: "PieceFirst-7.epub",
 });
 
-// ── Rasterising ──────────────────────────────────────────────────────────────
+// ── Rasterizing ──────────────────────────────────────────────────────────────
 
 /**
  * One diagram's SVG, in the e-ink palette.
@@ -90,14 +90,14 @@ const printSvg = (diagram) => {
 };
 
 /**
- * Rasterise every diagram, plus the cover, into `IMAGE_DIR`.
+ * Rasterize every diagram, plus the cover, into `IMAGE_DIR`.
  *
  * One browser page is reused for all of them: `setContent` plus an element
  * screenshot is an order of magnitude cheaper than a page per diagram, and 94
  * pages would be the slowest part of the build.
  * @returns {Promise<void>} when every file is written
  */
-const rasterise = async () => {
+const rasterize = async () => {
   const browser = await chromium.launch();
   const page = await browser.newPage({ deviceScaleFactor: SCALE });
 
@@ -275,7 +275,7 @@ const build = async () => {
   if (!skipImages) rmSync(OUT_DIR, { recursive: true, force: true });
   mkdirSync(IMAGE_DIR, { recursive: true });
 
-  await rasterise();
+  await rasterize();
 
   const source = join(OUT_DIR, "book.md");
   writeFileSync(source, METADATA + manuscript(), "utf8");

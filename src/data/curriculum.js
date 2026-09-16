@@ -1018,7 +1018,7 @@ export const CURRICULUM = [
   {
     id: "S-05",
     tier: 4,
-    title: "Closed e4/d3 centre",
+    title: "Closed e4/d3 center",
     pfStep: "PF5",
     prereqs: ["S-01"],
     summary:
@@ -1079,7 +1079,7 @@ export const CURRICULUM = [
     pfStep: "PF4",
     prereqs: ["S-02"],
     summary:
-      "2.c3 d5 3.exd5 Qxd5 4.d4 — build the centre, develop with tempo, often into an IQP.",
+      "2.c3 d5 3.exd5 Qxd5 4.d4 — build the center, develop with tempo, often into an IQP.",
     mastery: "Reach the tabiya and name the resulting structure.",
     positions: [],
   },
@@ -1089,7 +1089,7 @@ export const CURRICULUM = [
     title: "Alapin versus 2...Nf6",
     pfStep: "PF4",
     prereqs: ["O-02"],
-    summary: "2.c3 Nf6 3.e5 Nd5 4.d4 — space and a durable centre.",
+    summary: "2.c3 Nf6 3.e5 Nd5 4.d4 — space and a durable center.",
     mastery: "Reach the tabiya and state the plan.",
     positions: [],
   },
@@ -1123,14 +1123,14 @@ export const CURRICULUM = [
     pfStep: "PF5",
     prereqs: ["S-05"],
     summary:
-      "2.exd5; after 2...Qxd5 3.Nc3 gains time. Develop, take the centre, punish the early queen sortie.",
+      "2.exd5; after 2...Qxd5 3.Nc3 gains time. Develop, take the center, punish the early queen sortie.",
     mastery: "Reach the tabiya and convert the development lead into a plan.",
     positions: [],
   },
   {
     id: "O-07",
     tier: 5,
-    title: "Classical centre versus Pirc, Modern, and Alekhine",
+    title: "Classical center versus Pirc, Modern, and Alekhine",
     pfStep: "PF5",
     prereqs: ["S-05"],
     summary:
