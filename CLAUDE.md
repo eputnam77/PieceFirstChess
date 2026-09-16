@@ -24,6 +24,7 @@ npm run generate:diagrams  # regenerate docs/PF7/diagrams/*.svg for the study gu
 npm run build:epub         # build/ebook/PieceFirst-7.epub (needs pandoc on PATH)
 npm run build:epub -- --skip-images   # reuse the rasters; iterate on text or CSS
 npm run import:puzzles     # import from the CC0 Lichess database
+npm run experiment:coverage  # measure PF7's candidate-coverage blind spot (engine, ~7 min)
 ```
 
 `verify:drills` runs in CI on every push; `certify:drills` does not — it runs on

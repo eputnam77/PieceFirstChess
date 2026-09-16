@@ -39,7 +39,8 @@
     "build:epub": "node --import ./scripts/register-aliases.js scripts/build-epub.js",
     "generate:diagrams": "node --import ./scripts/register-aliases.js scripts/generate-handbook-diagrams.js",
     "generate:scan": "node --import ./scripts/register-aliases.js scripts/generate-scan-drills.js",
-    "simulate:band": "node --import ./scripts/register-aliases.js scripts/simulate-band.js"
+    "simulate:band": "node --import ./scripts/register-aliases.js scripts/simulate-band.js",
+    "experiment:coverage": "node --import ./scripts/register-aliases.js scripts/pf7-coverage.js"
   },
   "dependencies": {
     "@google/genai": "^1.44.0",

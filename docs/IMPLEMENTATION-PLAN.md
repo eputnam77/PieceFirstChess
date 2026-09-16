@@ -638,6 +638,21 @@ Four things the build established that the spec did not say:
 pre-staircase queue — asserted by a test comparing the two — so a fresh install
 and every unrated step behave exactly as before.
 
+### The coverage experiment, run 2026-09-16
+
+Outside the numbered steps, and `docs/ai-notes.md` §2 asked for it before any
+of them. `src/pf/candidates.js` turns the readout's eight questions into move
+sets, `scripts/pf7-coverage.js` measures them against Stockfish over four
+strata, and `docs/PF7/COVERAGE-EXPERIMENT.md` records the result: quiet
+positions at **58.8%**, prophylaxis falsified as the culprit, and three specific
+blind spots — castling, endgame king activation, and the second-worst piece. Two
+of the three are structural: no PF step can propose castling at all.
+
+Nothing was changed in response to it yet. The fixes it implies (letting PF5 see
+the king in a sparse position, deciding what proposes castling, widening PF5
+past the single minimum) change `readout.js` output and `step-drills.test.js`
+expectations, so they are deliberate design decisions rather than patches.
+
 ### Not done, and deliberately
 
 - Steps 15–18. Step 15 (`compare` drills) is next.

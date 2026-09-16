@@ -262,6 +262,17 @@ For each position, classify Stockfish's top move as forcing (PF3), a pawn break 
 
 This is a few hundred lines of code against machinery this repo already has, and it produces a result worth writing up. **Build this first.**
 
+> **Built and run, 2026-09-16 — see `PF7/COVERAGE-EXPERIMENT.md`.**
+> `npm run experiment:coverage`, over 417 positions in four strata. The result
+> against the thresholds recorded above: quiet positions land at **58.8%**, in
+> the "real structural hole" band. **The bet on prophylaxis is falsified** —
+> adding the whole PF4.5 set moves quiet coverage by 0.6 points and the other
+> three strata by zero. The hole is castling (proposed in 0 of 30 positions
+> where it is legal), king activation in the endgame (5 of 20), and pieces other
+> than the single mobility minimum. The ablation prediction below about PF5
+> being a weak proxy is, separately, **confirmed**: in quiet positions PF5
+> proposed the best move once in 165.
+
 ### Is it worth learning?
 
 **Yes — but understand what you are buying.** PF7 is *scaffolding, not the building*. It reliably suppresses errors; it teaches **zero pattern knowledge**, and pattern knowledge is what actually makes players strong. Compared to no process: clearly worth it. Compared to reading Heisman, Aagaard, and Silman directly: PF7 is a *compression* of them — you lose depth, you gain something you will actually use on every move. Use PF7 as the process layer and get patterns from tactics training, which this repo already has in `PuzzleMode`.

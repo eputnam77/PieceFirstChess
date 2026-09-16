@@ -1,0 +1,178 @@
+# The PF7 candidate-coverage experiment
+
+**Run 2026-09-16.** `npm run experiment:coverage`. Reproduce with:
+
+```bash
+COVERAGE_PER_STRATUM=200 COVERAGE_MOVETIME_MS=1200 \
+  npm run experiment:coverage -- --json build/pf7-coverage.json
+```
+
+`docs/ai-notes.md` §2 called this "the best experiment in this plan" and the
+question nobody has measured:
+
+> Over N positions, what fraction of Stockfish's best moves would PF7's
+> candidate generation have **even considered**?
+
+This is the answer. It is not flattering, it is specific, and it is actionable.
+
+---
+
+## The result
+
+Contract: `stockfish-18-lite-single`, movetime 1200ms, MultiPV 5, tolerance
+30cp. 417 positions.
+
+| stratum | n | top% | +PF4.5% | **band%** | \|band\| | breadth% | lift |
+|---|---|---|---|---|---|---|---|
+| tactical | 200 | 94.5 | 95.5 | 94.5 | 1.0 | 41.1 | 2.30 |
+| **quiet** | 165 | 36.4 | 37.0 | **58.8** | 4.3 | 17.2 | 2.11 |
+| endgame | 16 | 62.5 | 62.5 | 62.5 | 3.1 | 40.3 | 1.55 |
+| blundercheck | 36 | 75.0 | 75.0 | 86.1 | 1.3 | 39.1 | 1.92 |
+
+- **top%** — the engine's single best move was in the PF2/PF3/PF4/PF5 union.
+- **+PF4.5%** — the same, with prophylactic moves added.
+- **band%** — *any* move within 30cp of best was in the union. **This is the
+  fair number**, and the one to quote.
+- **breadth%** — how much of the legal move list the union is.
+- **lift** — top% ÷ breadth%. 1.0 would be no better than picking that many
+  moves at random.
+
+`ai-notes.md` §2 recorded its thresholds before the run: *"≥85% → the protocol
+is excellent; ~55–70% → there is a real structural hole."* Judged against its
+own bar:
+
+- **`quiet` lands at 58.8% — squarely in the structural-hole band.**
+- `endgame` at 62.5% — the same band.
+- `blundercheck` at 86.1% — excellent.
+- `tactical` at 94.5% — see the warning below; this number proves nothing.
+
+## Two predictions, one confirmed and one falsified
+
+**Falsified — the hole is not prophylaxis.** §2 bet the "none of the above"
+bucket would turn out to be prophylactic moves. Adding the whole PF4.5 set moves
+`quiet` coverage from 36.4% to **37.0%**, and moves the other three strata by
+**zero**. Prophylaxis is not the missing step. Whatever the gap is, PF4.5 does
+not fill it.
+
+**Confirmed — PF5 is a weak generator in exactly the positions it was designed
+for.** §2's ablation prediction read: *"PF5 produces near-zero or slightly
+negative results (mobility-style heuristics are a poor proxy for 'worst
+piece')."* In the `quiet` stratum, PF5 proposed the engine's best move in
+**1 position out of 165 (0.6%)**.
+
+That deserves stating plainly, because PF5 is the step the whole system is named
+after. In quiet middlegame positions — the positions PieceFirst exists to give a
+learner something to do in — its signature step contributes essentially nothing.
+
+It is not useless everywhere. In the endgame stratum PF5 is the **largest single
+contributor** (43.8%, sole proposer in 3 of 16). The step works where the board
+is sparse and mobility is a real proxy for activity, and stops working where
+there are twenty pieces and "fewest legal moves" stops meaning "worst placed".
+
+## What is actually in the blind spot
+
+Three things, and two of them are structural rather than statistical. Both were
+verified directly against the board, not inferred from the tally.
+
+### 1. Castling — no step can ever propose it
+
+Across every replayed tabiya position in which castling is legal:
+
+```
+tabiya positions where castling is legal: 30
+castling moves any PF step proposed:       0
+```
+
+Zero, and it could not be otherwise. PF3 is checks, captures and threats;
+castling is none of them. PF4 is pawn moves. PF5 ranks knights, bishops, rooks
+and queens by mobility — and `O-O` belongs to the king's square, so even the
+rook's improvement does not surface it. PF2 fires only when material is hanging.
+
+`O-O` appears in the `quiet` blind-spot examples. The protocol has no way to say
+"castle", which for a sub-2000 audience is a conspicuous silence.
+
+### 2. King activation in the endgame — excluded by design
+
+```
+endgames with a legal king move:          20
+endgames where any king move is proposed:  5
+```
+
+All four sampled endgame blind-spot positions are king moves: `Kg2`, `Kg4`,
+`Kd2`, `Kc3`. `readout.js` excludes the king from PF5 deliberately — *"neither is
+a piece you 'improve' in the sense this step means"* — which is right for a
+middlegame and wrong for an endgame.
+
+This one contradicts the handbook itself. Part X opens the endgame priority
+ladder with **king activation**. The book teaches it; the eight steps cannot
+propose it.
+
+### 3. Ordinary development, and the second-worst piece
+
+The rest of the `quiet` misses are moves like `Bd7`, `Ngf3`, `Bb4` — developing
+or repositioning a piece that is not *the* worst one. PF5 proposes moves of
+exactly one piece, the mobility minimum. The engine frequently wants the
+second-worst piece, or a piece whose problem is its diagonal rather than its
+move count.
+
+## What this does not say
+
+Being honest about the limits is the point of running it at all.
+
+- **The `tactical` number is circular and must never be quoted as "PF7
+  coverage".** Every Lichess puzzle is selected for containing a tactic, so the
+  best move is a check or a capture by construction. 94.5% measures the filter
+  that built the corpus. It is in the table as a control: it confirms the
+  harness works and sets an upper bound, nothing more.
+- **`endgame` has n = 16.** That is a handful of positions and the 62.5% carries
+  a wide interval. Treat it as a direction, not a measurement.
+- **`quiet` is one repertoire, not all quiet positions.** It is every ply of the
+  app's own tabiya lines. A different repertoire would shift the number.
+- **Coverage measures candidate *generation*, which is five of the eight
+  steps.** PF1 RESET, PF6 CALCULATE and PF7 VERIFY are filters and framing —
+  they select among candidates and catch blunders, and no experiment of this
+  shape can credit them. A low coverage number is not a verdict on the protocol
+  as a whole; it is a verdict on what reaches the shortlist.
+- **The engine is the lite single-threaded WASM build at 1200ms and MultiPV 5.**
+  `verify-drills.js` notes that MultiPV splits search effort, so these are
+  weaker lines than a MultiPV 1 search at the same budget. That cost is accepted
+  deliberately — without a band there is no fair number — and the movetime was
+  raised to pay for it.
+- **Lift is above 2 in three strata.** Where the protocol proposes something, it
+  is roughly twice as good as chance at the same breadth. The problem is not
+  that the candidate sets are wrong. It is that in quiet positions they are
+  small: breadth 17.2%, the narrowest of the four.
+
+## What follows from it
+
+Ranked by ratio of value to effort. None of it is done.
+
+1. **Give PF5 the king in an endgame.** A piece-count condition in
+   `worstPieceSquare` would let the king into the ranking once the board is
+   sparse. It closes the largest single blind spot, it is a handful of lines,
+   and the handbook already argues for it. It changes `readout.js` output and
+   `step-drills.test.js` expectations, so it is a deliberate change, not a
+   silent one.
+2. **Decide what proposes castling.** Either PF5 gains a development/king-safety
+   clause, or the protocol grows an explicit opening-phase step. This is a
+   design decision about the book, not a bug to patch.
+3. **Widen PF5 from the worst piece to the worst two or three.** Breadth in the
+   quiet stratum is only 17.2%, so there is room to widen before the candidate
+   list stops being a shortlist. Re-run this experiment to see what it buys.
+4. **Re-run after each change.** The script exists now; a change that does not
+   move `quiet` band% did not work.
+
+The honest summary for the book and any public claim:
+
+> PF7's candidate generation reliably surfaces what matters in tactical and
+> blunder-check positions (86–95%). In quiet positions it surfaces a
+> near-best move about **59%** of the time, and its weakest link is the step it
+> is named after. The gaps are specific and fixable: castling, king activation,
+> and pieces other than the single worst one.
+
+---
+
+*Definitions live in `src/pf/candidates.js`; the harness and its arithmetic in
+`scripts/pf7-coverage.js`; the raw run in `build/pf7-coverage.json`
+(gitignored — regenerate it). Design and recorded predictions:
+`../ai-notes.md` §2.*
