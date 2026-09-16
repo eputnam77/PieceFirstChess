@@ -138,7 +138,7 @@ const ControlBar = ({
     {/* Left — branding */}
     <div className="flex items-center gap-2 shrink-0">
       <span className="text-base font-bold tracking-tight text-primary">
-        ♟ Chess King
+        ♟ PieceFirst Chess
       </span>
     </div>
 
