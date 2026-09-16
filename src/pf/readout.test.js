@@ -163,19 +163,56 @@ describe("PF4.5 — what they want", () => {
 });
 
 describe("PF5 — worst piece", () => {
-  it("finds the piece with nowhere to go", () => {
-    expect(pf5WorstPiece(new Chess(START))).toContain("no moves at all");
-  });
+  // PF5 follows the handbook's priority order: king first, then a trapped
+  // piece, then an undeveloped one, then the least active. These four tests are
+  // one position per rung. See docs/PF7/COVERAGE-EXPERIMENT.md.
 
-  it("reports a move count once pieces are developed", () => {
-    const text = pf5WorstPiece(new Chess(ITALIAN));
-    expect(text).toMatch(/\d+ moves?|no moves at all/);
-  });
-
-  it("says nothing obvious when only pawns and kings remain", () => {
-    expect(pf5WorstPiece(new Chess("8/4k3/8/8/8/8/4P3/4K3 w - - 0 1"))).toBe(
-      NOTHING,
+  it("says develop a knight in the starting position", () => {
+    // Not "your queen has no moves". Nothing is trapped on move one.
+    expect(pf5WorstPiece(new Chess(START))).toBe(
+      "your Nb1 has not moved yet",
     );
+  });
+
+  it("says castle when the king is still in the middle", () => {
+    expect(pf5WorstPiece(new Chess(ITALIAN))).toBe(
+      "your king has not castled yet — O-O",
+    );
+  });
+
+  it("names a trapped piece ahead of an undeveloped one", () => {
+    // Ruy Lopez, move 10. White has castled, so the king rung is spent. The a1
+    // rook has no move at all, with b1 and c1 still at home in front of it —
+    // and naming the c1 bishop here would contradict the step drill that
+    // teaches this exact position.
+    expect(
+      pf5WorstPiece(
+        new Chess("r1bq1rk1/2p1bppp/p2p1n2/np2p3/4P3/1BP2N1P/PP1P1PP1/RNBQR1K1 w - - 1 10"),
+      ),
+    ).toBe("your Ra1 has no moves — it is trapped");
+  });
+
+  it("makes the king the answer in a king-and-pawn endgame", () => {
+    // Part X opens the endgame ladder with king activation, and this used to
+    // return "nothing obvious" because PF5 excluded the king by name.
+    expect(pf5WorstPiece(new Chess("8/4k3/8/8/8/8/4P3/4K3 w - - 0 1"))).toContain(
+      "your king is your best piece now",
+    );
+  });
+
+  it("answers on all four rung positions, because a blank is now almost unreachable", () => {
+    // Worth pinning: the old PF5 returned "nothing obvious" whenever only pawns
+    // and kings were left, which was its single largest blind spot. The king
+    // rung covers that case, so a blank should be rare rather than routine.
+    const positions = [
+      START,
+      ITALIAN,
+      "8/4k3/8/8/8/8/4P3/4K3 w - - 0 1",
+      "r1bq1rk1/2p1bppp/p2p1n2/np2p3/4P3/1BP2N1P/PP1P1PP1/RNBQR1K1 w - - 1 10",
+    ];
+    for (const fen of positions) {
+      expect(pf5WorstPiece(new Chess(fen)), fen).not.toBe(NOTHING);
+    }
   });
 });
 

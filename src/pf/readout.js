@@ -27,6 +27,7 @@
 import { Chess } from "chess.js";
 
 import { looseMaterial } from "@/lib/pf-error-log";
+import { pf5TopRung } from "@pf/candidates.js";
 import { candidateSpread } from "@pf/verdict.js";
 
 /** The honest blank. One string, so it is greppable and consistent. */
@@ -263,40 +264,44 @@ export const pf45Prevent = (fen) => {
 // ── PF5: your worst piece ────────────────────────────────────────────────────
 
 /**
- * The piece doing the least.
+ * The improvement PF5 actually asks for, by the handbook's priority order.
  *
- * Mobility as the proxy, ties broken by value: a queen with two squares is a
- * bigger problem than a knight with two squares, because more is being wasted.
- * Pawns and the king are excluded — neither is a piece you "improve" in the
- * sense this step means.
+ * This used to be a mobility minimum over N/B/R/Q with the king excluded by
+ * name — rung 6 of the seven-rung ladder the handbook prints, and nothing else.
+ * `npm run experiment:coverage` put a number on what that cost: no PF step
+ * proposed castling in any of 30 positions where it was legal, king moves were
+ * proposed in 5 of 20 endgames while Part X opens the endgame ladder with king
+ * activation, and PF5 named the engine's best move in 1 of 165 quiet positions.
+ *
+ * The rungs are `@pf/candidates.js`'s, not a second copy: that module owns the
+ * definition and this one renders it, so the readout and the candidate set
+ * cannot disagree about what PF5 means. See `docs/PF7/COVERAGE-EXPERIMENT.md`
+ * for the A/B that chose the ranked reading over the union.
  * @param {object} game the current position
  * @returns {string} one clause
  */
 export const pf5WorstPiece = (game) => {
-  const me = game.turn();
-  const mobility = new Map();
-  for (const move of game.moves({ verbose: true })) {
-    mobility.set(move.from, (mobility.get(move.from) ?? 0) + 1);
+  const top = pf5TopRung(game);
+  if (!top) return NOTHING;
+
+  if (top.rung === "king") {
+    return top.phase === "endgame"
+      ? `your king is your best piece now — ${listOf([...top.moves])}`
+      : `your king has not castled yet — ${listOf([...top.moves], 2)}`;
   }
 
-  const pieces = [];
-  for (const type of ["n", "b", "r", "q"]) {
-    for (const square of game.findPiece({ type, color: me })) {
-      pieces.push({
-        square,
-        value: VALUE[type],
-        moves: mobility.get(square) ?? 0,
-        label: nameAt(game, square),
-      });
-    }
+  if (top.rung === "trapped") {
+    return `your ${nameAt(game, top.square)} has no moves — it is trapped`;
   }
-  if (pieces.length === 0) return NOTHING;
 
-  pieces.sort((a, b) => a.moves - b.moves || b.value - a.value);
-  const [worst] = pieces;
-  return worst.moves === 0
-    ? `your ${worst.label} has no moves at all`
-    : `your ${worst.label} (${worst.moves} move${worst.moves === 1 ? "" : "s"})`;
+  if (top.rung === "undeveloped") {
+    return `your ${nameAt(game, top.square)} has not moved yet`;
+  }
+
+  const count = top.moves.size;
+  return count === 0
+    ? `your ${nameAt(game, top.square)} has no moves at all`
+    : `your ${nameAt(game, top.square)} has only ${count} move${count === 1 ? "" : "s"}`;
 };
 
 // ── PF6: calculate ───────────────────────────────────────────────────────────

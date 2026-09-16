@@ -1,5 +1,5 @@
 PIECEFIRST 7 — OVER-THE-BOARD CARD
-v1.1 - eight steps
+v1.2 - eight steps
 
 PF1 RESET
 What did the opponent's last move change?
@@ -19,8 +19,12 @@ If they had a free move, what would it be?
 Can I take that square, file, or piece away instead?
 
 PF5 PIECEFIRST
-What is my worst piece?
-What is its best realistic square?
+Work down this list. Stop at the first one that fits.
+1. King not castled yet? Castle.
+2. A piece with no moves? Free it.
+3. A piece still on its starting square? Develop it. Knights and bishops first.
+4. Otherwise: your least active piece -> its best square.
+Endgame: your king is a fighting piece. Activate it.
 
 PF6 CALCULATE
 Compare 2-4 serious candidates.
@@ -39,7 +43,7 @@ King safety | Material | Pawn structure | Piece activity | Space
 Weak squares | Open lines | Passed pawns | Initiative | Trades
 
 LOW-TIME VERSION
-Check? Threat? My checks/captures? Worst piece? Blunder scan.
+Check? Threat? My checks/captures? Castle or worst piece? Blunder scan.
 (PF2 PF3 PF5 PF7. Drops PF1, PF4, PF4.5, PF6 - never the blunder scan.)
 
 STUCK

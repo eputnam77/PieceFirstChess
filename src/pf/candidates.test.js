@@ -10,6 +10,7 @@ import {
   pf45Candidates,
   protocolCandidates,
   stepsProposing,
+  pf5TopRung,
   worstPieceSquare,
 } from "@pf/candidates.js";
 import { LICHESS_POSITIONS } from "@/data/lichess-positions";
@@ -43,18 +44,26 @@ describe("agreement with readout.js", () => {
   // The whole point of a separate module is the measurement, not a second
   // opinion. Where readout.js already defines a step, this must match it.
 
-  it("names the same worst piece as pf5WorstPiece, on every sampled position", () => {
+  it("names the same PF5 rung as the readout, on every sampled position", () => {
+    // readout.js renders pf5TopRung rather than keeping its own copy, so this
+    // checks the rendering agrees with the definition — not that two detectors
+    // happen to match. The king rung names no square in its text, because
+    // "your king is your best piece now" is clearer to a beginner than a
+    // square, so those positions only assert that both sides agree it is live.
     for (const fen of FENS) {
       const game = new Chess(fen);
       const prose = pf5WorstPiece(game);
-      const square = worstPieceSquare(game);
+      const top = pf5TopRung(game);
 
-      if (square === null) {
+      if (top === null) {
         expect(prose).toBe("nothing obvious");
         continue;
       }
-      // "your Nb1 (2 moves)" / "your Qd1 has no moves at all"
-      expect(prose).toContain(square);
+      if (top.rung === "king") {
+        expect(prose).toMatch(/your king/);
+        continue;
+      }
+      expect(prose).toContain(top.square);
     }
   });
 

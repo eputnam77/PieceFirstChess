@@ -288,7 +288,7 @@ const score = (fen, lines, tally, pf5) => {
 const pct = (part, whole) => (whole === 0 ? 0 : (100 * part) / whole);
 const fmt = (value, digits = 1) => value.toFixed(digits);
 
-const summarise = (tally) => {
+const summarize = (tally) => {
   const breadth = tally.n === 0 ? 0 : tally.breadthSum / tally.n;
   const coverage = pct(tally.inStrict, tally.n) / 100;
   return {
@@ -426,7 +426,7 @@ const main = async () => {
       for (const variant of PF5_VARIANTS) {
         const key =
           PF5_VARIANTS.length === 1 ? corpus.key : `${corpus.key}/${variant}`;
-        results[key] = summarise(tallies[variant]);
+        results[key] = summarize(tallies[variant]);
       }
     }
   } finally {

@@ -727,7 +727,7 @@ regression.
 variants behind `protocolCandidates(fen, { pf5 })` — `shipped`, `ladder` (all
 rungs) and `ranked` (the top live rung, which is what "default *order*" means)
 — so `npm run experiment:coverage` A/Bs them rather than asserting. Nothing in
-the app's behaviour has changed. The decision to be taken is which variant
+the app's behavior has changed. The decision to be taken is which variant
 becomes `readout.js`, and it carries a card reprint and three drill claims with
 it.
 

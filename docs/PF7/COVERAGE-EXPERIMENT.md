@@ -59,7 +59,7 @@ positions does not give the same number twice. Three independent runs:
 | blundercheck | 75.0 / 77.8 / 75.0 | 86.1 / 86.1 / 86.1 |
 
 **`band%` is the stabler statistic as well as the fairer one** — its spread is
-0.6 points where `top%` moves 2.4. That is the expected behaviour: when four
+0.6 points where `top%` moves 2.4. That is the expected behavior: when four
 moves are near-equal, which one the engine crowns is exactly the thing a
 1200ms search is free to change its mind about, and the band does not care.
 
@@ -238,32 +238,63 @@ Note also that `step-drills.test.js` pins three authored drills'
 three assertions. That is the under-implementation having propagated into
 teaching content and acquired a test — expected, not a regression.
 
-## What follows from it
+## What shipped
 
-Ranked by ratio of value to effort. None of it is done.
+PF5 now follows the handbook's priority order. `candidates.js` owns the rungs
+and `readout.js` renders them, so the card and the candidate set cannot
+disagree.
 
-1. **Give PF5 the king in an endgame.** A piece-count condition in
-   `worstPieceSquare` would let the king into the ranking once the board is
-   sparse. It closes the largest single blind spot, it is a handful of lines,
-   and the handbook already argues for it. It changes `readout.js` output and
-   `step-drills.test.js` expectations, so it is a deliberate change, not a
-   silent one.
-2. **Decide what proposes castling.** Either PF5 gains a development/king-safety
-   clause, or the protocol grows an explicit opening-phase step. This is a
-   design decision about the book, not a bug to patch.
-3. **Widen PF5 from the worst piece to the worst two or three.** Breadth in the
-   quiet stratum is only 17.2%, so there is room to widen before the candidate
-   list stops being a shortlist. Re-run this experiment to see what it buys.
-4. **Re-run after each change.** The script exists now; a change that does not
-   move `quiet` band% did not work.
+| Rung | What it asks | What PF5 says |
+|---|---|---|
+| 1 | Is the king safe? | "your king has not castled yet — O-O" |
+| 1 (endgame) | Is the king active? | "your king is your best piece now — Kd2, Kf2, …" |
+| 2 | Is a piece trapped? | "your Ra1 has no moves — it is trapped" |
+| 3 | Is a piece still at home? | "your Nb1 has not moved yet" |
+| 6 | Which piece does least? | "your Nb1 has only 2 moves" |
+
+Three things the build changed from the plan above:
+
+- **Rung 2 was implemented after all.** It was first dismissed as overlapping
+  PF2. It does not: PF2 is about material under attack, and a trapped piece is
+  one with no move at all. Adding it made the detector agree with all three
+  authored PF5 drills, so none of them needed rewriting — the fix removed the
+  conflict instead of relabeling it.
+- **Rung 2 needs a "development has started" guard.** Without it the rung fires
+  on move one, where the queen and both rooks have no moves and naming any of
+  them is nonsense. The shipped detector had this bug too, answering "your Qd1
+  has no moves at all" from the starting position.
+- **Undeveloped pieces rank minors first.** Ranking by piece value named the a8
+  rook in a French where the whole teaching point is the c8 bishop. Part V's
+  opening priorities are develop the minors, secure the king, then connect the
+  rooks.
+
+The card was reprinted to match (`PieceFirst_7_Card.txt` v1.2). The handbook and
+the study guide needed no change: both already taught the ladder. The reduction
+had happened only in the code and on the card.
+
+`src/pf/spec-conformance.test.js` is the new gate. It checks each step against
+the handbook section it implements, and records the remaining known gaps — PF3's
+tactical defensive moves, PF2's "am I in check" — as failing-when-fixed tests
+rather than silence.
+
+## Still open
+
+1. **Re-run this experiment after any PF5 change.** A change that does not move
+   `quiet` band% did not work.
+2. **PF2 and PF7 are still partial.** PF2 answers one of its six questions; PF7
+   checks whether your own piece hangs but not the opponent's replies. Both are
+   partly covered elsewhere — blunder-check drills for PF7, the game report for
+   both — so neither is as urgent as PF5 was.
+3. **PF4.5 has a one-ply horizon** against the book's three to five moves.
+4. **Widen rung 6 to the worst two pieces**, if a re-run shows quiet coverage
+   still short. There is breadth budget for it.
 
 The honest summary for the book and any public claim:
 
-> PF7's candidate generation reliably surfaces what matters in tactical and
-> blunder-check positions (86–95%). In quiet positions it surfaces a
-> near-best move about **59%** of the time, and its weakest link is the step it
-> is named after. The gaps are specific and fixable: castling, king activation,
-> and pieces other than the single worst one.
+> In tactical and blunder-check positions, PF7 surfaces the move that matters
+> 86–97% of the time. In quiet positions it was 59%; implementing PF5 as the
+> handbook specifies raised that to **98%** of near-best moves, at the cost of a
+> longer shortlist. The protocol was sound. The code was not, and now is.
 
 ---
 
