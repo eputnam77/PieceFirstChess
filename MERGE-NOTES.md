@@ -92,12 +92,26 @@ ours alone.
 | `eslint.config.js` | `@pf` in the `import/resolver` alias map | The merge seam |
 | `.github/workflows/deploy.yml` | A `verify` job (`npm run lint`, `npm run test:run`, `npm run verify:drills -- --strict`) that `build` depends on | A curriculum whose grader can ship broken is not a curriculum (PRD §83.4) |
 | `package.json` | `test:run`, `verify:endgames`, `verify:drills`, `certify:drills`, `generate:scan`, `generate:diagrams`, `build:epub`, `import:puzzles`, `simulate:band` scripts and the deps they need | CI needs a non-watch test command; the content pipeline needs the rest, and D4 makes simulating the difficulty staircase a shipping condition |
+| `package.json` (metadata) | `name` `app` → `piecefirst-chess`, `version` `0.0.0` → `0.1.0`, plus `license`, `description`, `author`, `contributors`, `repository`, `homepage`, `bugs` | Upstream ships an unnamed, unlicensed `0.0.0` manifest. A public release needs a declared licence and a resolvable repository, and `contributors` is where upstream's authorship is preserved. `private: true` is deliberately **kept** — this is a deployed site, never an npm package | Low: an additive header block. Take ours on conflict |
+| `README.md` (licence section + badges) | Real attribution for both copyright holders, a second badge for the GPL engine, and a "The engine is not MIT" section pointing at `THIRD-PARTY-NOTICES.md` | Upstream's README asserts "MIT License © Shudipto Trafder" with no `LICENSE` file behind it, and says nothing about redistributing a GPL-3.0 engine. Both had to be fixed before a public release | Low. Take ours on conflict |
 | `package-lock.json` | Follows `package.json` | Regenerate rather than merge — `git checkout --ours` then `npm install` |
 | `.gitignore` | One added entry | — |
 | `.claude/settings.json` | Local agent settings | Ours; take ours on conflict |
 | `README.md` | PieceFirst description | Ours; take ours on conflict |
 
 ### Not upstream at all
+
+**Licensing files are ours**, and none of them exist upstream, so none can
+conflict:
+
+| File | Role |
+|---|---|
+| `LICENSE` | The MIT grant upstream never actually shipped, carrying both copyright lines |
+| `THIRD-PARTY-NOTICES.md` | Stockfish GPL-3.0 attribution, checksums, source offer, and the MIT/GPL boundary argument; also Lichess CC0 and the upstream provenance caveat |
+| `public/stockfish-LICENSE.txt` | The verbatim GPL-3.0 text, in `public/` so Vite deploys it **beside the engine binary** it belongs to |
+
+If upstream ever adds a `LICENSE`, keep ours — theirs would cover only the
+upstream half, and ours already preserves their copyright.
 
 `.gitattributes` is ours. It pins the working tree to LF on every platform,
 because Prettier (via `eslint-plugin-prettier`) enforces LF and a CRLF checkout

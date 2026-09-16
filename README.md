@@ -17,7 +17,8 @@ No installation. No servers required. Runs entirely in your browser.
 [![Vite](https://img.shields.io/badge/Vite-6-646CFF?logo=vite&logoColor=white)](https://vite.dev)
 [![Stockfish](https://img.shields.io/badge/Stockfish-18-008000?logo=chess&logoColor=white)](https://stockfishchess.org)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-38B2AC?logo=tailwind-css&logoColor=white)](https://tailwindcss.com)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Engine: Stockfish GPL-3.0](https://img.shields.io/badge/Engine-Stockfish%20GPL--3.0-008000.svg)](THIRD-PARTY-NOTICES.md)
 
 </div>
 
@@ -431,9 +432,24 @@ Ideas for contributions:
 
 # 📜 License
 
-MIT License
+**PieceFirst Chess is MIT licensed.** See [`LICENSE`](LICENSE).
 
-© Shudipto Trafder
+© 2026 Eric Putnam — the changes and additions in this fork
+© 2026 Shudipto Trafder — [Chess King](https://github.com/Iamsdt/chess), the upstream project
+
+## The engine is not MIT
+
+This project redistributes the **Stockfish** chess engine, which is licensed
+under the **GNU General Public License v3**, unmodified, in `public/`.
+
+- Full attribution, checksums and source offer: [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md)
+- The GPL-3.0 text ships with the engine at [`public/stockfish-LICENSE.txt`](public/stockfish-LICENSE.txt)
+
+Stockfish runs in its own Web Worker and speaks UCI over `postMessage`; no
+engine code is compiled into the application bundle. The reasoning behind the
+MIT/GPL boundary — and its honest limits — is set out in the notices file.
+
+Puzzle positions are derived from the [Lichess open database](https://database.lichess.org/#puzzles) (CC0).
 
 ---
 
