@@ -221,12 +221,157 @@ export const worstPieceSquare = (game) => {
   return pieces[0].square;
 };
 
+// ── PF5, as the handbook actually specifies it ───────────────────────────────
+
+/**
+ * Where each piece type starts, so "completely undeveloped" is checkable.
+ *
+ * Rung 3 of the handbook's priority ladder is a piece that has not moved at all.
+ * A piece still on its home square is the cheapest honest proxy for that: it
+ * misses a knight that went out and came back, which is rare and not worth a
+ * move-history dependency this module does not have.
+ */
+const HOME_SQUARES = Object.freeze({
+  w: { n: ["b1", "g1"], b: ["c1", "f1"], r: ["a1", "h1"], q: ["d1"] },
+  b: { n: ["b8", "g8"], b: ["c8", "f8"], r: ["a8", "h8"], q: ["d8"] },
+});
+
+/**
+ * Opening, middlegame or endgame — enough phase to pick a rung.
+ *
+ * The handbook's PF5 gives the king opposite advice in two phases ("castle
+ * early when the center can open" against "in the endgame, activate
+ * aggressively"), so a phase-blind reading of the step cannot follow it. The
+ * test is deliberately crude and material-only: counting pieces is reproducible
+ * from a FEN, whereas "is the centre about to open" is not.
+ * @param {object} game the position
+ * @returns {string} "opening", "middlegame" or "endgame"
+ */
+export const phaseOf = (game) => {
+  const me = game.turn();
+  let officers = 0;
+  for (const type of ["n", "b", "r", "q"]) {
+    for (const color of ["w", "b"]) {
+      officers += game.findPiece({ type, color }).length;
+    }
+  }
+  if (officers <= 6) return "endgame";
+
+  const home = HOME_SQUARES[me];
+  const undeveloped = ["n", "b"].some((type) =>
+    home[type].some((square) => game.get(square)?.type === type),
+  );
+  return undeveloped ? "opening" : "middlegame";
+};
+
+/**
+ * PF5's candidates, following the handbook's own priority ladder.
+ *
+ * `docs/PF7/PieceFirst_7_Handbook.md` PF5 lists seven rungs in order, opening
+ * with **unsafe king** and **completely undeveloped piece**, and tells the king
+ * to castle early and to activate in the endgame. None of that was implemented:
+ * the shipped detector is rung 6 alone — a mobility minimum over N/B/R/Q — which
+ * is why `npm run experiment:coverage` found that no PF step proposes castling
+ * in any of 30 positions where it is legal, and that PF5 named the engine's move
+ * once in 165 quiet positions.
+ *
+ * Implemented here, in the book's order:
+ *
+ * 1. **Unsafe king.** Castling, whenever it is still legal. In the endgame the
+ *    same rung inverts, as the book says it does, and the king's own moves
+ *    become the improvement.
+ * 3. **Completely undeveloped piece.** Anything still sitting on its home
+ *    square, which in the opening is nearly always the real answer.
+ * 6. **Bad minor piece.** The mobility minimum that used to be the whole step.
+ *
+ * Rungs 2, 4, 5 and 7 are not implemented. Rung 2 overlaps PF2 almost entirely,
+ * and 4/5/7 are refinements on 6 rather than new sources of candidates — worth
+ * adding only if the measurement says the first three do not close the gap.
+ * @param {object} game the position
+ * @returns {Set<string>} SAN of the improving moves
+ */
+export const pf5Rungs = (game) => {
+  const phase = phaseOf(game);
+  const me = game.turn();
+  const moves = game.moves({ verbose: true });
+
+  // Rung 1 — the king. Castle while you can; activate once it is safe to.
+  const king = new Set();
+  if (phase === "endgame") {
+    for (const move of moves) if (move.piece === "k") king.add(move.san);
+  } else {
+    for (const move of moves) {
+      if (move.san.startsWith("O-O")) king.add(move.san);
+    }
+  }
+
+  // Rung 3 — anything that has not moved yet.
+  const home = HOME_SQUARES[me];
+  const undevelopedSquares = new Set();
+  for (const [type, squares] of Object.entries(home)) {
+    for (const square of squares) {
+      const piece = game.get(square);
+      if (piece?.type === type && piece?.color === me) {
+        undevelopedSquares.add(square);
+      }
+    }
+  }
+  const undeveloped = new Set(
+    moves
+      .filter((move) => undevelopedSquares.has(move.from))
+      .map((move) => move.san),
+  );
+
+  // Rung 6 — the worst-placed piece by mobility, which is the old whole step.
+  const worst = worstPieceSquare(game);
+  const worstMoves = new Set(
+    worst
+      ? moves.filter((move) => move.from === worst).map((move) => move.san)
+      : [],
+  );
+
+  return [
+    { rung: "king", moves: king },
+    { rung: "undeveloped", moves: undeveloped },
+    { rung: "worst", moves: worstMoves },
+  ];
+};
+
+/** Every rung at once. Widest reading, and the one that overshoots. */
+export const pf5LadderCandidates = (game) =>
+  new Set(pf5Rungs(game).flatMap(({ moves }) => [...moves]));
+
+/**
+ * The highest rung that has anything on it, and only that one.
+ *
+ * This is what the handbook actually says. "Default **order** for improvement"
+ * is a priority list, not a union: you castle *or* you develop *or* you fix your
+ * worst piece, and you do the first one that applies. Taking the union instead
+ * measured 48% breadth in quiet positions and 94% in endgames — at which point
+ * the step says "consider nearly everything", and PF6's own instruction to
+ * compare 2–4 serious candidates becomes impossible to follow.
+ *
+ * A shortlist that is half the legal moves is not a shortlist.
+ * @param {object} game the position
+ * @returns {Set<string>} SAN of the improving moves on the top live rung
+ */
+export const pf5RankedCandidates = (game) => {
+  for (const { moves } of pf5Rungs(game)) {
+    if (moves.size > 0) return moves;
+  }
+  return new Set();
+};
+
 /**
  * Every move of the worst-placed piece.
  *
  * The step says "improve your worst piece", so the candidate set is that
  * piece's moves. A piece with no moves contributes nothing, which is the honest
  * reading: the step named the problem but proposed no move.
+ *
+ * This is rung 6 of the ladder above, and it is what the app ships today. It is
+ * kept as its own export so `scripts/pf7-coverage.js` can measure the two side
+ * by side rather than asserting the new one is better.
  * @param {object} game the position
  * @returns {Set<string>} SAN of the worst piece's moves
  */
@@ -293,7 +438,7 @@ const opponentWantsAnything = (fen) => {
  * and the experiment measures nothing.
  *
  * So prophylaxis here means the strong form: after the move the opponent has
- * *no* checks, captures or threats left at all. Moves already claimed by a more
+ * no* checks, captures or threats left at all. Moves already claimed by a more
  * concrete step are excluded, so this set is the residue — moves whose whole
  * point is that the opponent's plan stopped working.
  * @param {object} game the position
@@ -322,27 +467,32 @@ export const pf45Candidates = (game, exclude = new Set()) => {
  * @param {string} fen the position
  * @returns {object} `{ legal, byStep, strict, generous }`
  */
-export const protocolCandidates = (fen) => {
+export const protocolCandidates = (fen, { pf5 = "shipped" } = {}) => {
   const game = new Chess(fen);
   const legal = new Set(game.moves());
 
-  const pf2 = pf2Candidates(game);
+  const pf2Set = pf2Candidates(game);
   const pf3 = pf3Candidates(game);
   const pf4 = pf4Candidates(game);
-  const pf5 = pf5Candidates(game);
+  const pf5By = {
+    shipped: pf5Candidates,
+    ladder: pf5LadderCandidates,
+    ranked: pf5RankedCandidates,
+  };
+  const pf5Set = (pf5By[pf5] ?? pf5Candidates)(game);
 
-  const strict = new Set([...pf2, ...pf3.all, ...pf4, ...pf5]);
+  const strict = new Set([...pf2Set, ...pf3.all, ...pf4, ...pf5Set]);
   const pf45 = pf45Candidates(game, strict);
 
   return {
     legal,
     byStep: {
-      PF2: pf2,
+      PF2: pf2Set,
       "PF3.checks": pf3.checks,
       "PF3.captures": pf3.captures,
       "PF3.threats": pf3.threats,
       PF4: pf4,
-      PF5: pf5,
+      PF5: pf5Set,
       "PF4.5": pf45,
     },
     strict,

@@ -88,6 +88,16 @@ const MULTI_PV = Number(process.env.COVERAGE_MULTIPV ?? 5);
 /** How far below the best move still counts as "the engine would accept it". */
 const TOLERANCE_CP = Number(process.env.COVERAGE_TOLERANCE_CP ?? 30);
 
+/**
+ * Which PF5 to measure: `shipped` (the mobility minimum in readout.js) or
+ * `ladder` (the handbook's own priority order, in candidates.js).
+ *
+ * Both, by default. The point of the first run was to find the blind spot; the
+ * point of the second is to find out whether implementing the step as written
+ * closes it, and that is an A/B or it is an assertion.
+ */
+const PF5_VARIANTS = (process.env.COVERAGE_PF5 ?? "shipped,ladder").split(",");
+
 /** Deterministic thinning, so a rerun measures the same positions. */
 const everyNth = (items, limit) => {
   if (items.length <= limit) return items;
@@ -237,39 +247,40 @@ const emptyTally = () => ({
   blindSpot: [],
 });
 
-const measure = async (engine, fens, tally) => {
-  for (const fen of fens) {
-    const lines = await engine.lines(fen, MOVETIME_MS, MULTI_PV);
-    const best = lines[0]?.uci;
-    if (!best) continue;
-    const san = sanOf(fen, best);
-    if (!san) continue;
+/**
+ * Score one position into one tally under one PF5 variant.
+ *
+ * The engine result is passed in rather than fetched, because the search is the
+ * expensive half and it does not depend on which PF5 is being measured. Running
+ * the variants as separate passes would double an eleven-minute run to prove
+ * nothing extra.
+ */
+const score = (fen, lines, tally, pf5) => {
+  const san = sanOf(fen, lines[0].uci);
+  if (!san) return;
 
-    const candidates = protocolCandidates(fen);
-    const steps = stepsProposing(candidates, san);
+  const candidates = protocolCandidates(fen, { pf5 });
+  const steps = stepsProposing(candidates, san);
+  const band = withinTolerance(lines)
+    .map((line) => sanOf(fen, line.uci))
+    .filter(Boolean);
 
-    const band = withinTolerance(lines)
-      .map((line) => sanOf(fen, line.uci))
-      .filter(Boolean);
+  tally.n += 1;
+  tally.breadthSum += candidates.strict.size / candidates.legal.size;
+  tally.bandSizeSum += band.length;
+  if (candidates.strict.has(san)) tally.inStrict += 1;
+  if (candidates.generous.has(san)) tally.inGenerous += 1;
+  if (band.some((move) => candidates.strict.has(move))) tally.inBand += 1;
 
-    tally.n += 1;
-    tally.breadthSum += candidates.strict.size / candidates.legal.size;
-    tally.bandSizeSum += band.length;
-    if (candidates.strict.has(san)) tally.inStrict += 1;
-    if (candidates.generous.has(san)) tally.inGenerous += 1;
-    if (band.some((move) => candidates.strict.has(move))) tally.inBand += 1;
-
-    for (const step of steps) {
-      tally.byStep[step] = (tally.byStep[step] ?? 0) + 1;
-    }
-    if (steps.length === 1) {
-      tally.soleStep[steps[0]] = (tally.soleStep[steps[0]] ?? 0) + 1;
-    }
-    if (steps.length === 0 && tally.blindSpot.length < 12) {
-      tally.blindSpot.push({ fen, best: san });
-    }
+  for (const step of steps) {
+    tally.byStep[step] = (tally.byStep[step] ?? 0) + 1;
   }
-  return tally;
+  if (steps.length === 1) {
+    tally.soleStep[steps[0]] = (tally.soleStep[steps[0]] ?? 0) + 1;
+  }
+  if (steps.length === 0 && tally.blindSpot.length < 12) {
+    tally.blindSpot.push({ fen, best: san });
+  }
 };
 
 // ── Reporting ────────────────────────────────────────────────────────────────
@@ -300,7 +311,7 @@ const report = (results) => {
   );
 
   const header = [
-    "stratum".padEnd(14),
+    "stratum".padEnd(22),
     "n".padStart(5),
     "top%".padStart(7),
     "+PF4.5%".padStart(9),
@@ -315,7 +326,7 @@ const report = (results) => {
   for (const [key, summary] of Object.entries(results)) {
     console.log(
       [
-        key.padEnd(14),
+        key.padEnd(22),
         String(summary.n).padStart(5),
         fmt(summary.strict).padStart(7),
         fmt(summary.generous).padStart(9),
@@ -398,14 +409,25 @@ const main = async () => {
   try {
     for (const corpus of corpora) {
       process.stdout.write(`\n${corpus.key}: `);
-      const tally = emptyTally();
+      const tallies = Object.fromEntries(
+        PF5_VARIANTS.map((variant) => [variant, emptyTally()]),
+      );
       let done = 0;
       for (const fen of corpus.picked) {
-        await measure(engine, [fen], tally);
+        const lines = await engine.lines(fen, MOVETIME_MS, MULTI_PV);
+        if (lines[0]?.uci) {
+          for (const variant of PF5_VARIANTS) {
+            score(fen, lines, tallies[variant], variant);
+          }
+        }
         done += 1;
         if (done % 25 === 0) process.stdout.write(".");
       }
-      results[corpus.key] = summarise(tally);
+      for (const variant of PF5_VARIANTS) {
+        const key =
+          PF5_VARIANTS.length === 1 ? corpus.key : `${corpus.key}/${variant}`;
+        results[key] = summarise(tallies[variant]);
+      }
     }
   } finally {
     engine.quit();

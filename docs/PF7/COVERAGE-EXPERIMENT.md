@@ -46,6 +46,27 @@ own bar:
 - `blundercheck` at 86.1% — excellent.
 - `tactical` at 94.5% — see the warning below; this number proves nothing.
 
+### How much of this is noise
+
+A movetime search is not deterministic, so the same config over the same
+positions does not give the same number twice. Three independent runs:
+
+| stratum | top% across three runs | band% across three runs |
+|---|---|---|
+| tactical | 94.5 / 94.5 / 94.5 | 94.5 / 94.5 / 94.5 |
+| quiet | 36.4 / 38.2 / 38.8 | 58.8 / 59.4 / 58.8 |
+| endgame | 62.5 / 62.5 / 62.5 | 62.5 / 62.5 / 62.5 |
+| blundercheck | 75.0 / 77.8 / 75.0 | 86.1 / 86.1 / 86.1 |
+
+**`band%` is the stabler statistic as well as the fairer one** — its spread is
+0.6 points where `top%` moves 2.4. That is the expected behaviour: when four
+moves are near-equal, which one the engine crowns is exactly the thing a
+1200ms search is free to change its mind about, and the band does not care.
+
+Treat any `top%` difference under about 3 points as nothing, and prefer
+`band%` wherever the two disagree. In the endgame stratum a single position is
+worth 6.3 points, so that row cannot resolve anything smaller.
+
 ## Two predictions, one confirmed and one falsified
 
 **Falsified — the hole is not prophylaxis.** §2 bet the "none of the above"
@@ -142,6 +163,80 @@ Being honest about the limits is the point of running it at all.
   is roughly twice as good as chance at the same breadth. The problem is not
   that the candidate sets are wrong. It is that in quiet positions they are
   small: breadth 17.2%, the narrowest of the four.
+
+---
+
+## Part 2 — the fix, measured before shipping
+
+The blind spot above is not a design hole. The handbook's PF5 is a **seven-rung
+priority ladder** that opens with *unsafe king* ("castle early when the center
+can open"; "in the endgame, activate aggressively") and *completely undeveloped
+piece*. `pf5WorstPiece` implements **rung 6 alone**. So the protocol already
+says what the experiment found missing — the code just never said it.
+
+Three variants were implemented in `candidates.js` and A/B'd over the same 417
+positions, with the engine searching once and both scored from the same lines:
+
+- **`shipped`** — the mobility minimum over N/B/R/Q. What the app does today.
+- **`ladder`** — the union of rungs 1, 3 and 6.
+- **`ranked`** — the top rung that has anything on it, and only that one. This
+  is what "default **order** for improvement" literally means.
+
+| stratum | variant | top% | band% | breadth% | lift |
+|---|---|---|---|---|---|
+| tactical | shipped | 94.5 | 94.5 | 41.1 | 2.30 |
+| tactical | ladder | 97.0 | 97.0 | 55.4 | 1.75 |
+| tactical | **ranked** | **97.0** | **97.0** | 46.1 | **2.11** |
+| quiet | shipped | 38.8 | 58.8 | 17.2 | 2.25 |
+| quiet | ladder | 80.0 | 97.6 | 48.3 | 1.66 |
+| quiet | **ranked** | 78.2 | **97.6** | 43.8 | **1.78** |
+| endgame | shipped | 62.5 | 62.5 | 40.3 | 1.55 |
+| endgame | ladder | 100.0 | 100.0 | 94.3 | 1.06 |
+| endgame | **ranked** | 81.3 | 87.5 | 76.3 | 1.06 |
+| blundercheck | shipped | 75.0 | 86.1 | 39.1 | 1.92 |
+| blundercheck | ladder | 86.1 | 88.9 | 51.4 | 1.67 |
+| blundercheck | **ranked** | **86.1** | 86.1 | 43.4 | **1.98** |
+
+### Ranked wins, and the reason is lift rather than coverage
+
+`ladder` has the highest coverage and it buys it badly. In the endgame it
+proposes **94.3% of all legal moves** at lift 1.06 — a step that says "consider
+nearly everything" has stopped being a step, and it makes PF6's own instruction
+to compare 2–4 serious candidates impossible to follow.
+
+`ranked` beats `ladder` on lift in **all four** strata while matching its
+coverage almost everywhere: identical top% in tactical and blundercheck,
+identical band% in quiet, and 1.8 points behind on quiet top% for 4.5 points
+less breadth. Against `shipped` it is better on coverage everywhere:
+
+- **quiet: 38.8% → 78.2% top, 58.8% → 97.6% band.** The stratum that tests the
+  protocol nearly doubles.
+- endgame 62.5% → 81.3%, blundercheck 75.0% → 86.1%, tactical 94.5% → 97.0%.
+
+The cost is real and worth stating: quiet breadth rises 17.2% → 43.8% and lift
+falls 2.25 → 1.78. Each candidate is individually less likely to be the answer.
+That trade is still clearly right, because **a learner cannot play a move the
+protocol never listed.** Missing 61% of near-best moves is a hard failure;
+filtering fifteen candidates instead of six is what PF6 is for.
+
+Two honest caveats. The endgame lift of 1.06 is not the ladder's fault — in a
+K+P ending there are ten legal moves and most of them are king moves, so any
+correct step looks unselective; n = 16 there regardless. And `ranked` in an
+opening where castling is legal proposes *only* castling, ignoring developing
+moves. The coverage says that is fine, and "castle before anything else" is
+sound advice below 2000, but it is a real narrowing.
+
+### The fix is in two places, not one
+
+`docs/PF7/PieceFirst_7_Card.txt` — the card a learner actually runs at the
+board — carries the same reduction independently: PIECEFIRST is printed as
+"What is my worst piece? What is its best realistic square?" and the ladder is
+absent. **Fixing `readout.js` alone would not change what the learner does.**
+
+Note also that `step-drills.test.js` pins three authored drills'
+`claim.worstPiece` to the reduced detector. Adopting the ladder will fail those
+three assertions. That is the under-implementation having propagated into
+teaching content and acquired a test — expected, not a regression.
 
 ## What follows from it
 

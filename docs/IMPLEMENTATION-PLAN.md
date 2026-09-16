@@ -124,6 +124,14 @@ depends on it.
 | 17 | Recurrence escalation + retire, constants marked tunable (§82.3) | small | 16 | Pin announces itself once and states its exit condition |
 | 18 | Provider registry + OpenRouter (D8, D9); AI off by default in drills | small | — | Adding a provider is a data entry; every AI surface has an engine-authored fallback as its default rendering path |
 
+> **A ✅ here means the row's "done when" was met, not that the step is
+> complete against the handbook.** Measured 2026-09-16: the PF7 Readout (step 8)
+> and the Tier-0 ladder's PF5 content (step 12) rest on detectors that implement
+> roughly the first question of each protocol step. PF5 is the worst case — rung
+> 6 of a seven-rung ladder, which is why nothing in the app proposes castling.
+> See **The spec-to-code gap** in §7 before treating any of these rows as
+> finished.
+
 **Steps 1–11 are the minimum coherent slice.** They deliver: a green gate, one
 verdict module, a Best Move that asks before it answers, a readable protocol
 readout, thousands of free recognition reps, and a live error loop — without
@@ -645,15 +653,89 @@ of them. `src/pf/candidates.js` turns the readout's eight questions into move
 sets, `scripts/pf7-coverage.js` measures them against Stockfish over four
 strata, and `docs/PF7/COVERAGE-EXPERIMENT.md` records the result: quiet
 positions at **58.8%**, prophylaxis falsified as the culprit, and three specific
-blind spots — castling, endgame king activation, and the second-worst piece. Two
-of the three are structural: no PF step can propose castling at all.
+blind spots — castling, endgame king activation, and pieces other than the
+single mobility minimum.
 
-Nothing was changed in response to it yet. The fixes it implies (letting PF5 see
-the king in a sparse position, deciding what proposes castling, widening PF5
-past the single minimum) change `readout.js` output and `step-drills.test.js`
-expectations, so they are deliberate design decisions rather than patches.
+**What it actually found is not a design hole. It is a spec-to-code gap**, and
+that changes the status of work already marked shipped. See below.
+
+### ⚠️ The spec-to-code gap — steps 8 and 12 are shipped but partial
+
+This is the entry that was missing from this document, and it is the reason the
+coverage number was a surprise rather than a known limitation.
+
+**The protocol is not under-designed. It is under-implemented.** The handbook
+specifies each step as a list of questions; `src/pf/readout.js` largely
+implements the *first* of them. That was a reasonable reading of "eight
+one-clause lines" and nobody wrote down that it had happened — so every later
+step built on detectors that answer less than the book claims.
+
+The measured case is PF5. The handbook gives a **seven-rung priority ladder**
+opening with *unsafe king* and *completely undeveloped piece*, and tells the
+king to "castle early" and "in the endgame, activate aggressively".
+`pf5WorstPiece` implements **rung 6 alone** — a mobility minimum over N/B/R/Q,
+with the king excluded by name. Consequences, measured:
+
+- No PF step proposes castling in any of **30** tabiya positions where castling
+  is legal. Not rare — impossible.
+- King moves are proposed in **5 of 20** endgames, while handbook Part X opens
+  the endgame ladder with *king activation*.
+- PF5 named the engine's best move in **1 of 165** quiet positions (0.6%) — the
+  step the system is named after.
+
+The same reduction happened a second time, independently, in
+`docs/PF7/PieceFirst_7_Card.txt`: the printable over-the-board card reduces
+PIECEFIRST to "What is my worst piece? What is its best realistic square?" and
+drops the ladder. **Fixing the code alone would not fix the learner**, because
+the card is what they run at the board.
+
+An audit of all eight steps against the handbook, done 2026-09-16, found PF5 is
+the worst case but not the only one:
+
+| Step | The handbook asks | `readout.js` computes | Gap |
+|---|---|---|---|
+| PF1 RESET | ten questions — square left and entered, lines opened and closed, what is attacked, what is *no longer defended*, new pawn break, king safety, new motif | what the last move newly attacks | nine of ten |
+| PF2 SAFETY | six checks — in check, mate threatened, queen attacked or trapped, hanging piece, fork/pin/skewer/discovery/back-rank/overload, their pawn break | loose material only | **"am I in check" is not reported**; no motif detection |
+| PF3 FORCE | checks → captures → threats → *tactical defensive moves* | checks, captures, narrow threats, capped at 40 quiet probes | defensive moves absent; "threat" means only "creates loose material" |
+| PF4 BREAK | seven questions, and "require a reason" for every pawn move | pawn move that attacks a pawn or is offered to one | a proxy, with no reason attached |
+| PF4.5 PREVENT | their plan over **three to five moves** | their checks, captures and threats at **one ply** | horizon 1 vs 3–5 |
+| PF5 PIECEFIRST | seven-rung ladder, king first | rung 6 | **measured above** |
+| PF6 CALCULATE | 2–4 candidates, their strongest reply, evaluate | engine MultiPV plus scores | adequate |
+| PF7 VERIFY | their checks, captures and threats *after my move*; is my piece safe; did I leave something hanging; intermediate move; simpler move | does anything of mine hang after the engine's move | their replies, in-between and simpler moves absent |
+
+Two things keep this honest rather than alarmist:
+
+- **The readout is one surface, not the curriculum.** `blundercheck` drills
+  train PF7 VERIFY properly and `scan`/`sweep` train PF2 recognition, so the
+  learner meets more of these questions in Study than the in-game card answers.
+  The gap is in the card and in candidate generation.
+- **One clause per step is a deliberate design choice** (§ step 8). Summarising
+  six checks in one clause is fine. *Never computing five of them* is not, and
+  the two were never distinguished in writing until now.
+
+**The systemic cause, which matters more than any one step.** This repo gates
+position legality (`verify:drills`), verdict consistency (`verdict.test.js`),
+and authored-claim consistency (`step-drills.test.js` checks a drill against
+`pf5WorstPiece`). It has **no gate that a detector implements what the handbook
+specifies** — and `step-drills.test.js` actively pins drills to the *reduced*
+detector, so the under-implementation propagated into authored content and was
+then defended by a test. Any fix to PF5 will show up as three failing
+`claim.worstPiece` assertions; that is the gate working backwards, not a
+regression.
+
+**Status of the fix: measured, not shipped.** `candidates.js` carries three PF5
+variants behind `protocolCandidates(fen, { pf5 })` — `shipped`, `ladder` (all
+rungs) and `ranked` (the top live rung, which is what "default *order*" means)
+— so `npm run experiment:coverage` A/Bs them rather than asserting. Nothing in
+the app's behaviour has changed. The decision to be taken is which variant
+becomes `readout.js`, and it carries a card reprint and three drill claims with
+it.
 
 ### Not done, and deliberately
+
+Everything in this list is a choice. **The spec-to-code gap above is not** — it
+is the one item on this page that was never decided, only discovered, and it
+outranks the rest.
 
 - Steps 15–18. Step 15 (`compare` drills) is next.
 - **The unlock announcement** at the head of a session (§81.2, second half) —
