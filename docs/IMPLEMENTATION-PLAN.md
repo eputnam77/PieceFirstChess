@@ -12,9 +12,9 @@ The previous 18-step plan is retired: `git show pre-coach-pivot:docs/IMPLEMENTAT
 | 0. Documents | Done 2026-12-28 |
 | 1. Cut | Done 2026-12-28 |
 | 2. Turn loop | Done 2026-12-28 |
-| 3. Questions | Done 2026-12-28; three test games still to be played |
-| 4. Explanations | **Next** |
-| 5. Voice | Not started |
+| 3. Questions | Done 2026-12-28 |
+| 4. Explanations | Done 2026-12-28 |
+| 5. Voice | **Next** |
 | 6. Memory and debrief | Not started |
 | 7. Optional AI and finish | Not started |
 
@@ -80,24 +80,31 @@ tune `QUIET_ODDS` and `CRITICAL_ODDS` in `question-picker.js`.
 
 ---
 
-## Phase 4: Explanations
+## Phase 4: Explanations (done)
 
-Say why. Today feedback reads "It allows Nxe5. Bc4 was stronger." This phase comes before voice so
-the coach has something worth saying. The idea came from reviewing
-[Chessiss](https://github.com/gerankamirovitch/Chessiss), a desktop app that explains moves after
-they are played. **Chessiss is GPLv3 and this project is MIT: write these from scratch, and do not
-copy or translate its code.**
+Feedback says why: "dxc6 wins your knight for a pawn. Nb4 was stronger: it moves your knight out of
+danger." The idea came from [Chessiss](https://github.com/gerankamirovitch/Chessiss), which is
+GPLv3 while this project is MIT. Everything here was written from scratch; keep it that way.
 
-- **What a move does:** a fork, pin, skewer, mate threat, or piece won or saved. Start from
-  `tactics.js`; most of these need a check that the threat is real.
-- **Exchanges:** work out a whole sequence of captures on one square. `loosePieces` compares a
-  piece only with its cheapest attacker, so it misses one attacked twice and defended once.
-- **Material claims:** say "wins a knight" only when the engine line and the evaluation agree.
-- **Terms:** explain a word like "fork" the first time it is used.
-- Keep feedback to two sentences or so. Before Play, a challenge still never names the best move.
+**Decisions made while building**
 
-**Done when:** feedback on a mistake says what the better move does or what the played move
-allows; tests cover each kind of claim, including positions where it must not be made.
+- `explain.js` returns one phrase per move, the most important, or none. No phrase is better than a
+  guess, so "It allows Nxd6+." still appears.
+- Material counts only when the engine's line wins it and the engine's score agrees. Taking back
+  is half of a trade, so it is never called a win.
+- A fork, pin or skewer counts only when the piece making it can't be taken.
+- For the opponent's reply, only harmful ideas are named: that it also develops a knight is not
+  what went wrong.
+- `exchange.js` plays out every capture on a square. PF2 and PF4.5 use it, so a piece attacked
+  twice and defended once is now found.
+- A chess word is explained once per browser (`piecefirst-known-terms` in local storage).
+- Challenges are not reworded. They come before Play, so they never say what the best move does.
+
+**Changed after playing as a beginner**
+
+- A move is challenged even in a lost game if it loses a piece or walks into mate, and a better move
+  doesn't.
+- Pawn breaks are asked about rarely.
 
 ---
 

@@ -83,7 +83,29 @@ const checkMove = async ({ fen, pgn, move, lines, needsReplies }) => {
         : analyzeArguments("moveCheck")),
     );
   }
-  return priceMove({ fen, move, lines, after, ending });
+  const game = new Chess();
+  game.loadPgn(pgn);
+  const lastMove = game.history({ verbose: true }).at(-1) ?? null;
+  return priceMove({ fen, move, lines, after, ending, lastMove });
+};
+
+/** Chess words the coach has already explained, kept between visits. */
+const TERMS_KEY = "piecefirst-known-terms";
+const readKnownTerms = () => {
+  try {
+    const known = JSON.parse(localStorage.getItem(TERMS_KEY));
+    return Array.isArray(known) ? known : [];
+  } catch {
+    return [];
+  }
+};
+const rememberTerm = (term) => {
+  try {
+    const known = new Set([...readKnownTerms(), term]);
+    localStorage.setItem(TERMS_KEY, JSON.stringify([...known]));
+  } catch {
+    // Storage is full or blocked. The word is explained again next time.
+  }
 };
 
 /** The mover's score as the evaluation bar wants it: from White's side. */
@@ -383,8 +405,13 @@ const useCoachedGame = () => {
     if (stage !== "playing" || gameReference.current.fen() !== turn.fen) return;
     setEvalScore(toWhiteView(check, turn.fen));
     playMove(proposal.san);
-    dispatch({ type: "PLAYED" });
+    dispatch({ type: "PLAYED", knownTerms: readKnownTerms() });
   }, [stage, turn.fen, check, proposal, playMove]);
+
+  const explained = turn.feedback?.term?.name;
+  useEffect(() => {
+    if (explained) rememberTerm(explained);
+  }, [explained]);
 
   const proposeMove = useCallback((move) => {
     setPromotion(null);

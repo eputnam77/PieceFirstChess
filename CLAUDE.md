@@ -11,9 +11,9 @@ played, and gives feedback at once, in text and speech.
 - `.dev/PRD.md`: what it should do.
 - `docs/IMPLEMENTATION-PLAN.md`: the plan of record, with a status table. **Check it before starting work.**
 
-**Built so far (Phases 1 to 3):** the coach asks one to three questions, the learner proposes a move,
-serious mistakes are challenged, the move is played, and feedback follows. Not built yet: fuller
-explanations (Phase 4), voice (5), memory between games (6) and optional AI (7). Do not bring back
+**Built so far (Phases 1 to 4):** the coach asks one to three questions, the learner proposes a move,
+serious mistakes are challenged, the move is played, and feedback says why it was good or bad. Not
+built yet: voice (Phase 5), memory between games (6) and optional AI (7). Do not bring back
 the old puzzles, drills, curriculum or chat.
 
 Rules for new work:
@@ -59,8 +59,8 @@ waiting -> reading -> asking -> choosing -> verifying -> proposed -> checking
 
 - The hook's effects do the work: read the position and pick questions when the turn starts, search
   a candidate's replies while the learner answers, check a proposal as soon as it is made, and call `playMove` only in the "playing" stage.
-- `check` may be filled in before the learner confirms. **Never render it.** The screen may show
-  only the question, `response`, `proposal`, `challenge` and `feedback`. PF7's answer is judged in
+- `check` may be filled in before the learner confirms. **Never render it.** That includes its `bestIdea` and
+  `replyIdea`. The screen may show only the question, `response`, `proposal`, `challenge` and `feedback`. PF7's answer is judged in
   the feedback for the same reason.
 - A question's `fen` can differ from the game's: after a proposed move, or with the opponent to
   move. The board shows it, labeled as a "what if". It never reaches `gameReference`.
@@ -81,6 +81,10 @@ waiting -> reading -> asking -> choosing -> verifying -> proposed -> checking
   `verdictFor`, `candidateSpread`, `practicalLoss`, and every search budget.
 - `src/pf/move-check.js`: prices one proposed move, from engine output it is given.
 - `src/pf/challenge.js`: whether to challenge, and the wording of challenges and feedback.
+- `src/pf/explain.js`: what a move does, in a phrase. Every phrase is a claim with a test it must
+  pass; when none passes it says nothing.
+- `src/pf/exchange.js`: plays out all the captures on a square, to tell what can really be won.
+- `src/pf/tactics.js`: forks, pins and skewers as geometry. `explain.js` decides if they are real.
 - `src/pf/questions.js`: builds each step's question and judges the answer. "Wrong" needs proof;
   PF4, PF4.5 and PF5 only give advice.
 - `src/pf/plain-words.js`: matches a typed sentence to moves or pieces, or to nothing when
@@ -93,7 +97,6 @@ waiting -> reading -> asking -> choosing -> verifying -> proposed -> checking
 
 **Tested but not wired to any screen yet:**
 
-- `src/pf/tactics.js`: forks, pins and skewers, for Phase 4.
 - `src/pf/readout.js`: one line per PF7 step, as text.
 - `src/lib/ai.js`, `src/lib/google-ai.js`: OpenAI and Gemini clients for Phase 7. The settings
   dialog already stores their keys.

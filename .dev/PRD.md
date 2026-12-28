@@ -118,6 +118,7 @@ say how good the move is while they can still change it.
 - **Relevant:** the step has something to say about this position.
 - **Personal:** steps the learner often misses come up more.
 - **Varied:** avoid repeating the last couple of turns' questions.
+- **Useful:** pawn breaks come up rarely, because the advice is general.
 
 Critical moments get more questions. A moment is critical when the learner is in check, has
 loose material, has one move clearly better than the rest, or has just been handed a mistake.
@@ -144,6 +145,8 @@ coach speaks up before it is played.
 - Inaccuracies are not challenged. They are mentioned in the feedback.
 - No challenge when the move does not change the outcome. Going from completely winning to
   still completely winning is not a blunder.
+- **Losing badly is not a reason to stop.** Even then, a move that loses a piece or allows mate is
+  challenged if there was a better one. Beginners do come back, and the habit matters most here.
 
 ---
 

@@ -64,7 +64,8 @@ const relevance = ({ fen, lastMove, ply }, critical) => {
     PF1: attacked.length > 0 ? 3 : idle,
     PF2: loose?.length > 0 ? 4 : idle,
     PF3: isForcing ? 3 : idle / 2,
-    PF4: pf4Candidates(game).size > 0 ? 1.5 : idle / 2,
+    // Rarely: the advice is general, and beginners get little from it.
+    PF4: pf4Candidates(game).size > 0 ? 0.5 : idle / 10,
     "PF4.5": threats?.length > 0 ? 3 : idle,
     PF5: isQuiet ? 2 : 0.5,
     PF6: isOpening || game.isCheck() ? 0 : critical ? 2 : 1,

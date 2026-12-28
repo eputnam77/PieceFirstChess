@@ -305,7 +305,7 @@ const handlers = {
       ? { ...state, stage: "playing", challenge: null }
       : state,
 
-  PLAYED: (state) => {
+  PLAYED: (state, { knownTerms }) => {
     if (state.stage !== "playing") return state;
     const played = state.attempts.at(-1);
     const { expectation } = state;
@@ -316,7 +316,7 @@ const handlers = {
         : null;
     const steps = [...new Set(state.answers.map(({ step }) => step))];
     return freshTurn({
-      feedback: buildFeedback(state.attempts, prediction),
+      feedback: buildFeedback(state.attempts, prediction, knownTerms),
       lastCp: played.cp,
       recent: [steps, ...state.recent].slice(0, 2),
     });

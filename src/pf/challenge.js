@@ -11,6 +11,7 @@
 import { Chess } from "chess.js";
 
 import { classifyFailureStep, looseMaterial } from "@lib/pf-error-log.js";
+import { TERMS } from "@pf/explain.js";
 import { uciToSan } from "@pf/proposal.js";
 import { gradeAnswer } from "@pf/questions.js";
 import { candidateSpread, isError } from "@pf/verdict.js";
@@ -168,18 +169,20 @@ export const buildChallenge = ({ fen, check, attempt }) => {
     : { step, ...pointAt({ fen, check, step, reply }) };
 };
 
-/** What went wrong with a poor move, in one clause. */
+/** What went wrong with a poor move, in one sentence. */
 const consequence = (check) => {
+  if (check.replyIdea) return `${check.replySan} ${check.replyIdea.text}.`;
   if (check.mate !== null && check.mate < 0) return "It allows a forced mate.";
   return check.replySan ? `It allows ${check.replySan}.` : "";
 };
 
 const better = (check) => {
   if (!check.bestSan) return "";
+  const reason = check.bestIdea ? `: it ${check.bestIdea.text}` : "";
   // Both sides can have a move written the same way, such as a4.
   return check.bestSan === check.replySan
-    ? `Playing ${check.bestSan} yourself was stronger.`
-    : `${check.bestSan} was stronger.`;
+    ? `Playing ${check.bestSan} yourself was stronger${reason}.`
+    : `${check.bestSan} was stronger${reason}.`;
 };
 
 /** The verdict on the move that was played, without mentioning earlier tries. */
@@ -193,7 +196,10 @@ const judge = (check) => {
   if (check.isOnlyMove) {
     return { tone: "neutral", parts: ["That was your only legal move."] };
   }
-  if (check.isBest) return { tone: "good", parts: ["That's the best move."] };
+  if (check.isBest) {
+    const reason = check.bestIdea && `It ${check.bestIdea.text}.`;
+    return { tone: "good", parts: ["That's the best move.", reason] };
+  }
   if (check.cpLoss <= NEAR_BEST_CP) {
     // "Strong move" just before being mated is true only on paper.
     if (check.changesNothing && check.cp < 0) {
@@ -222,7 +228,9 @@ const judge = (check) => {
     return { tone: "good", parts: ["Good move."] };
   }
   if (check.verdict === "Inaccuracy") {
-    return { tone: "neutral", parts: ["Playable.", better(check)] };
+    // "Playable" would sit badly beside "wins your knight".
+    const opening = check.replyIdea ? consequence(check) : "Playable.";
+    return { tone: "neutral", parts: [opening, better(check)] };
   }
   return {
     tone: "bad",
@@ -232,6 +240,25 @@ const judge = (check) => {
       better(check),
     ],
   };
+};
+
+/** What the first choice would have run into. */
+const avoided = ({ san, replySan, replyIdea }) => {
+  if (!replySan) return `${san} would have been a mistake.`;
+  return replyIdea
+    ? `After ${san}, ${replySan} ${replyIdea.text}.`
+    : `${san} would have allowed ${replySan}.`;
+};
+
+/** The first chess term in the text that the learner hasn't met yet. */
+const newTerm = (text, ideas, knownTerms) => {
+  const name = ideas
+    .map((idea) => idea?.term)
+    .find(
+      (term) =>
+        term && !knownTerms.includes(term) && text.includes(term.slice(0, 4)),
+    );
+  return name ? { name, meaning: TERMS[name] } : null;
 };
 
 /**
@@ -273,9 +300,10 @@ export const gradeExpectation = (check, { question, answer }) => {
  * @param {Array<object>} attempts every move confirmed this turn, in order; the
  *   last is the one played
  * @param {string|null} [prediction] a sentence about their PF7 answer
- * @returns {{san: string, said: string|null, tone: "good"|"neutral"|"bad", text: string}} feedback
+ * @param {string[]} [knownTerms] chess words already explained
+ * @returns {{san: string, said: string|null, term: object|null, tone: "good"|"neutral"|"bad", text: string}} feedback
  */
-export const buildFeedback = (attempts, prediction = null) => {
+export const buildFeedback = (attempts, prediction = null, knownTerms = []) => {
   const [first] = attempts;
   const played = attempts.at(-1);
   const { tone, parts } = judge(played);
@@ -286,17 +314,19 @@ export const buildFeedback = (attempts, prediction = null) => {
     !shouldChallenge(played);
   if (recovered && played.cpLoss !== null) {
     parts.unshift("Good second look.");
-    parts.push(
-      first.replySan
-        ? `${first.san} would have allowed ${first.replySan}.`
-        : `${first.san} would have been a mistake.`,
-    );
+    parts.push(avoided(first));
   }
   if (prediction) parts.push(prediction);
+  const text = parts.filter(Boolean).join(" ");
   return {
     san: played.san,
     said: played.said ?? null,
     tone,
-    text: parts.filter(Boolean).join(" "),
+    text,
+    term: newTerm(
+      text,
+      [played.replyIdea, played.bestIdea, first.replyIdea],
+      knownTerms,
+    ),
   };
 };

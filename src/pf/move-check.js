@@ -7,10 +7,12 @@
 
 import { Chess } from "chess.js";
 
+import { explainMove, materialWon } from "@pf/explain.js";
 import { describePrediction, uciToSan } from "@pf/proposal.js";
 import {
   candidateSpread,
   isAlreadyDecided,
+  isError,
   lineScoreCp,
   MATE_SCORE_CP,
 } from "@pf/verdict.js";
@@ -42,7 +44,7 @@ const outcomeOf = ({ line, after, ending }) => {
   if (ending === "checkmate") return { cp: MATE_SCORE_CP };
   if (ending) return { cp: 0 };
   if (line) {
-    return { cp: line.cp, mate: line.mateIn, reply: line.pv[1] };
+    return { cp: line.cp, mate: line.mateIn, replyPv: line.pv.slice(1) };
   }
   const [reply] = after?.lines ?? [];
   const cp = lineScoreCp(reply);
@@ -50,9 +52,21 @@ const outcomeOf = ({ line, after, ending }) => {
   return {
     cp: -cp,
     mate: reply.isMate ? -reply.mateIn : null,
-    reply: reply.pv?.[0],
+    replyPv: reply.pv,
   };
 };
+
+/** A piece, as opposed to a pawn. */
+const PIECE_VALUE = 3;
+
+/**
+ * Whether a move makes a lost game worse in a way worth stopping for: it loses
+ * a piece or walks into mate, and a better move doesn't.
+ */
+const isAvoidableLoss = ({ verdict, outcome, reply }) =>
+  isError(verdict) &&
+  outcome.cp < 0 &&
+  (outcome.mate < 0 || (materialWon(reply)?.net ?? 0) >= PIECE_VALUE);
 
 /**
  * Price one proposed move.
@@ -62,6 +76,7 @@ const outcomeOf = ({ line, after, ending }) => {
  * @param {Array<object>} options.lines engine lines for `fen`
  * @param {object|null} [options.after] engine result for the position after the
  *   move, needed only when `lines` does not include it
+ * @param {object|null} [options.lastMove] the opponent's move before it
  * @param {string|null} [options.ending] result of {@link endingAfter}
  * @returns {object} the priced move; `cpLoss` is null when it can't be priced
  */
@@ -71,12 +86,13 @@ export const priceMove = ({
   lines,
   after = null,
   ending = null,
+  lastMove = null,
 }) => {
   const line = ending ? null : lineFor(lines, move.uci);
   const outcome = outcomeOf({ line, after, ending });
   const played = new Chess(fen);
   const isOnlyMove = played.moves().length === 1;
-  played.move(move.san);
+  const made = played.move(move.san);
 
   const prediction = describePrediction({
     fen,
@@ -89,6 +105,18 @@ export const priceMove = ({
   });
   // Mate on the board can't be improved on, even if it is the only good line.
   const isMate = ending === "checkmate";
+
+  const [best] = candidateSpread(lines);
+  const [replyUci = null] = outcome.replyPv ?? [];
+  // The same facts from the opponent's side, for what they do about it.
+  const reply = {
+    fen: played.fen(),
+    pv: outcome.replyPv,
+    cp: outcome.cp === null ? null : -outcome.cp,
+    mate: outcome.mate ? -outcome.mate : null,
+    previous: made,
+    isLearner: false,
+  };
 
   return {
     uci: move.uci,
@@ -103,10 +131,23 @@ export const priceMove = ({
     bestUci: prediction.bestUci,
     bestSan: prediction.bestSan,
     bestCp: prediction.bestCp,
-    changesNothing: isAlreadyDecided(prediction.bestCp, outcome.cp),
+    changesNothing:
+      isAlreadyDecided(prediction.bestCp, outcome.cp) &&
+      !isAvoidableLoss({ verdict: prediction.verdict, outcome, reply }),
+    /** What the best move does, and what the reply does: `{ text, term }`. */
+    bestIdea: best
+      ? explainMove({
+          fen,
+          pv: best.pv,
+          cp: best.cp,
+          mate: best.mateIn,
+          previous: lastMove,
+        })
+      : null,
+    replyIdea: replyUci ? explainMove(reply) : null,
     /** Engine lines for the position after the move, when it was searched. */
     replyLines: after?.lines ?? null,
-    replyUci: outcome.reply ?? null,
-    replySan: outcome.reply ? uciToSan(played.fen(), outcome.reply) : null,
+    replyUci,
+    replySan: replyUci ? uciToSan(played.fen(), replyUci) : null,
   };
 };

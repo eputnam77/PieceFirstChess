@@ -30,6 +30,11 @@ const Feedback = ({ feedback }) => (
       </p>
     )}
     <p className="mt-0.5 text-sm text-foreground">{feedback.text}</p>
+    {feedback.term && (
+      <p className="mt-1 text-xs text-muted-foreground">
+        {feedback.term.meaning}
+      </p>
+    )}
   </div>
 );
 

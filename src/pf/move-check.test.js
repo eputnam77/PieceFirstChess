@@ -54,6 +54,28 @@ describe("priceMove", () => {
     expect(check.verdict).toBe("Blunder");
   });
 
+  it("still objects to losing a piece in a lost game", () => {
+    // White has only a knight against a queen and rook.
+    const fen = "3rk3/8/8/q7/8/2N5/8/6K1 w - - 0 1";
+    const price = (move, pv, scoreCp) =>
+      priceMove({
+        fen,
+        move,
+        lines: [line(["g1g2", "d8d6"], -1100)],
+        after: { lines: [line(pv, scoreCp)] },
+      });
+    const dropsKnight = price(
+      { uci: "c3d5", san: "Nd5" },
+      ["a5d5", "g1g2"],
+      1500,
+    );
+    expect(dropsKnight.changesNothing).toBe(false);
+    expect(dropsKnight.replyIdea.text).toBe("wins your knight");
+    // Just as bad on paper, but nothing is taken.
+    const drifts = price({ uci: "g1f1", san: "Kf1" }, ["d8d2"], 1500);
+    expect(drifts.changesNothing).toBe(true);
+  });
+
   it("admits when it can't price a move", () => {
     const check = priceMove({ fen: START, move: E4, lines: [] });
     expect(check.cpLoss).toBeNull();

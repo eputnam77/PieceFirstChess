@@ -172,6 +172,7 @@ describe("buildFeedback", () => {
       said: null,
       tone: "good",
       text: "That's the best move.",
+      term: null,
     });
   });
 
@@ -217,6 +218,23 @@ describe("buildFeedback", () => {
   it("says so when the move couldn't be checked", () => {
     expect(buildFeedback([{ ...QUEEN, cpLoss: null }]).text).toBe(
       "I couldn't check that move.",
+    );
+  });
+
+  it("says what the moves do, and explains a new word once", () => {
+    const check = {
+      ...QUEEN,
+      replyIdea: { text: "wins your queen" },
+      bestIdea: { text: "forks their king and rook", term: "fork" },
+    };
+    const { text, term } = buildFeedback([check]);
+    expect(text).toBe(
+      "That's a blunder. Nxe5 wins your queen. Bc4 was stronger: it forks their king and rook.",
+    );
+    expect(term).toMatchObject({ name: "fork" });
+    expect(buildFeedback([check], null, ["fork"]).term).toBeNull();
+    expect(buildFeedback([check, BISHOP]).text).toContain(
+      "After Qxe5+, Nxe5 wins your queen.",
     );
   });
 

@@ -17,6 +17,7 @@ import {
   pf5Rungs,
   withTurnFlipped,
 } from "@pf/candidates.js";
+import { winnablePieces } from "@pf/exchange.js";
 import { uciToSan } from "@pf/proposal.js";
 import { candidateSpread, isAlreadyDecided } from "@pf/verdict.js";
 
@@ -43,7 +44,6 @@ const PIECE = {
   q: "queen",
   k: "king",
 };
-const VALUE = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
 
 /** A reply this close to the engine's best counts as finding it. */
 const REPLY_TOLERANCE_CP = 50;
@@ -82,34 +82,18 @@ export const attackedFrom = (game, from) =>
     .map(({ square }) => square);
 
 /**
- * Pieces the opponent could legally take, that are undefended or worth more
- * than what takes them.
+ * Pieces the opponent could win if it were their move: every capture and
+ * recapture on the square is played out.
  *
- * Stricter than `looseMaterial`: it asks which captures are legal, so a pinned
- * attacker doesn't count. Null in check, when "if it were their move" makes no
- * sense.
+ * Stricter than `looseMaterial`, which only compares a piece with its cheapest
+ * attacker. Null in check, when "if it were their move" makes no sense.
  * @param {object} game the position, learner to move
  * @returns {Array<{square: string, value: number, by: object[]}>|null} loose
  *   pieces, most valuable first
  */
 export const loosePieces = (game) => {
   const theirs = game.isCheck() ? null : withTurnFlipped(game.fen());
-  if (!theirs) return null;
-  const captures = theirs.moves({ verbose: true });
-  return ownPieces(game)
-    .filter(({ type }) => type !== "k")
-    .map(({ square, type }) => {
-      const isDefended = game.attackers(square, game.turn()).length > 0;
-      const by = captures.filter(
-        (move) =>
-          move.to === square &&
-          move.captured &&
-          (!isDefended || VALUE[type] > VALUE[move.piece]),
-      );
-      return { square, value: VALUE[type], by };
-    })
-    .filter(({ by }) => by.length > 0)
-    .sort((a, b) => b.value - a.value);
+  return theirs && winnablePieces(theirs);
 };
 
 /**
@@ -208,7 +192,7 @@ const builders = {
       kind: "loose",
       fen,
       text: "Which of your pieces are in danger?",
-      help: "They can be taken, and are undefended or worth more than what takes them. Count pawns too.",
+      help: "They could win it by taking, even after you take back. Count pawns too.",
       input: "squares",
       noneLabel: "None",
     },
@@ -318,8 +302,8 @@ const gradeLoose = (question, { items = [] }) => {
   const game = new Chess(question.fen);
   const loose = (loosePieces(game) ?? []).map(({ square }) => square);
   const missed = loose.filter((square) => !items.includes(square));
-  // An attacked piece with enough cover may still be in trouble if it is
-  // attacked twice, so only an unattacked one is provably not in danger.
+  // Being attacked is a fair reason to name a piece, so an answer is wrong only
+  // when nothing attacks it at all.
   const unattacked = items.filter(
     (square) => game.attackers(square, other(game.turn())).length === 0,
   );
