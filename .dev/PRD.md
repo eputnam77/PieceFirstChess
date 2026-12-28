@@ -106,6 +106,10 @@ and the coach asks about them one at a time.
 
 "None" is a real answer and is often the correct one.
 
+**Plain words are welcome.** "They might take my queen" is an answer to what the opponent will do,
+and any reason for a move can be typed. The coach judges words only when they clearly match a legal
+move. Otherwise it shows them beside the facts, without a verdict.
+
 **PF7 is judged after the move, not before.** Saying whether the learner saw the right reply would
 say how good the move is while they can still change it.
 

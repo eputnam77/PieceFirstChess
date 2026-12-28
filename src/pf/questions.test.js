@@ -171,6 +171,14 @@ describe("PF6 and PF7, their best reply", () => {
     expect(gradeAnswer(question, reply(san), lines).result).toBe(result);
   });
 
+  it("gives a phrase that fits several moves its best reading", () => {
+    const both = items(moveIn(question.fen, "a5"), moveIn(question.fen, "e5"));
+    expect(gradeAnswer(question, both, lines)).toMatchObject({
+      result: "right",
+      san: "e5",
+    });
+  });
+
   it("won't call an unlisted reply wrong without proof", () => {
     const close = lines.slice(0, 2);
     expect(gradeAnswer(question, reply("h5"), close).result).toBe("advice");

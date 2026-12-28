@@ -83,6 +83,7 @@ waiting -> reading -> asking -> choosing -> verifying -> proposed -> checking
 - `src/pf/challenge.js`: whether to challenge, and the wording of challenges and feedback.
 - `src/pf/questions.js`: builds each step's question and judges the answer. "Wrong" needs proof;
   PF4, PF4.5 and PF5 only give advice.
+- `src/pf/plain-words.js`: matches a typed sentence to legal moves, or to nothing when unsure.
 - `src/pf/question-picker.js`: which questions, and how many. Takes a random source.
 - `src/pf/candidates.js`: the detectors behind PF4, PF4.5 and PF5.
 - `src/pf/proposal.js`: parses typed moves, compares a move with the engine's, and lists the reasons.

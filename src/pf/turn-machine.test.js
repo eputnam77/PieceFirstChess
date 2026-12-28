@@ -210,6 +210,33 @@ describe("PF7, after a move is proposed", () => {
     expect(done.recent).toEqual([["PF7"]]);
   });
 
+  it("takes plain words, whether or not they match a move", () => {
+    const e5Lines = [{ pv: ["e7e5"], scoreCp: 0, isMate: false }];
+    const check = { ...priced(E4), replyLines: e5Lines };
+    const after = (event) =>
+      run([event, checked(check), confirm, { type: "PLAYED" }], verifying)
+        .feedback.text;
+    const matched = { type: "WORDED", items: [reply], said: "pawn to e5" };
+    expect(after(matched)).toContain("You saw e5 coming.");
+    const unmatched = { type: "WORDED", items: [], said: "it gets messy" };
+    expect(after(unmatched)).toContain(
+      "You said: “it gets messy”. Their best reply was e5.",
+    );
+  });
+
+  it("shows the learner's own reason with the feedback", () => {
+    const { feedback } = run(
+      [
+        { type: "SKIPPED" },
+        checked(priced(E4)),
+        { type: "CONFIRMED", said: "takes the center" },
+        { type: "PLAYED" },
+      ],
+      verifying,
+    );
+    expect(feedback.said).toBe("takes the center");
+  });
+
   it("asks once a turn, even after a challenge", () => {
     const state = run(
       [{ type: "SKIPPED" }, checked(bad(E4)), confirm, propose(F3)],

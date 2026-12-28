@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { REASON_CHIPS } from "@pf/proposal";
-import { STEP_NAMES } from "@pf/questions";
+import { STEP_NAMES, takesWords } from "@pf/questions";
 
 const TONES = {
   good: "border-l-emerald-500",
@@ -24,6 +24,11 @@ const Feedback = ({ feedback }) => (
     data-testid="feedback"
   >
     <p className="text-xs text-muted-foreground">You played {feedback.san}</p>
+    {feedback.said && (
+      <p className="mt-0.5 text-xs text-muted-foreground">
+        Your reason: “{feedback.said}”
+      </p>
+    )}
     <p className="mt-0.5 text-sm text-foreground">{feedback.text}</p>
   </div>
 );
@@ -134,40 +139,70 @@ const TextInput = ({ label, placeholder, action, error, onSubmit }) => {
   );
 };
 
+/** What the learner just predicted, in their words where there are any. */
+const predictionIn = (expectation) => {
+  if (!expectation || expectation.answer.none) return null;
+  const { said, items } = expectation.answer;
+  return said ?? items[0].san;
+};
+
 /** The learner's move is on the table: say why, or just play it. */
-const Proposed = ({ san, onConfirm, onWithdraw }) => {
-  const playReference = useRef(null);
-  // So that Enter plays the move, whichever way it was proposed.
-  useEffect(() => playReference.current?.focus(), [san]);
+const Proposed = ({ san, expectation, onConfirm, onWithdraw }) => {
+  const [said, setSaid] = useState("");
+  const inputReference = useRef(null);
+  // Ready to type a reason; Enter plays the move with or without one.
+  useEffect(() => inputReference.current?.focus(), [san]);
+  const prediction = predictionIn(expectation);
+
+  const handleSubmit = (event) => {
+    event.preventDefault();
+    onConfirm({ said: said.trim() || null });
+  };
 
   return (
-    <div className="space-y-3">
+    <form onSubmit={handleSubmit} className="space-y-3">
+      {prediction && (
+        <p className="text-sm text-muted-foreground">
+          You expect: “{prediction}”
+        </p>
+      )}
       <p className="text-base font-medium">You want {san}. Why?</p>
+      <Input
+        ref={inputReference}
+        value={said}
+        onChange={(event) => setSaid(event.target.value)}
+        aria-label="Your reason"
+        placeholder="In your own words (optional)"
+        maxLength={200}
+        autoComplete="off"
+        className="h-8 text-sm"
+      />
+      <div className="flex gap-2">
+        <Button type="submit" size="sm">
+          Play it
+        </Button>
+        <Button type="button" size="sm" variant="ghost" onClick={onWithdraw}>
+          Take it back
+        </Button>
+      </div>
+      <p className="text-xs text-muted-foreground">
+        Or play it with a quick reason:
+      </p>
       <div className="flex flex-wrap gap-1.5">
         {REASON_CHIPS.map(({ step, label }) => (
           <Button
             key={step}
+            type="button"
             size="sm"
             variant="outline"
             className="h-7 px-2 text-xs"
-            onClick={() => onConfirm(step)}
+            onClick={() => onConfirm({ reason: step })}
           >
             {label}
           </Button>
         ))}
       </div>
-      <p className="text-xs text-muted-foreground">
-        A reason plays the move too. It never affects your result.
-      </p>
-      <div className="flex gap-2">
-        <Button ref={playReference} size="sm" onClick={() => onConfirm(null)}>
-          Play it
-        </Button>
-        <Button size="sm" variant="ghost" onClick={onWithdraw}>
-          Take it back
-        </Button>
-      </div>
-    </div>
+    </form>
   );
 };
 
@@ -207,6 +242,26 @@ const Promotion = ({ onChoose, onCancel }) => (
   </div>
 );
 
+/** What can be typed for this question. */
+const hintFor = (question) => {
+  if (question.input.startsWith("square")) {
+    return {
+      placeholder: "Or type a square, like e4",
+      error: "You don't have a piece there.",
+    };
+  }
+  return takesWords(question)
+    ? {
+        placeholder: "Or say it: they take my queen",
+        error:
+          "I couldn't match that to a move they have. Try “they take my queen” or a move like Nxe5.",
+      }
+    : {
+        placeholder: "Or type a move",
+        error: "That isn't a legal move there.",
+      };
+};
+
 /** The coach's side of the screen. It shows only what `turn` says may be shown. */
 const CoachPanel = ({
   turn,
@@ -226,7 +281,7 @@ const CoachPanel = ({
   onWithdraw,
   onInsist,
 }) => {
-  const isSquareQuestion = question?.input.startsWith("square");
+  const answerHint = question && hintFor(question);
 
   const renderPrompt = () => {
     if (isGameOver) return <p className="text-base">The game is over.</p>;
@@ -275,6 +330,11 @@ const CoachPanel = ({
         return (
           <Proposed
             san={turn.proposal.san}
+            expectation={
+              turn.expectation?.question.move.uci === turn.proposal.uci
+                ? turn.expectation
+                : null
+            }
             onConfirm={onConfirm}
             onWithdraw={onWithdraw}
           />
@@ -314,28 +374,25 @@ const CoachPanel = ({
         )}
         {renderPrompt()}
       </div>
-      {canPropose && !promotion && !isReviewing && (
-        <TextInput
-          label="Type a move"
-          placeholder="Or type it, like Nf3"
-          action="Propose"
-          error="That isn't a legal move here."
-          onSubmit={onProposeText}
-        />
-      )}
+      {canPropose &&
+        turn.stage !== "proposed" &&
+        !promotion &&
+        !isReviewing && (
+          <TextInput
+            label="Type a move"
+            placeholder="Or type it, like Nf3"
+            action="Propose"
+            error="That isn't a legal move here."
+            onSubmit={onProposeText}
+          />
+        )}
       {question && !turn.pendingAnswer && !isReviewing && (
         <TextInput
           key={question.text}
           label="Type an answer"
-          placeholder={
-            isSquareQuestion ? "Or type a square, like e4" : "Or type a move"
-          }
-          action="Add"
-          error={
-            isSquareQuestion
-              ? "You don't have a piece there."
-              : "That isn't a legal move there."
-          }
+          placeholder={answerHint.placeholder}
+          action="Answer"
+          error={answerHint.error}
           onSubmit={onAnswerText}
         />
       )}

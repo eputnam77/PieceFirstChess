@@ -247,9 +247,13 @@ export const gradeExpectation = (check, { question, answer }) => {
       : { result: "advice", text: null };
   }
   const lines = check.replyLines ?? [];
-  const { result } = gradeAnswer(question, answer, lines);
   const bestSan = uciToSan(question.fen, candidateSpread(lines)[0]?.uci);
-  const [{ san }] = answer.items;
+  if (answer.items.length === 0) {
+    // Their own words, which matched no move. Set them beside the facts.
+    const best = bestSan ? ` Their best reply was ${bestSan}.` : "";
+    return { result: "advice", text: `You said: “${answer.said}”.${best}` };
+  }
+  const { result, san } = gradeAnswer(question, answer, lines);
   const text = {
     right: `You saw ${san} coming.`,
     wrong: `You expected ${san}, but ${bestSan} was their best reply.`,
@@ -262,7 +266,7 @@ export const gradeExpectation = (check, { question, answer }) => {
  * @param {Array<object>} attempts every move confirmed this turn, in order; the
  *   last is the one played
  * @param {string|null} [prediction] a sentence about their PF7 answer
- * @returns {{san: string, tone: "good"|"neutral"|"bad", text: string}} feedback
+ * @returns {{san: string, said: string|null, tone: "good"|"neutral"|"bad", text: string}} feedback
  */
 export const buildFeedback = (attempts, prediction = null) => {
   const [first] = attempts;
@@ -282,5 +286,10 @@ export const buildFeedback = (attempts, prediction = null) => {
     );
   }
   if (prediction) parts.push(prediction);
-  return { san: played.san, tone, text: parts.filter(Boolean).join(" ") };
+  return {
+    san: played.san,
+    said: played.said ?? null,
+    tone,
+    text: parts.filter(Boolean).join(" "),
+  };
 };

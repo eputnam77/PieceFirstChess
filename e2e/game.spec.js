@@ -340,14 +340,19 @@ test("their reply is asked about, and judged only after the move", async ({
   const question = page.getByTestId("question");
   await expect(question).toContainText("You want Qxe5+");
   await expect(page.getByText("If you play Qxe5+")).toBeVisible();
-  // Answer for the opponent, on the board as it would be.
-  await square(page, "c6").click();
-  await square(page, "e5").click();
+  // Answer in plain words. Nothing on screen says whether it is right.
+  await page
+    .getByLabel("Type an answer")
+    .fill("They likely might take my queen!");
+  await page.keyboard.press("Enter");
+  await expect(coach(page)).toContainText("You expect: “They likely");
   await expect(coach(page)).toContainText("Why?");
   await expect(page.getByTestId("response")).toHaveCount(0);
   expect(await plies(page)).toBe(4);
-  await button(page, "Play it").click();
+  await page.getByLabel("Your reason").fill("wins a pawn");
+  await page.keyboard.press("Enter");
   await button(page, "Play it anyway").click({ timeout: 15_000 });
+  await expect(page.getByTestId("feedback")).toContainText("wins a pawn");
   await expect(page.getByTestId("feedback")).toContainText(
     "You saw Nxe5 coming.",
   );

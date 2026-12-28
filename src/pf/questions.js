@@ -20,6 +20,9 @@ import {
 import { uciToSan } from "@pf/proposal.js";
 import { candidateSpread, isAlreadyDecided } from "@pf/verdict.js";
 
+/** Whether a question about the opponent can be answered in plain words. */
+export const takesWords = ({ kind }) => kind === "reply" || kind === "plan";
+
 /** What each protocol step is called on screen. */
 export const STEP_NAMES = Object.freeze({
   PF1: "What changed",
@@ -388,9 +391,8 @@ const gradePlan = ({ fen }, { none, items = [] }) => {
         : `${items[0].san} is possible. I don't see anything urgent.`,
     );
   }
-  if (!none && urgent.some(sameSquares(items[0]))) {
-    return advice(`Yes, ${items[0].san} is one to worry about.`);
-  }
+  const seen = items.find((item) => urgent.some(sameSquares(item)));
+  if (seen) return advice(`Yes, ${seen.san} is one to worry about.`);
   return advice(`Keep an eye on ${urgent[0].san}.`);
 };
 
@@ -423,7 +425,7 @@ const gradeImprove = ({ fen }, { items: [square] }) => {
  * A reply missing from the lines is provably worse only if the worst line shown
  * is already out of tolerance. Otherwise it may be just as good.
  */
-const gradeReply = ({ fen }, { items: [reply] }, lines) => {
+const gradeOneReply = (fen, reply, lines) => {
   const spread = candidateSpread(lines);
   const [best] = spread;
   if (!best) return advice("I couldn't check that one.");
@@ -442,6 +444,17 @@ const gradeReply = ({ fen }, { items: [reply] }, lines) => {
     ? advice(`Possible. I'd look at ${bestSan} first.`)
     : wrong(`${bestSan} is stronger than ${reply.san}.`);
 };
+
+const RANK = { right: 0, advice: 1, wrong: 2 };
+
+/**
+ * Plain words can mean several moves ("they take my queen", two ways). The
+ * learner gets the best reading. `san` says which move that was.
+ */
+const gradeReply = ({ fen }, { items }, lines) =>
+  items
+    .map((reply) => ({ ...gradeOneReply(fen, reply, lines), san: reply.san }))
+    .sort((a, b) => RANK[a.result] - RANK[b.result])[0];
 
 const graders = {
   attacked: gradeAttacked,

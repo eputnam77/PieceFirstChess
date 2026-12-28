@@ -169,6 +169,7 @@ describe("buildFeedback", () => {
   it("praises the best move", () => {
     expect(buildFeedback([BISHOP])).toEqual({
       san: "Bc4",
+      said: null,
       tone: "good",
       text: "That's the best move.",
     });

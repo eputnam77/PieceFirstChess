@@ -29,8 +29,10 @@ import {
   StockfishEngine,
 } from "@/lib/stockfish";
 import { endingAfter, lineFor, priceMove } from "@pf/move-check";
+import { movesMeant } from "@pf/plain-words";
 import { parseCandidate } from "@pf/proposal";
 import { pickQuestions } from "@pf/question-picker";
+import { takesWords } from "@pf/questions";
 import {
   canPropose,
   currentQuestion,
@@ -420,11 +422,16 @@ const useCoachedGame = () => {
     [question],
   );
 
-  /** A typed square or move. Returns false when it doesn't fit the question. */
+  /** A typed square, move or sentence. Returns false when it doesn't fit the question. */
   const answerText = useCallback(
     (text) => {
       if (question.input.startsWith("square")) {
         return pickSquare(text.trim().toLowerCase());
+      }
+      if (takesWords(question)) {
+        const items = movesMeant(question.fen, text, question.move);
+        dispatch({ type: "WORDED", items, said: text.trim() });
+        return items.length > 0 || question.step === "PF7";
       }
       const parsed = parseCandidate(question.fen, text);
       return (
@@ -488,7 +495,7 @@ const useCoachedGame = () => {
     dispatch({ type: "WITHDRAWN" });
   }, []);
   const confirm = useCallback(
-    (reason) => dispatch({ type: "CONFIRMED", reason }),
+    ({ reason, said } = {}) => dispatch({ type: "CONFIRMED", reason, said }),
     [],
   );
   const insist = useCallback(() => dispatch({ type: "INSISTED" }), []);

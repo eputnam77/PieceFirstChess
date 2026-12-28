@@ -57,6 +57,8 @@ export const initialTurn = Object.freeze({
   challenge: null,
   /** The protocol step tapped as the reason for this proposal, if any. */
   reason: null,
+  /** Their reason in their own words, if they typed one. */
+  said: null,
 
   /** About the last move played. These three survive into the next turn. */
   feedback: null,
@@ -160,7 +162,7 @@ const sameItem = (a, b) => (a.uci ?? a) === (b.uci ?? b);
 const settle = (state) => {
   const attempts = [
     ...state.attempts,
-    { ...state.check, reason: state.reason },
+    { ...state.check, reason: state.reason, said: state.said },
   ];
   const checked = { ...state, attempts };
   if (attempts.length > MAX_CHALLENGES || !shouldChallenge(state.check)) {
@@ -225,6 +227,16 @@ const handlers = {
       : state;
   },
 
+  /** Plain words: the moves they could mean, and the words themselves. */
+  WORDED: (state, { items, said }) => {
+    const question = currentQuestion(state);
+    if (!question || state.pendingAnswer) return state;
+    // Only PF7 can take words that match no move; the others are judged now.
+    return items.length > 0 || question.step === "PF7"
+      ? submit(state, { items, said })
+      : state;
+  },
+
   ANSWERED_NONE: (state) =>
     currentQuestion(state)?.noneLabel && !state.pendingAnswer
       ? submit(state, { none: true })
@@ -275,9 +287,9 @@ const handlers = {
         }
       : state,
 
-  CONFIRMED: (state, { reason = null }) => {
+  CONFIRMED: (state, { reason = null, said = null }) => {
     if (state.stage !== "proposed") return state;
-    const confirmed = { ...state, stage: "checking", reason };
+    const confirmed = { ...state, stage: "checking", reason, said };
     return state.check ? settle(confirmed) : confirmed;
   },
 
