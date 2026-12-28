@@ -227,7 +227,7 @@ export class StockfishEngine {
    * @param {number} [movetimeMs] wall-clock ceiling on the search. A depth
    *   search has no time bound, and on the single-threaded lite WASM build a
    *   cluttered middlegame at depth 12 can take tens of seconds — fine for a
-   *   one-off report, far too slow for a drill that analyzes every move. Set
+   *   one-off report, far too slow when every move is analyzed. Set
    *   with `depth` and the engine stops at whichever limit it reaches first;
    *   set alone (`depth = 0`) for a purely time-boxed search. Callers driving
    *   an interactive board must set this — see `analysisBudget()` in

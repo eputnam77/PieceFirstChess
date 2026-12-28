@@ -18,8 +18,8 @@ import {
 import { getStockfishEngine } from "./stockfish.js";
 
 // ─── Quality levels ──────────────────────────────────────────────────────────
-// The thresholds now live in @pf/verdict.js — the app's one adjudicator — so a
-// drill cannot call correct what this report calls a Mistake (PRD §83.1). These
+// The thresholds now live in @pf/verdict.js — the app's one adjudicator — so the
+// coach cannot call good what this report calls a Mistake. These
 // two lines are re-exports for the existing consumers of this module.
 export { QUALITY_LEVELS };
 export const classifyMove = verdictFor;
@@ -119,7 +119,7 @@ export const analyzeFullGame = async (
 
   const sf = getStockfishEngine();
   // One budget for the whole report, from the analysis-budget contract
-  // (PRD §83.3). `depth` stays in the signature as an override for scripts;
+  //. `depth` stays in the signature as an override for scripts;
   // callers on a UI path should leave it null and take the budget.
   const [budgetDepth, multiPV, timeoutMs, movetimeMs] =
     analyzeArguments("postGame");

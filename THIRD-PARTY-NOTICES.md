@@ -4,13 +4,12 @@ PieceFirst Chess is distributed under the MIT License (`LICENSE`). It bundles
 and redistributes third-party work that carries its own terms. This file is the
 attribution required by those terms.
 
-Two components need more than a one-line credit, because they are actually
+One component needs more than a one-line credit, because it is actually
 **redistributed** to every visitor rather than merely used at build time:
 
 | Component | License | Redistributed? |
 |---|---|---|
 | Stockfish (as `stockfish.js`) | **GPL-3.0** | Yes — served from `public/` |
-| Lichess puzzle database | **CC0-1.0** | Yes — derived positions in `src/data/` |
 
 ---
 
@@ -109,19 +108,10 @@ text alongside it, and with a working source offer.
 
 ## 2. Lichess puzzle database — CC0 1.0 Universal
 
-The tactical, mating and blunder-check positions in `src/data/lichess-positions.js`
-are derived from the Lichess open puzzle database, released under
-**CC0 1.0 Universal** (public domain dedication).
-
-- Source: <https://database.lichess.org/#puzzles>
-- Imported by `npm run import:puzzles` (`scripts/import-lichess-puzzles.js`)
-
-CC0 imposes no attribution requirement. Lichess is credited here anyway, because
-this content is a substantial part of what the application teaches with.
-
-`src/data/scan-drills.js` is generated from those positions by
-`npm run generate:scan`; its answer keys are proved from the board rather than
-copied, but the underlying FENs share this provenance.
+120 positions in `src/pf/fixtures/sample-positions.js`, used only by the tests,
+come from the [Lichess open puzzle database](https://database.lichess.org/#puzzles),
+released under **CC0 1.0 Universal**. They are not part of the deployed app. CC0
+requires no attribution; Lichess is credited here anyway.
 
 ---
 
@@ -142,7 +132,7 @@ released under the MIT License. Its copyright is preserved in this project's
 
 ## 4. Build and development dependencies
 
-63 direct dependencies are declared in `package.json`. All are permissively
+62 direct dependencies are declared in `package.json`. All are permissively
 licensed (MIT, ISC, Apache-2.0, BSD, 0BSD) with two exceptions:
 
 - **`stockfish`** (GPL-3.0) — covered in §1 above. This is the only GPL
@@ -152,7 +142,7 @@ licensed (MIT, ISC, Apache-2.0, BSD, 0BSD) with two exceptions:
   not attach to the deployed application.
 
 Runtime dependencies bundled into the application build (React, chess.js,
-react-chessboard, Radix UI, Tailwind, Zustand, idb, lucide-react, `@google/genai`
+react-chessboard, Radix UI, Tailwind, Zustand, lucide-react, `@google/genai`
 and their transitive dependencies) are MIT or Apache-2.0. Regenerate a full
 current inventory with:
 
@@ -169,6 +159,5 @@ application uses the system font stack.
 
 ---
 
-*Last verified against the working tree on 2026-09-16. If you change an engine
-build, add a redistributed dependency, or re-import puzzle data, update this
-file in the same commit.*
+*Last verified against the working tree on 2026-12-28. If you change an engine
+build or add a redistributed dependency, update this file in the same commit.*

@@ -13,7 +13,8 @@
 
 > **🚧 Being rebuilt.** PieceFirst is changing from a collection of puzzles, drills and trainers
 > into one thing: a coach for full games. **The coached game described below is not built yet.**
-> The code still contains the previous app. See the [plan](docs/IMPLEMENTATION-PLAN.md) for
+> For now the app is a plain game against an engine, with a
+> report at the end. See the [plan](docs/IMPLEMENTATION-PLAN.md) for
 > progress.
 
 ## The idea
@@ -52,8 +53,8 @@ They come from the [PieceFirst 7 protocol](docs/PF7/PieceFirst_7_Handbook.md):
 ## Private and free by design
 
 Everything runs in your browser, including Stockfish 18. There is no account and no server, and
-your games stay on your device. An OpenAI or Gemini key is optional. Enter it in the app's
-settings; it is stored in your browser and sent only to that provider.
+your games stay on your device. The coach will not need an API key.
+An OpenAI or Gemini key will be optional, for asking free-form questions.
 
 ## Run it
 
@@ -69,6 +70,7 @@ npm run dev        # http://localhost:5173
 | Command | Does |
 |---|---|
 | `npm run test:run` | Run the tests |
+| `npm run test:e2e` | Play real games in a browser |
 | `npm run lint` | Check the code |
 | `npm run build` | Build for production, served from `/chess/` |
 
@@ -90,6 +92,3 @@ The puzzle, drill and 99-item curriculum app is preserved at the `pre-coach-pivo
 Public License v3. It runs as a separate Web Worker. Attribution, checksums and the source offer
 are in [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md); the license text ships with the engine
 at [`public/stockfish-LICENSE.txt`](public/stockfish-LICENSE.txt).
-
-Puzzle positions in the current code are derived from the
-[Lichess open database](https://database.lichess.org/#puzzles) (CC0).

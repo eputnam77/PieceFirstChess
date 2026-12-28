@@ -4,3 +4,5 @@ dist
 dist/index.html
 .DS_Store
 build/
+test-results/
+playwright-report/

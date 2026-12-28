@@ -159,7 +159,7 @@ export default [
       // JSDoc indentation should be consistent but not a hard error
       "jsdoc/check-indentation": "warn",
 
-      // ── The analysis budget contract (PRD 83.3) ──────────────────────────
+      // ── The analysis budget contract ──────────────────────────────────────
       // `analyze()` has a single `_pending` slot, so overlapping requests orphan
       // a promise forever, and a depth search has no wall-clock bound at all —
       // on the single-threaded lite WASM build depth 12 in a middlegame can take

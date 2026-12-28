@@ -11,7 +11,6 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { GEMINI_MODELS } from "@/lib/google-ai";
-import CommitGateSettings from "@pf/commit-gate-settings";
 
 const OPENAI_MODELS = [
   { id: "gpt-4o-mini", label: "GPT-4o Mini" },
@@ -68,7 +67,8 @@ const SettingsDialog = ({ open, onOpenChange }) => {
             Settings
           </DialogTitle>
           <DialogDescription>
-            Configure your AI coach. API keys are stored only in your browser.
+            Optional. A key will let you ask the coach free-form questions,
+            which is not built yet. Keys are stored only in your browser.
           </DialogDescription>
         </DialogHeader>
 
@@ -85,7 +85,7 @@ const SettingsDialog = ({ open, onOpenChange }) => {
               onChange={(e) => setElo(e.target.value)}
             />
             <p className="text-xs text-muted-foreground">
-              Used to tailor coaching depth and vocabulary to your level.
+              Used to match AI answers to your level.
             </p>
           </div>
 
@@ -147,10 +147,6 @@ const SettingsDialog = ({ open, onOpenChange }) => {
                     </option>
                   ))}
                 </select>
-                <p className="text-xs text-muted-foreground">
-                  Gemini models support agentic board control — the AI can move
-                  pieces and set positions while teaching.
-                </p>
               </div>
             </>
           )}
@@ -183,9 +179,6 @@ const SettingsDialog = ({ open, onOpenChange }) => {
               </div>
             </>
           )}
-
-          {/* PieceFirst: one mount, additive, with its own state. */}
-          <CommitGateSettings open={open} />
 
           {/* Actions */}
           <div className="flex justify-end gap-2 pt-2">

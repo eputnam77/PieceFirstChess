@@ -1,6 +1,7 @@
 # The PF7 candidate-coverage experiment
 
-**Run 2026-09-16.** `npm run experiment:coverage`. Reproduce with:
+**Run 2026-09-16.** The script and its positions have since been removed. To
+reproduce, check out the `pre-coach-pivot` tag and run:
 
 ```bash
 COVERAGE_PER_STRATUM=200 COVERAGE_MOVETIME_MS=1200 \

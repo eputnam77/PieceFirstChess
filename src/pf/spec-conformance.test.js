@@ -7,7 +7,7 @@
  * were consistent, and the authored drills agreed with the detector — because
  * the drills had been written to match it.
  *
- * The cost of that was measured, not guessed. `npm run experiment:coverage`
+ * The cost of that was measured, not guessed. The coverage experiment
  * found no PF step proposed castling in any of 30 positions where it was legal,
  * and PF5 named the engine's best move in 1 of 165 quiet positions. See
  * `docs/PF7/COVERAGE-EXPERIMENT.md`.

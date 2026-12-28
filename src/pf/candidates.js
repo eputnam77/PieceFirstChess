@@ -8,8 +8,8 @@
  * > candidate generation have even considered?
  *
  * The "none of the above" bucket is the protocol's blind spot, measured rather
- * than argued (`docs/ai-notes.md` §2). `scripts/pf7-coverage.js` is the harness;
- * this module is the definition it measures.
+ * than argued. The result is in `docs/PF7/COVERAGE-EXPERIMENT.md`; this module is
+ * the definition it measured.
  *
  * Three rules this module holds to, because a generous detector would make the
  * experiment say nothing:
@@ -271,7 +271,7 @@ export const phaseOf = (game) => {
  * with **unsafe king** and **completely undeveloped piece**, and tells the king
  * to castle early and to activate in the endgame. None of that was implemented:
  * the shipped detector is rung 6 alone — a mobility minimum over N/B/R/Q — which
- * is why `npm run experiment:coverage` found that no PF step proposes castling
+ * is why the coverage experiment found that no PF step proposes castling
  * in any of 30 positions where it is legal, and that PF5 named the engine's move
  * once in 165 quiet positions.
  *
@@ -456,7 +456,7 @@ export const pf5RankedCandidates = (game) =>
  * reading: the step named the problem but proposed no move.
  *
  * This is rung 6 of the ladder above, and it is what the app ships today. It is
- * kept as its own export so `scripts/pf7-coverage.js` can measure the two side
+ * kept as its own export so the coverage experiment could measure the two side
  * by side rather than asserting the new one is better.
  * @param {object} game the position
  * @returns {Set<string>} SAN of the worst piece's moves

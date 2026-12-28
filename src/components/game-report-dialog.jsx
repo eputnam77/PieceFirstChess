@@ -235,7 +235,6 @@ export default function GameReportDialog({
   report,
   moveHistory = [],
   onJumpToMove,
-  onReviewBlunders,
 }) {
   if (!report) return null;
 
@@ -371,23 +370,11 @@ export default function GameReportDialog({
 
         {/* Footer buttons */}
         <div className="flex justify-between items-center pt-1 gap-2">
-          {blunders.length > 0 ? (
-            <Button
-              variant="default"
-              size="sm"
-              onClick={() => {
-                onOpenChange(false);
-                onReviewBlunders && onReviewBlunders();
-              }}
-            >
-              🔍 Review {blunders.length} Error
-              {blunders.length !== 1 ? "s" : ""}
-            </Button>
-          ) : (
-            <p className="text-xs text-muted-foreground">
-              No blunders or mistakes — clean game! 🎉
-            </p>
-          )}
+          <p className="text-xs text-muted-foreground">
+            {blunders.length === 0
+              ? "No blunders or mistakes. Clean game!"
+              : `${blunders.length} mistake${blunders.length === 1 ? "" : "s"} and blunders in this game, both sides.`}
+          </p>
           <Button variant="ghost" size="sm" onClick={() => onOpenChange(false)}>
             Close
           </Button>

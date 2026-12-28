@@ -13,25 +13,9 @@ import {
   pf5TopRung,
   worstPieceSquare,
 } from "@pf/candidates.js";
-import { LICHESS_POSITIONS } from "@/data/lichess-positions";
+import { SAMPLE_FENS as FENS } from "@pf/fixtures/sample-positions.js";
 
 const START = new Chess().fen();
-
-/** A spread of real corpus positions, deterministic across runs. */
-const sampleFens = (limit) => {
-  const fens = [];
-  for (const positions of Object.values(LICHESS_POSITIONS)) {
-    for (const position of positions) {
-      if (position.fen) fens.push(position.fen);
-    }
-  }
-  fens.sort();
-  // Every nth, so the sample spans motifs rather than sitting inside one item.
-  const step = Math.max(1, Math.floor(fens.length / limit));
-  return fens.filter((_, index) => index % step === 0).slice(0, limit);
-};
-
-const FENS = sampleFens(120);
 
 describe("the sample itself", () => {
   it("is a real spread of corpus positions", () => {

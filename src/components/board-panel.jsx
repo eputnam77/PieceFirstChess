@@ -142,8 +142,6 @@ const BoardPanel = ({
   boardOrientation = "white",
   arrows = [],
   isReviewMode = false,
-  premove = null,
-  onCancelPremove = null,
 }) => {
   const containerReference = useRef(null);
   const [boardWidth, setBoardWidth] = useState(400);
@@ -399,12 +397,6 @@ const BoardPanel = ({
     // Right-click highlights
     Object.assign(styles, rightClickedSquares);
 
-    // Premove highlight — cyan/teal
-    if (premove) {
-      styles[premove.from] = { backgroundColor: "rgba(20, 184, 166, 0.45)" };
-      styles[premove.to] = { backgroundColor: "rgba(20, 184, 166, 0.65)" };
-    }
-
     return styles;
   }, [
     lastMoveSquares,
@@ -412,7 +404,6 @@ const BoardPanel = ({
     optionSquares,
     rightClickedSquares,
     invalidSquare,
-    premove,
   ]);
 
   return (
@@ -492,7 +483,7 @@ const BoardPanel = ({
           <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/10 pointer-events-none">
             <div className="bg-card/90 border border-border rounded-full px-3 py-1.5 flex items-center gap-2 shadow-lg text-xs text-primary">
               <span className="animate-spin inline-block">⚙</span>
-              AI thinking…
+              Thinking…
             </div>
           </div>
         )}
@@ -503,19 +494,6 @@ const BoardPanel = ({
               <Eye className="h-3 w-3" />
               Review Mode
             </div>
-          </div>
-        )}
-        {/* Premove indicator */}
-        {premove && !isReviewMode && (
-          <div className="absolute bottom-2 left-1/2 -translate-x-1/2 z-20">
-            <button
-              onClick={onCancelPremove}
-              className="bg-teal-500/90 text-white text-[11px] font-bold px-2.5 py-1 rounded-full flex items-center gap-1.5 shadow-md hover:bg-teal-600/90 transition-colors"
-              title="Click to cancel premove"
-            >
-              <span className="animate-pulse">⚡</span>
-              Premove queued — click to cancel
-            </button>
           </div>
         )}
         <Chessboard

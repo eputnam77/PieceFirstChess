@@ -1,12 +1,9 @@
 /**
- * The error log, and the loop that points training at your actual weaknesses.
+ * Which PieceFirst step would have caught a mistake.
  *
- * Handbook Part XIV: "Your training should be driven by error frequency, not by
- * random content." That only works if errors are tagged with something the
- * curriculum can act on, so every mistake is tagged with the *PieceFirst step
- * that would have caught it* — the same eight steps the curriculum is indexed
- * by. The result is a closed loop: a game produces errors, errors name a step,
- * and the step reorders tomorrow's queue.
+ * Handbook Part XIV: training should be driven by error frequency, not by
+ * random content. That needs mistakes tagged with something the coach can act
+ * on, so each one gets the step of the protocol that would have caught it.
  *
  * The classifier is deliberately conservative and pure. It reads the position
  * before the move, the move played, and the engine's preferred move, and asks
@@ -23,7 +20,7 @@
  * PF1, PF4 and PF4.5 are never assigned. Failing to notice what changed, missing
  * a pawn break, or ignoring the opponent's plan are all real errors, but they are
  * not decidable from one position and one engine line, and a classifier that
- * guessed at them would poison the queue it is supposed to steer.
+ * guessed at them would poison the coaching it is supposed to steer.
  */
 
 import { Chess } from "chess.js";
@@ -40,10 +37,9 @@ const other = (color) => (color === "w" ? "b" : "w");
  * Every piece of `color` that is attacked and worth more than its cheapest
  * attacker, or attacked and undefended.
  *
- * Exported because it is a complete PF2 SAFETY answer for any position,
- * computed from the board with no engine and no authoring — which makes it the
- * answer key for `sweep` drills (PRD §79.2) and the safety line of the protocol
- * readout, as well as the classifier's own input.
+ * This is a complete answer to "which pieces are loose?", computed from the
+ * board with no engine. It is not an answer to "am I safe?": it knows nothing
+ * of mates, forks or pins.
  * @param {object} game a `chess.js` position
  * @param {"w"|"b"} color the side whose material to check
  * @returns {Array<{square: string, type: string, value: number}>} loose pieces

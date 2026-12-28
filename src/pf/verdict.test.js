@@ -11,21 +11,16 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { classifyMove as analyzerClassify } from "@lib/analyzer.js";
-import { RATING } from "@lib/srs.js";
 import {
   ANALYSIS_BUDGETS,
   DEFAULT_QUALITY,
   MATE_SCORE_CP,
   MAX_CP_LOSS,
   QUALITY_LEVELS,
-  TACTIC_GAP_CP,
   analysisBudget,
-  analysisContract,
   analyzeArguments,
   candidateSpread,
-  gradeFromEngine,
   isError,
-  isRealTactic,
   lineScoreCp,
   practicalLoss,
   verdictFor,
@@ -96,42 +91,12 @@ describe("the one-adjudicator invariant", () => {
     }
   });
 
-  it("agrees with the FSRS grade at every boundary", () => {
-    for (const cpLoss of [0, 15, 30, 70, 150, 300, 1000]) {
-      const graded = gradeFromEngine(cpLoss);
-      const { label } = verdictFor(cpLoss);
-      expect(graded === RATING.AGAIN).toBe(isError(label));
-    }
-  });
 });
 
 describe("isError", () => {
   it("counts only Mistake and Blunder", () => {
     expect(QUALITY_LEVELS.filter((l) => isError(l.label)).map((l) => l.label))
       .toEqual(["Mistake", "Blunder"]);
-  });
-});
-
-describe("gradeFromEngine", () => {
-  it.each([
-    [0, RATING.EASY],
-    [20, RATING.EASY],
-    [50, RATING.GOOD],
-    [120, RATING.HARD],
-    [200, RATING.AGAIN],
-    [800, RATING.AGAIN],
-  ])("grades %ocp lost as rating %o", (cpLoss, rating) => {
-    expect(gradeFromEngine(cpLoss)).toBe(rating);
-  });
-
-  it("takes only the loss — latency is telemetry, not a grade input (D3)", () => {
-    expect(gradeFromEngine.length).toBe(1);
-    // A second argument, if some caller passes one, must change nothing.
-    expect(gradeFromEngine(50, 30_000)).toBe(gradeFromEngine(50));
-  });
-
-  it("never grades a missing engine answer as again", () => {
-    expect(gradeFromEngine(null)).toBe(RATING.GOOD);
   });
 });
 
@@ -223,135 +188,32 @@ describe("candidateSpread", () => {
   });
 });
 
-describe("isRealTactic", () => {
-  const forkCertificate = { motif: "fork", solution: ["d5e7"] };
-
-  it("rejects a gap with no certificate behind it (D2)", () => {
-    const quietButLarge = [
-      line({ pvIdx: 1, scoreCp: 300, pv: ["a2a4"] }),
-      line({ pvIdx: 2, scoreCp: 100, pv: ["h2h3"] }),
-    ];
-    expect(isRealTactic(quietButLarge, null)).toBe(false);
-    expect(isRealTactic(quietButLarge, { motif: "fork" })).toBe(false);
-    expect(isRealTactic(quietButLarge, { solution: ["a2a4"] })).toBe(false);
-  });
-
-  it("accepts a certified motif the engine confirms is decisively best", () => {
-    expect(
-      isRealTactic(
-        [
-          line({ pvIdx: 1, scoreCp: 400, pv: ["d5e7", "e8e7"] }),
-          line({ pvIdx: 2, scoreCp: 40, pv: ["f3g5"] }),
-        ],
-        forkCertificate,
-      ),
-    ).toBe(true);
-  });
-
-  it("accepts two equally winning solution moves, which show no gap at all", () => {
-    // The gap is measured against the best move OUTSIDE the solution set, so a
-    // second winning execution of the same motif does not disqualify it.
-    expect(
-      isRealTactic(
-        [
-          line({ pvIdx: 1, scoreCp: 500, pv: ["d5e7"] }),
-          line({ pvIdx: 2, scoreCp: 500, pv: ["d5f6"] }),
-          line({ pvIdx: 3, scoreCp: 20, pv: ["a2a3"] }),
-        ],
-        { motif: "fork", solution: ["d5e7", "d5f6"] },
-      ),
-    ).toBe(true);
-  });
-
-  it("accepts a mate without asking for a gap", () => {
-    expect(
-      isRealTactic(
-        [
-          line({ pvIdx: 1, isMate: true, mateIn: 2, scoreCp: null, pv: ["h5f7"] }),
-          line({ pvIdx: 2, isMate: true, mateIn: 4, scoreCp: null, pv: ["h5h7"] }),
-        ],
-        { motif: "smothered-mate", solution: "h5f7" },
-      ),
-    ).toBe(true);
-  });
-
-  it("accepts when every line the engine returned executes the motif", () => {
-    expect(
-      isRealTactic(
-        [line({ pvIdx: 1, scoreCp: 350, pv: ["d5e7"] })],
-        forkCertificate,
-      ),
-    ).toBe(true);
-  });
-
-  it("rejects a near-miss: the motif is there and the engine plays something else", () => {
-    expect(
-      isRealTactic(
-        [
-          line({ pvIdx: 1, scoreCp: 60, pv: ["c1e3"] }),
-          line({ pvIdx: 2, scoreCp: -400, pv: ["d5e7"] }),
-        ],
-        { motif: "fork", solution: ["d5e7"], refutation: ["e8e7"] },
-      ),
-    ).toBe(false);
-  });
-
-  it("rejects a certified move that is best by too little to be a tactic", () => {
-    expect(
-      isRealTactic(
-        [
-          line({ pvIdx: 1, scoreCp: 200, pv: ["d5e7"] }),
-          line({ pvIdx: 2, scoreCp: 100, pv: ["f3g5"] }),
-        ],
-        forkCertificate,
-      ),
-    ).toBe(false);
-    expect(TACTIC_GAP_CP).toBe(150);
-  });
-
-  it("honors a caller-supplied gap", () => {
-    const lines = [
-      line({ pvIdx: 1, scoreCp: 200, pv: ["d5e7"] }),
-      line({ pvIdx: 2, scoreCp: 100, pv: ["f3g5"] }),
-    ];
-    expect(isRealTactic(lines, forkCertificate, 50)).toBe(true);
-  });
-
-  it("rejects when the engine gave nothing to confirm against", () => {
-    expect(isRealTactic([], forkCertificate)).toBe(false);
-  });
-});
-
 describe("the analysis budget contract", () => {
   it("bounds every budget on both axes", () => {
     for (const [useCase, budget] of Object.entries(ANALYSIS_BUDGETS)) {
       expect(budget.timeoutMs, `${useCase} timeoutMs`).toBeGreaterThan(0);
       expect(budget.multiPV, `${useCase} multiPV`).toBeGreaterThanOrEqual(1);
-      // Build-time certification is the one search nobody is waiting on.
-      if (useCase !== "certify") {
-        expect(budget.movetimeMs, `${useCase} movetimeMs`).toBeGreaterThan(0);
-        expect(
-          budget.movetimeMs,
-          `${useCase} movetimeMs must be under its timeout`,
-        ).toBeLessThan(budget.timeoutMs);
-      }
+      expect(budget.movetimeMs, `${useCase} movetimeMs`).toBeGreaterThan(0);
+      expect(
+        budget.movetimeMs,
+        `${useCase} movetimeMs must be under its timeout`,
+      ).toBeLessThan(budget.timeoutMs);
     }
   });
 
   it("keeps every interactive budget inside a few seconds", () => {
-    const interactive = ["evalBar", "hint", "bestMove", "commitGate", "playoutReply"];
-    for (const useCase of interactive) {
-      expect(analysisBudget(useCase).movetimeMs).toBeLessThanOrEqual(1_000);
+    for (const useCase of Object.keys(ANALYSIS_BUDGETS)) {
+      expect(analysisBudget(useCase).movetimeMs).toBeLessThanOrEqual(2_000);
     }
   });
 
   it("throws on an unknown use case rather than silently meaning unbounded", () => {
-    expect(() => analysisBudget("bestmove")).toThrow(/Unknown analysis budget/);
+    expect(() => analysisBudget("evalbar")).toThrow(/Unknown analysis budget/);
   });
 
   it("spreads into analyze()'s argument order", () => {
-    const { depth, multiPV, timeoutMs, movetimeMs } = analysisBudget("hint");
-    expect(analyzeArguments("hint")).toEqual([
+    const { depth, multiPV, timeoutMs, movetimeMs } = analysisBudget("evalBar");
+    expect(analyzeArguments("evalBar")).toEqual([
       depth,
       multiPV,
       timeoutMs,
@@ -359,22 +221,6 @@ describe("the analysis budget contract", () => {
     ]);
   });
 
-  it("records the whole contract, not just a depth and a date (D14)", () => {
-    const contract = analysisContract("commitGate", { positionId: "pf-7" });
-    expect(contract).toMatchObject({
-      useCase: "commitGate",
-      depth: 14,
-      multiPV: 3,
-      movetimeMs: 600,
-      timeoutMs: 8_000,
-      scorePerspective: "side-to-move",
-      positionId: "pf-7",
-    });
-    expect(contract.engine.build).toBe("stockfish-18-lite-single");
-    expect(contract.mateHandling).toContain(String(MATE_SCORE_CP));
-    expect(Date.parse(contract.verifiedAt)).not.toBeNaN();
-    expect(Object.isFrozen(contract)).toBe(true);
-  });
 });
 
 describe("every budget the app asks for exists", () => {
@@ -383,7 +229,7 @@ describe("every budget the app asks for exists", () => {
   // typo in the use-case name, which throws only when that path is first taken —
   // and some of these paths are taken rarely.
   const sourceFiles = () => {
-    const roots = ["src", "scripts"];
+    const roots = ["src"];
     const found = [];
     const walk = (dir) => {
       for (const entry of readdirSync(dir, { withFileTypes: true })) {

@@ -16,10 +16,6 @@
  *   says so. An honest blank beats a guess, because the whole value of the card
  *   is that the learner can trust each line without checking it.
  *
- * It is also the same eight questions the curriculum is indexed by, so reading
- * it during a game *is* protocol rehearsal — Live Mode reinforcing Study at
- * zero extra content cost.
- *
  * Pure module: takes a FEN, an optional last move, and an `analyze()` result.
  * No React, no I/O, no engine calls of its own.
  */
@@ -268,7 +264,7 @@ export const pf45Prevent = (fen) => {
  *
  * This used to be a mobility minimum over N/B/R/Q with the king excluded by
  * name — rung 6 of the seven-rung ladder the handbook prints, and nothing else.
- * `npm run experiment:coverage` put a number on what that cost: no PF step
+ * The coverage experiment put a number on what that cost: no PF step
  * proposed castling in any of 30 positions where it was legal, king moves were
  * proposed in 5 of 20 endgames while Part X opens the endgame ladder with king
  * activation, and PF5 named the engine's best move in 1 of 165 quiet positions.

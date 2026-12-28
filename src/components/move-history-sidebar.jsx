@@ -9,22 +9,10 @@ import {
   Copy,
   BarChart2,
   Loader2,
-  Timer,
-  MessageSquare,
 } from "lucide-react";
-import { useRef, useEffect, useMemo, useState, Fragment } from "react";
+import { useRef, useEffect, useMemo } from "react";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { formatTime } from "@/hooks/use-chess-clock";
-
-const qualityVariantMap = {
-  excellent: "excellent",
-  good: "good",
-  inaccuracy: "inaccuracy",
-  mistake: "mistake",
-  blunder: "blunder",
-};
 
 /**
  * Renders the evaluation bar.
@@ -124,9 +112,7 @@ const MoveHistorySidebar = ({
   moveHistory = [], // { san, fen, from, to }[]
   evalScore = null,
   onFlipBoard,
-  onUndo,
   onCopyPgn,
-  moveQuality,
   game,
   viewIndex, // null = live, -1 = start, 0..n-1 = historical
   onJumpToMove,
@@ -137,15 +123,6 @@ const MoveHistorySidebar = ({
   analysisProgress = 0,
   gameReport = null,
   onViewReport,
-  // Chess clock
-  clockEnabled = false,
-  timeWhite = null,
-  timeBlack = null,
-  currentTurn = "w",
-  clockFlagged = null,
-  // Annotations
-  annotations = {},
-  onAnnotationChange = null,
 }) => {
   const { capturedPts } = useMemo(() => getCapturedPieces(game), [game]);
 
@@ -166,8 +143,6 @@ const MoveHistorySidebar = ({
   const isReviewMode = viewIndex !== null;
   const endReference = useRef(null);
   const activeRowReference = useRef(null);
-  const [editingAnnotationIndex, setEditingAnnotationIndex] = useState(null);
-  const [annotationDraft, setAnnotationDraft] = useState("");
 
   // Auto-scroll to bottom when new moves arrive (live mode)
   useEffect(() => {
@@ -211,28 +186,7 @@ const MoveHistorySidebar = ({
           Flip
         </Button>
 
-        {moveQuality && !isReviewMode && (
-          <Badge
-            variant={qualityVariantMap[moveQuality.toLowerCase()] || "default"}
-            className="text-[10px]"
-          >
-            {moveQuality}
-          </Badge>
-        )}
-
         <div className="flex-1" />
-
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={onUndo}
-          disabled={moveHistory.length === 0 || isReviewMode}
-          title="Undo last move"
-          className="text-muted-foreground h-7 px-2 text-xs"
-        >
-          <ChevronLeft className="h-3 w-3" />
-          Undo
-        </Button>
 
         {moveHistory.length > 0 && (
           <Button
@@ -331,54 +285,29 @@ const MoveHistorySidebar = ({
                 const blackLastLive = isLastLiveMove(pair.blackIdx);
                 const rowReference =
                   whiteActive || blackActive ? activeRowReference : null;
-                const whiteNote = annotations[pair.whiteIdx];
-                const blackNote = annotations[pair.blackIdx];
-
-                /**
-                 *
-                 */
-                const openAnnotation = (index, currentNote) => {
-                  if (!onAnnotationChange) return;
-                  setEditingAnnotationIndex(index);
-                  setAnnotationDraft(currentNote || "");
-                };
-
-                /**
-                 *
-                 */
-                const saveAnnotation = () => {
-                  if (onAnnotationChange && editingAnnotationIndex !== null) {
-                    onAnnotationChange(
-                      editingAnnotationIndex,
-                      annotationDraft.trim(),
-                    );
-                  }
-                  setEditingAnnotationIndex(null);
-                  setAnnotationDraft("");
-                };
 
                 return (
-                  <Fragment key={pair.number}>
-                    <tr
-                      ref={rowReference}
-                      className="border-b border-border/30 transition-colors group"
-                    >
-                      <td className="px-2 py-1 text-muted-foreground">
-                        {pair.number}.
-                      </td>
-                      {/* White move cell */}
-                      <td className="px-2 py-1">
-                        <div className="flex items-center gap-1">
-                          <span
-                            role="button"
-                            tabIndex={0}
-                            onClick={() => onJumpToMove(pair.whiteIdx)}
-                            onKeyDown={(e) => {
-                              if (e.key === "Enter" || e.key === " ") {
-                                onJumpToMove(pair.whiteIdx);
-                              }
-                            }}
-                            className={`cursor-pointer rounded transition-colors
+                  <tr
+                    key={pair.number}
+                    ref={rowReference}
+                    className="border-b border-border/30 transition-colors group"
+                  >
+                    <td className="px-2 py-1 text-muted-foreground">
+                      {pair.number}.
+                    </td>
+                    {/* White move cell */}
+                    <td className="px-2 py-1">
+                      <div className="flex items-center gap-1">
+                        <span
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => onJumpToMove(pair.whiteIdx)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              onJumpToMove(pair.whiteIdx);
+                            }
+                          }}
+                          className={`cursor-pointer rounded transition-colors
                               ${
                                 whiteActive
                                   ? "bg-primary text-primary-foreground font-bold px-1"
@@ -386,45 +315,25 @@ const MoveHistorySidebar = ({
                                     ? "font-bold text-primary hover:bg-secondary/60"
                                     : "font-semibold text-foreground hover:bg-secondary/60"
                               }`}
-                          >
-                            {pair.white}
-                          </span>
-                          {onAnnotationChange && (
-                            <button
-                              onClick={() =>
-                                openAnnotation(pair.whiteIdx, whiteNote)
+                        >
+                          {pair.white}
+                        </span>
+                      </div>
+                    </td>
+                    {/* Black move cell */}
+                    <td className="px-2 py-1">
+                      {pair.black ? (
+                        <div className="flex items-center gap-1">
+                          <span
+                            role="button"
+                            tabIndex={0}
+                            onClick={() => onJumpToMove(pair.blackIdx)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" || e.key === " ") {
+                                onJumpToMove(pair.blackIdx);
                               }
-                              className={`opacity-0 group-hover:opacity-100 transition-opacity rounded p-0.5 hover:bg-secondary ${
-                                whiteNote
-                                  ? "!opacity-100 text-primary"
-                                  : "text-muted-foreground"
-                              }`}
-                              title={whiteNote || "Add annotation"}
-                            >
-                              <MessageSquare className="h-2.5 w-2.5" />
-                            </button>
-                          )}
-                        </div>
-                        {whiteNote && (
-                          <p className="text-[10px] text-primary/70 italic mt-0.5 font-sans">
-                            {whiteNote}
-                          </p>
-                        )}
-                      </td>
-                      {/* Black move cell */}
-                      <td className="px-2 py-1">
-                        {pair.black ? (
-                          <div className="flex items-center gap-1">
-                            <span
-                              role="button"
-                              tabIndex={0}
-                              onClick={() => onJumpToMove(pair.blackIdx)}
-                              onKeyDown={(e) => {
-                                if (e.key === "Enter" || e.key === " ") {
-                                  onJumpToMove(pair.blackIdx);
-                                }
-                              }}
-                              className={`cursor-pointer rounded transition-colors
+                            }}
+                            className={`cursor-pointer rounded transition-colors
                                 ${
                                   blackActive
                                     ? "bg-primary text-primary-foreground font-bold px-1"
@@ -432,76 +341,15 @@ const MoveHistorySidebar = ({
                                       ? "font-bold text-primary hover:bg-secondary/60"
                                       : "text-foreground hover:bg-secondary/60"
                                 }`}
-                            >
-                              {pair.black}
-                            </span>
-                            {onAnnotationChange && (
-                              <button
-                                onClick={() =>
-                                  openAnnotation(pair.blackIdx, blackNote)
-                                }
-                                className={`opacity-0 group-hover:opacity-100 transition-opacity rounded p-0.5 hover:bg-secondary ${
-                                  blackNote
-                                    ? "!opacity-100 text-primary"
-                                    : "text-muted-foreground"
-                                }`}
-                                title={blackNote || "Add annotation"}
-                              >
-                                <MessageSquare className="h-2.5 w-2.5" />
-                              </button>
-                            )}
-                          </div>
-                        ) : (
-                          <span className="text-muted-foreground/40">—</span>
-                        )}
-                        {blackNote && (
-                          <p className="text-[10px] text-primary/70 italic mt-0.5 font-sans">
-                            {blackNote}
-                          </p>
-                        )}
-                      </td>
-                    </tr>
-                    {/* Inline annotation editor row */}
-                    {editingAnnotationIndex !== null &&
-                      (editingAnnotationIndex === pair.whiteIdx ||
-                        editingAnnotationIndex === pair.blackIdx) && (
-                        <tr
-                          key={`note-${pair.number}`}
-                          className="bg-primary/5"
-                        >
-                          <td colSpan={3} className="px-2 py-1.5">
-                            <div className="flex gap-1 items-end">
-                              {}
-                              <textarea
-                                autoFocus
-                                value={annotationDraft}
-                                onChange={(e) =>
-                                  setAnnotationDraft(e.target.value)
-                                }
-                                onKeyDown={(e) => {
-                                  if (e.key === "Enter" && !e.shiftKey) {
-                                    e.preventDefault();
-                                    saveAnnotation();
-                                  }
-                                  if (e.key === "Escape") {
-                                    setEditingAnnotationIndex(null);
-                                  }
-                                }}
-                                placeholder="Add a note… (Enter to save, Esc to cancel)"
-                                className="flex-1 bg-secondary/50 border border-primary/30 rounded px-2 py-1 text-[11px] text-foreground placeholder-muted-foreground resize-none outline-none focus:border-primary/70 font-sans"
-                                rows={2}
-                              />
-                              <button
-                                onClick={saveAnnotation}
-                                className="text-[10px] bg-primary text-primary-foreground rounded px-2 py-1 hover:bg-primary/80 transition-colors font-medium"
-                              >
-                                Save
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
+                          >
+                            {pair.black}
+                          </span>
+                        </div>
+                      ) : (
+                        <span className="text-muted-foreground/40">—</span>
                       )}
-                  </Fragment>
+                    </td>
+                  </tr>
                 );
               })}
             </tbody>
@@ -528,70 +376,6 @@ const MoveHistorySidebar = ({
               View Analysis Report
             </button>
           ) : null}
-        </div>
-      )}
-
-      {/* Chess clock panel */}
-      {clockEnabled && timeWhite !== null && timeBlack !== null && (
-        <div className="shrink-0 border-t border-border px-3 py-2 bg-secondary/10">
-          <div className="flex items-center gap-1 mb-1.5">
-            <Timer className="h-3 w-3 text-muted-foreground" />
-            <span className="text-[10px] uppercase tracking-widest text-muted-foreground font-semibold">
-              Clock
-            </span>
-          </div>
-          <div className="flex gap-2">
-            {/* Black clock */}
-            <div
-              className={`flex-1 rounded-md border px-2 py-1.5 text-center transition-colors ${
-                clockFlagged === "b"
-                  ? "border-red-500/60 bg-red-500/10"
-                  : currentTurn === "b" && !clockFlagged
-                    ? "border-primary/70 bg-primary/10"
-                    : "border-border bg-secondary/30"
-              }`}
-            >
-              <p className="text-[9px] uppercase tracking-widest text-muted-foreground mb-0.5">
-                Black
-              </p>
-              <p
-                className={`text-lg font-mono font-bold tabular-nums leading-none ${
-                  clockFlagged === "b"
-                    ? "text-red-400"
-                    : currentTurn === "b" && !clockFlagged
-                      ? "text-primary"
-                      : "text-foreground"
-                }`}
-              >
-                {clockFlagged === "b" ? "⏱ TIME" : formatTime(timeBlack)}
-              </p>
-            </div>
-            {/* White clock */}
-            <div
-              className={`flex-1 rounded-md border px-2 py-1.5 text-center transition-colors ${
-                clockFlagged === "w"
-                  ? "border-red-500/60 bg-red-500/10"
-                  : currentTurn === "w" && !clockFlagged
-                    ? "border-primary/70 bg-primary/10"
-                    : "border-border bg-secondary/30"
-              }`}
-            >
-              <p className="text-[9px] uppercase tracking-widest text-muted-foreground mb-0.5">
-                White
-              </p>
-              <p
-                className={`text-lg font-mono font-bold tabular-nums leading-none ${
-                  clockFlagged === "w"
-                    ? "text-red-400"
-                    : currentTurn === "w" && !clockFlagged
-                      ? "text-primary"
-                      : "text-foreground"
-                }`}
-              >
-                {clockFlagged === "w" ? "⏱ TIME" : formatTime(timeWhite)}
-              </p>
-            </div>
-          </div>
         </div>
       )}
 

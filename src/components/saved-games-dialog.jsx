@@ -6,6 +6,10 @@ import { Input } from "@/components/ui/input";
 import { loadAutoSave } from "@/lib/db";
 import useGameStore from "@/store/use-game-store";
 
+/** What the opponent is called on screen, matching the top bar. */
+const opponentName = (value) =>
+  ({ ai: "Classic", manual: "Two players" })[value] ?? "Stockfish";
+
 /**
  *
  */
@@ -43,7 +47,7 @@ const GameRow = ({ game, onLoad, onDelete, isAutoSave = false }) => (
         {game.opponent && (
           <>
             <span>·</span>
-            <span className="capitalize">{game.opponent}</span>
+            <span>{opponentName(game.opponent)}</span>
           </>
         )}
       </div>
@@ -104,11 +108,9 @@ export default function SavedGamesDialog({
     if (!currentGameSnapshot?.moveHistory?.length) return;
     setIsSaving(true);
     try {
-      const opponent = currentGameSnapshot.opponent || "engine";
+      const opponent = opponentName(currentGameSnapshot.opponent);
       const moves = currentGameSnapshot.moveHistory?.length ?? 0;
-      const name =
-        saveName.trim() ||
-        `vs ${opponent.charAt(0).toUpperCase() + opponent.slice(1)} · ${moves} moves`;
+      const name = saveName.trim() || `vs ${opponent} · ${moves} moves`;
       await saveCurrentGame({ ...currentGameSnapshot, name });
       setSaveName("");
       setSaveSuccess(true);

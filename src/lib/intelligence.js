@@ -15,9 +15,9 @@ import { DEFAULT_QUALITY, verdictFor } from "@pf/verdict.js";
 import { detectOpening } from "./openings";
 
 // ─── Move-quality thresholds ─────────────────────────────────────────────────
-// Shared with the game report and every drill via the app's one adjudicator, so
+// Shared with the game report via the app's one adjudicator, so
 // a live-mode card and a post-game report cannot disagree about the same move
-// in the same position (PRD §83.1).
+// in the same position.
 const classifyMove = verdictFor;
 
 // ─── ELO label helpers ───────────────────────────────────────────────────────
