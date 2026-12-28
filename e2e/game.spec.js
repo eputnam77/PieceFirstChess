@@ -341,6 +341,10 @@ test("a stuck learner is shown pieces, not moves", async ({ page }) => {
   const starters = page.getByTestId("starters");
   await expect(starters.getByRole("listitem")).toHaveCount(3);
   await expect(button(page, "Where do I start?")).toHaveCount(0);
+  await button(page, "Hide these pieces").click();
+  await expect(starters).toHaveCount(0);
+  await button(page, "Where do I start?").click();
+  await expect(starters.getByRole("listitem")).toHaveCount(3);
   // The help goes away once a move is on the table, and nothing was played.
   await square(page, "e2").click();
   await square(page, "e4").click();

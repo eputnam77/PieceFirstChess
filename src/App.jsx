@@ -246,6 +246,7 @@ const App = () => {
             canAskWhere={coached.canAskWhere}
             starters={starters}
             onAskWhere={coached.askWhere}
+            onHideStarters={coached.hideStarters}
             isGameOver={isGameOver}
             isReviewing={isReviewing}
             onExitReview={handleExitReview}

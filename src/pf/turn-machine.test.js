@@ -325,6 +325,17 @@ describe("asking where to start", () => {
     expect(visibleStarters(replying)).toBeNull();
   });
 
+  it("puts the pieces away, and brings back the same ones", () => {
+    const asked = run([...start, stuck]);
+    const hidden = run([{ type: "STARTERS_HIDDEN" }], asked);
+    expect(visibleStarters(hidden)).toBeNull();
+    expect(canAskWhere(hidden)).toBe(true);
+    // Still on record, and still hidden after a challenge.
+    expect(hidden.starters).toBe(asked.starters);
+    expect(visibleStarters(run(tryBad(F3), hidden))).toBeNull();
+    expect(visibleStarters(run([stuck], hidden))).toBe(asked.starters);
+  });
+
   it("does nothing once a move is on the table, and is forgotten next turn", () => {
     expect(run([...start, propose(E4), stuck]).starters).toBeNull();
     const next = run([...start, stuck, { type: "WAIT" }]);

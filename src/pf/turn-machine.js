@@ -51,6 +51,8 @@ export const initialTurn = Object.freeze({
 
   /** Pieces pointed at when the learner asked where to start, or null. */
   starters: null,
+  /** Put away by the learner. `starters` stays, as the record of asking. */
+  areStartersHidden: false,
 
   /** The move on the table: { uci, san, from, to }. */
   proposal: null,
@@ -92,9 +94,12 @@ const isChoosingMoves = (turn) =>
 export const canAskWhere = (turn) =>
   isChoosingMoves(turn) || turn.stage === "asking";
 
-/** The pieces to point at now. Hidden from questions they could give away. */
+/**
+ * The pieces to point at now, unless the learner put them away. Hidden from
+ * questions they could give away.
+ */
 export const visibleStarters = (turn) =>
-  isChoosingMoves(turn) ? turn.starters : null;
+  isChoosingMoves(turn) && !turn.areStartersHidden ? turn.starters : null;
 
 /** The candidate whose replies the engine should be searching, or null. */
 export const replyToRead = (turn) => {
@@ -284,10 +289,14 @@ const handlers = {
     if (!canAskWhere(state)) return state;
     const starters =
       state.starters ?? startersFor(state.fen, state.lines ?? []);
-    if (isChoosingMoves(state)) return { ...state, starters };
+    if (isChoosingMoves(state)) {
+      return { ...state, starters, areStartersHidden: false };
+    }
     const skipped = advance(state, { result: "skipped" });
     return { ...skipped, stage: "choosing", questions: [], starters };
   },
+
+  STARTERS_HIDDEN: (state) => ({ ...state, areStartersHidden: true }),
 
   PROPOSED: (state, { proposal }) => {
     if (!canPropose(state)) return state;

@@ -228,7 +228,7 @@ const Challenged = ({ challenge, onInsist }) => (
 );
 
 /** For when the learner is stuck: pieces to look at, but not which is best. */
-const Starters = ({ starters, skipsQuestions, onAsk }) =>
+const Starters = ({ starters, skipsQuestions, onAsk, onHide }) =>
   starters ? (
     <div
       className="rounded-md border border-purple-500/50 bg-purple-500/10 p-3"
@@ -251,6 +251,15 @@ const Starters = ({ starters, skipsQuestions, onAsk }) =>
           Where could each one go, and what would they do about it?
         </p>
       )}
+      <Button
+        className="mt-2"
+        size="sm"
+        variant="outline"
+        aria-label="Hide these pieces"
+        onClick={onHide}
+      >
+        Hide
+      </Button>
     </div>
   ) : (
     <div className="space-y-1">
@@ -307,6 +316,7 @@ const CoachPanel = ({
   canAskWhere,
   starters,
   onAskWhere,
+  onHideStarters,
   isGameOver,
   isReviewing,
   onExitReview,
@@ -411,6 +421,7 @@ const CoachPanel = ({
             starters={starters}
             skipsQuestions={question && question.kind !== "candidates"}
             onAsk={onAskWhere}
+            onHide={onHideStarters}
           />
         )}
       </div>

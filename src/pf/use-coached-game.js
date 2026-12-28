@@ -497,6 +497,10 @@ const useCoachedGame = () => {
   const submitAnswer = useCallback(() => dispatch({ type: "SUBMITTED" }), []);
   const answerNone = useCallback(() => dispatch({ type: "ANSWERED_NONE" }), []);
   const askWhere = useCallback(() => dispatch({ type: "STUCK" }), []);
+  const hideStarters = useCallback(
+    () => dispatch({ type: "STARTERS_HIDDEN" }),
+    [],
+  );
   const skip = useCallback(() => dispatch({ type: "SKIPPED" }), []);
 
   // ── Proposing a move ─────────────────────────────────────────────────────
@@ -607,6 +611,7 @@ const useCoachedGame = () => {
     canAskWhere: canAskWhere(turn),
     starters: visibleStarters(turn),
     askWhere,
+    hideStarters,
     question,
     pickSquare,
     pickMove,
