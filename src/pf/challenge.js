@@ -195,6 +195,13 @@ const judge = (check) => {
   }
   if (check.isBest) return { tone: "good", parts: ["That's the best move."] };
   if (check.cpLoss <= NEAR_BEST_CP) {
+    // "Strong move" just before being mated is true only on paper.
+    if (check.changesNothing && check.cp < 0) {
+      return {
+        tone: "neutral",
+        parts: ["It's a hard position. Nothing was much better."],
+      };
+    }
     return { tone: "good", parts: ["Strong move, about as good as any."] };
   }
   if (check.ending) {

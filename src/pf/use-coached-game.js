@@ -29,8 +29,12 @@ import {
   StockfishEngine,
 } from "@/lib/stockfish";
 import { endingAfter, lineFor, priceMove } from "@pf/move-check";
-import { movesMeant } from "@pf/plain-words";
-import { parseCandidate } from "@pf/proposal";
+import {
+  buttonMeant,
+  movesMeant,
+  ownMoveMeant,
+  ownSquaresMeant,
+} from "@pf/plain-words";
 import { pickQuestions } from "@pf/question-picker";
 import { takesWords } from "@pf/questions";
 import {
@@ -422,24 +426,43 @@ const useCoachedGame = () => {
     [question],
   );
 
-  /** A typed square, move or sentence. Returns false when it doesn't fit the question. */
+  /** A typed square, move or sentence. Returns what to tell them if it doesn't fit, or null. */
   const answerText = useCallback(
     (text) => {
+      const button = buttonMeant(text);
+      if (button === "skip" || (button === "none" && question.noneLabel)) {
+        dispatch({ type: button === "skip" ? "SKIPPED" : "ANSWERED_NONE" });
+        return null;
+      }
       if (question.input.startsWith("square")) {
-        return pickSquare(text.trim().toLowerCase());
+        const { squares, error } = ownSquaresMeant(question.fen, text);
+        if (error) return error;
+        if (question.input === "square" && squares.length > 1) {
+          return "Pick just one.";
+        }
+        // Picking a square twice drops it, which typing never means.
+        for (const square of squares) {
+          if (!turn.draft.includes(square)) pickSquare(square);
+        }
+        return null;
       }
       if (takesWords(question)) {
         const items = movesMeant(question.fen, text, question.move);
         dispatch({ type: "WORDED", items, said: text.trim() });
-        return items.length > 0 || question.step === "PF7";
+        return items.length > 0 || question.step === "PF7"
+          ? null
+          : "I couldn't match that to a move they have. Try “they take my queen” or a move like Nxe5.";
       }
-      const parsed = parseCandidate(question.fen, text);
-      return (
-        parsed !== null &&
-        pickMove(parsed.uci.slice(0, 2), parsed.uci.slice(2, 4))
+      const { uci, error } = ownMoveMeant(question.fen, text);
+      if (error) return error;
+      const [from, to] = [uci.slice(0, 2), uci.slice(2, 4)];
+      const isPicked = turn.draft.some(
+        (move) => move.from === from && move.to === to,
       );
+      if (!isPicked) pickMove(from, to);
+      return null;
     },
-    [question, pickSquare, pickMove],
+    [question, turn.draft, pickSquare, pickMove],
   );
 
   const submitAnswer = useCallback(() => dispatch({ type: "SUBMITTED" }), []);
@@ -471,18 +494,15 @@ const useCoachedGame = () => {
     [turn, proposeMove],
   );
 
-  /** Put a typed move on the table. Returns false when it isn't legal. */
+  /** Put a typed move on the table. Returns what to tell them if it can't, or null. */
   const proposeText = useCallback(
     (text) => {
-      const parsed = parseCandidate(turn.fen, text);
-      if (!parsed || !canPropose(turn)) return false;
-      return propose(
-        parsed.uci.slice(0, 2),
-        parsed.uci.slice(2, 4),
-        parsed.uci[4],
-      );
+      const { uci, error } = ownMoveMeant(turn.fen, text);
+      if (error) return error;
+      propose(uci.slice(0, 2), uci.slice(2, 4), uci[4]);
+      return null;
     },
-    [turn, propose],
+    [turn.fen, propose],
   );
 
   const choosePromotion = useCallback(

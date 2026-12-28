@@ -99,16 +99,17 @@ const Question = ({
   );
 };
 
-/** Type a move or a square instead of using the board. */
-const TextInput = ({ label, placeholder, action, error, onSubmit }) => {
+/** Type instead of using the board. `onSubmit` returns what was wrong, or null. */
+const TextInput = ({ label, placeholder, action, onSubmit }) => {
   const [text, setText] = useState("");
-  const [isRejected, setIsRejected] = useState(false);
+  const [error, setError] = useState(null);
 
   const handleSubmit = (event) => {
     event.preventDefault();
     if (!text.trim()) return;
-    if (onSubmit(text)) setText("");
-    else setIsRejected(true);
+    const problem = onSubmit(text);
+    setError(problem);
+    if (!problem) setText("");
   };
 
   return (
@@ -118,7 +119,7 @@ const TextInput = ({ label, placeholder, action, error, onSubmit }) => {
           value={text}
           onChange={(event) => {
             setText(event.target.value);
-            setIsRejected(false);
+            setError(null);
           }}
           aria-label={label}
           placeholder={placeholder}
@@ -130,7 +131,7 @@ const TextInput = ({ label, placeholder, action, error, onSubmit }) => {
           {action}
         </Button>
       </div>
-      {isRejected && (
+      {error && (
         <p role="alert" className="text-xs text-red-500">
           {error}
         </p>
@@ -243,23 +244,11 @@ const Promotion = ({ onChoose, onCancel }) => (
 );
 
 /** What can be typed for this question. */
-const hintFor = (question) => {
-  if (question.input.startsWith("square")) {
-    return {
-      placeholder: "Or type a square, like e4",
-      error: "You don't have a piece there.",
-    };
-  }
+const placeholderFor = (question) => {
+  if (question.input.startsWith("square")) return "Or say it: my queen";
   return takesWords(question)
-    ? {
-        placeholder: "Or say it: they take my queen",
-        error:
-          "I couldn't match that to a move they have. Try “they take my queen” or a move like Nxe5.",
-      }
-    : {
-        placeholder: "Or type a move",
-        error: "That isn't a legal move there.",
-      };
+    ? "Or say it: they take my queen"
+    : "Or say it: knight takes pawn";
 };
 
 /** The coach's side of the screen. It shows only what `turn` says may be shown. */
@@ -281,8 +270,6 @@ const CoachPanel = ({
   onWithdraw,
   onInsist,
 }) => {
-  const answerHint = question && hintFor(question);
-
   const renderPrompt = () => {
     if (isGameOver) return <p className="text-base">The game is over.</p>;
     if (isReviewing) {
@@ -380,9 +367,8 @@ const CoachPanel = ({
         !isReviewing && (
           <TextInput
             label="Type a move"
-            placeholder="Or type it, like Nf3"
+            placeholder="Or say it: knight to f3"
             action="Propose"
-            error="That isn't a legal move here."
             onSubmit={onProposeText}
           />
         )}
@@ -390,9 +376,8 @@ const CoachPanel = ({
         <TextInput
           key={question.text}
           label="Type an answer"
-          placeholder={answerHint.placeholder}
+          placeholder={placeholderFor(question)}
           action="Answer"
-          error={answerHint.error}
           onSubmit={onAnswerText}
         />
       )}

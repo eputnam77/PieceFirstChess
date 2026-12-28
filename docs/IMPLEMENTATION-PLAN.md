@@ -130,6 +130,14 @@ the debrief names three moments and one focus; the next game restates it.
 
 ## Phase 7: Optional AI and finish
 
+**Connecting an AI (checked 2026-12-28; check again before building):**
+
+- Add Anthropic beside the existing OpenAI and Gemini clients. API key only: Anthropic's
+  [terms](https://code.claude.com/docs/en/legal-and-compliance) don't let other apps use Claude plans.
+- Try [Sign in with ChatGPT](https://developers.openai.com/cookbook/articles/sign-in-with-chatgpt)
+  for Plus and Pro plans, for the locally run app only. Its documented flow listens on `127.0.0.1` and
+  keeps tokens in a local process, so it needs a small helper beside the dev server.
+
 - One "Ask the coach" box, using the clients in `ai.js` and `google-ai.js`.
 - One function builds what the AI is sent. A test asserts that it holds no engine move or
   evaluation before Play.

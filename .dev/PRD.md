@@ -106,8 +106,8 @@ and the coach asks about them one at a time.
 
 "None" is a real answer and is often the correct one.
 
-**Plain words are welcome.** "They might take my queen" is an answer to what the opponent will do,
-and any reason for a move can be typed. The coach judges words only when they clearly match a legal
+**Plain words are welcome.** Every question can be answered in words, such as "my queen", "knight takes
+pawn" or "they might take my queen", and any reason for a move can be typed. The coach judges words only when they clearly match a legal
 move. Otherwise it shows them beside the facts, without a verdict.
 
 **PF7 is judged after the move, not before.** Saying whether the learner saw the right reply would
@@ -189,8 +189,13 @@ The next game opens by restating that focus.
 
 ## 8. Optional AI
 
-Without an API key the product is complete. With one (OpenAI or Gemini), the learner can type
-a free-form question to the coach about the current position.
+Without AI the product is complete: Stockfish and the built-in coach run offline. With it, the
+learner can type a free-form question to the coach about the current position. Ways to connect:
+
+- **An API key** from Anthropic, OpenAI or Google. Billed by use, separately from any subscription.
+- **A ChatGPT Plus or Pro plan**, if a trial shows it works. OpenAI allows this for open-source
+  projects and personal projects that run locally, so not for the hosted copy.
+- **Not a Claude plan.** Anthropic does not let other apps use Claude subscriptions.
 
 - Stockfish and the board decide what is true. AI only explains it.
 - AI never grades an answer, picks a question or moves a piece.

@@ -182,6 +182,20 @@ describe("buildFeedback", () => {
     });
   });
 
+  it("doesn't call a move strong when everything loses", () => {
+    const check = {
+      ...QUEEN,
+      isBest: false,
+      cpLoss: 10,
+      cp: -900,
+      mate: null,
+      changesNothing: true,
+    };
+    const { tone, text } = buildFeedback([check]);
+    expect(tone).toBe("neutral");
+    expect(text).toContain("Nothing was much better");
+  });
+
   it("tells apart two moves with the same name", () => {
     const check = { ...QUEEN, bestSan: "a4", replySan: "a4" };
     expect(buildFeedback([check]).text).toContain("Playing a4 yourself");

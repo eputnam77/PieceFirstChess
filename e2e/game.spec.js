@@ -318,7 +318,10 @@ test("questions about pieces are answered by clicking them", async ({
   await expect(page.getByTestId("response")).toContainText("your pawn on e4");
 
   await expect(question).toContainText("Which of your pieces are in danger?");
-  await page.getByLabel("Type an answer").fill("c4");
+  await page.getByLabel("Type an answer").fill("my knight");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("alert")).toContainText("more than one knight");
+  await page.getByLabel("Type an answer").fill("my bishop on c4");
   await page.keyboard.press("Enter");
   await expect(question).toContainText("c4");
   // An answer is never mistaken for a move.
