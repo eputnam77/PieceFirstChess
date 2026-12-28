@@ -15,6 +15,31 @@ body {
   min-height: 100vh;
 }
 
+/* ── Board size ──
+   On phones the board is as wide as the screen, less if the window is short, so
+   that the coach's question shows below it. svh is the height that is always
+   visible: the board doesn't resize as the address bar slides away. */
+.board-width {
+  width: min(100%, max(280px, 100svh - 350px));
+}
+@media (width >= 64rem) {
+  .board-area {
+    container-type: size;
+  }
+  .board-width {
+    width: max(280px, min(100cqw - 48px, 100cqh - 120px));
+  }
+}
+
+/* iOS zooms the page in when a field with smaller text gets focus. */
+@media (pointer: coarse) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
 /* ── Shake animation for blocked / illegal move ── */
 @keyframes shake {
   0% {

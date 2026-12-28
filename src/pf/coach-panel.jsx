@@ -180,8 +180,13 @@ const predictionIn = (expectation) => {
 const Proposed = ({ san, expectation, onConfirm, onWithdraw }) => {
   const [said, setSaid] = useState("");
   const inputReference = useRef(null);
-  // Ready to type a reason; Enter plays the move with or without one.
-  useEffect(() => inputReference.current?.focus(), [san]);
+  // Ready to type a reason; Enter plays the move with or without one. Not on a
+  // touch screen, where the keyboard would cover the board.
+  useEffect(() => {
+    if (globalThis.matchMedia("(pointer: fine)").matches) {
+      inputReference.current?.focus();
+    }
+  }, [san]);
   const prediction = predictionIn(expectation);
 
   const handleSubmit = (event) => {
@@ -349,6 +354,8 @@ const CoachPanel = ({
   isGameOver,
   isReviewing,
   onExitReview,
+  onNavigateBack,
+  onNavigateForward,
   onProposeText,
   onChoosePromotion,
   onConfirm,
@@ -364,6 +371,15 @@ const CoachPanel = ({
           <Button size="sm" onClick={onExitReview}>
             Back to the game
           </Button>
+          {/* On a phone the move list, with its own buttons, is out of sight. */}
+          <div className="flex gap-2 lg:hidden">
+            <Button size="sm" variant="outline" onClick={onNavigateBack}>
+              Earlier
+            </Button>
+            <Button size="sm" variant="outline" onClick={onNavigateForward}>
+              Later
+            </Button>
+          </div>
         </div>
       );
     }
@@ -433,7 +449,7 @@ const CoachPanel = ({
   return (
     <section
       aria-label="Coach"
-      className="flex h-full flex-col gap-4 overflow-y-auto border-l border-border bg-card p-4"
+      className="flex flex-col gap-3 border-t border-border bg-card px-4 py-2 lg:gap-4 lg:p-4 lg:h-full lg:overflow-y-auto lg:border-t-0 lg:border-l"
     >
       <VoiceControls voice={voice} />
       <div aria-live="polite" className="space-y-4">

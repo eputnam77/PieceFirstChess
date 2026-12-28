@@ -147,22 +147,30 @@ const MoveHistorySidebar = ({
   }
 
   const isReviewMode = viewIndex !== null;
-  const endReference = useRef(null);
+  const listReference = useRef(null);
   const activeRowReference = useRef(null);
+
+  // Both scroll the list itself. scrollIntoView would also scroll the page, which
+  // on a phone would drag the learner away from the board.
 
   // Auto-scroll to bottom when new moves arrive (live mode)
   useEffect(() => {
     if (!isReviewMode) {
-      endReference.current?.scrollIntoView({ behavior: "smooth" });
+      const list = listReference.current;
+      list?.scrollTo({ top: list.scrollHeight, behavior: "smooth" });
     }
   }, [moveHistory, isReviewMode]);
 
   // Scroll active (reviewed) move into view
   useEffect(() => {
-    if (isReviewMode && activeRowReference.current) {
-      activeRowReference.current.scrollIntoView({
+    const list = listReference.current;
+    const row = activeRowReference.current;
+    if (isReviewMode && list && row) {
+      const offset =
+        row.getBoundingClientRect().top - list.getBoundingClientRect().top;
+      list.scrollTo({
+        top: list.scrollTop + offset - list.clientHeight / 2,
         behavior: "smooth",
-        block: "nearest",
       });
     }
   }, [viewIndex, isReviewMode]);
@@ -178,7 +186,7 @@ const MoveHistorySidebar = ({
   };
 
   return (
-    <div className="flex flex-col h-full border-r border-border bg-card">
+    <div className="flex flex-col border-t border-border bg-card lg:h-full lg:border-t-0 lg:border-r">
       {/* Controls: flip and copy */}
       <div className="flex items-center gap-1 px-2 py-2 border-b border-border shrink-0">
         <Button
@@ -261,7 +269,10 @@ const MoveHistorySidebar = ({
       )}
 
       {/* Move list */}
-      <div className="flex-1 overflow-y-auto min-h-0">
+      <div
+        ref={listReference}
+        className="max-h-64 flex-1 overflow-y-auto min-h-0 lg:max-h-none"
+      >
         {pairs.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full text-center text-muted-foreground p-4">
             <BookOpen className="h-8 w-8 mb-2 opacity-20" />
@@ -361,7 +372,6 @@ const MoveHistorySidebar = ({
             </tbody>
           </table>
         )}
-        <div ref={endReference} />
       </div>
 
       {hasDebrief && (

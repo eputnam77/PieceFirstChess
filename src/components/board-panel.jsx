@@ -6,7 +6,7 @@ import {
   Crown,
   CircleUser,
 } from "lucide-react";
-import { useMemo, useRef, useState, useEffect, useCallback } from "react";
+import { useMemo, useState, useEffect, useCallback } from "react";
 import { Chessboard } from "react-chessboard";
 
 import { Dropdown } from "./control-bar";
@@ -152,31 +152,11 @@ const BoardPanel = ({
   notice = null,
   isReviewMode = false,
 }) => {
-  const containerReference = useRef(null);
-  const [boardWidth, setBoardWidth] = useState(400);
   const [selectedSquare, setSelectedSquare] = useState(null);
   const [rightClickedSquares, setRightClickedSquares] = useState({});
   const [optionSquares, setOptionSquares] = useState({});
   // ── Track invalid/blocked square for shake animation ──
   const [invalidSquare, setInvalidSquare] = useState(null);
-
-  // ── Resize board ──
-  useEffect(() => {
-    /**
-     *
-     */
-    const updateSize = () => {
-      if (containerReference.current) {
-        const { width, height } =
-          containerReference.current.getBoundingClientRect();
-        const maxSize = Math.min(width - 48, height - 120);
-        setBoardWidth(Math.max(280, Math.floor(maxSize)));
-      }
-    };
-    updateSize();
-    window.addEventListener("resize", updateSize);
-    return () => window.removeEventListener("resize", updateSize);
-  }, []);
 
   // ── Clear shake animation after it plays ──
   useEffect(() => {
@@ -456,10 +436,7 @@ const BoardPanel = ({
   ]);
 
   return (
-    <div
-      ref={containerReference}
-      className="flex flex-col items-center justify-center gap-2 w-full h-full"
-    >
+    <div className="board-area flex flex-col items-center justify-center gap-2 w-full lg:h-full">
       {/* Game status banner */}
       {gameStatus && (
         <div
@@ -482,12 +459,10 @@ const BoardPanel = ({
       )}
 
       {/* Captured pieces — opponent (top) */}
-      <div
-        className="w-full flex justify-between items-center px-1"
-        style={{ maxWidth: boardWidth }}
-      >
+      <div className="board-width flex justify-between items-center px-1">
         <Dropdown
           label="Play as"
+          isLabelHiddenOnPhones={notice !== null}
           icon={playerColor === "white" ? Crown : CircleUser}
           options={PLAYER_COLOR_OPTIONS}
           value={playerColor}
@@ -531,8 +506,8 @@ const BoardPanel = ({
 
       {/* Chess Board */}
       <div
-        className="rounded-lg overflow-hidden shadow-lg border border-border relative"
-        style={{ width: boardWidth, height: boardWidth }}
+        className="board-width aspect-square rounded-lg overflow-hidden shadow-lg border border-border relative"
+        data-testid="board"
       >
         {/* AI thinking overlay */}
         {isAIThinking && (
@@ -580,10 +555,7 @@ const BoardPanel = ({
       </div>
 
       {/* Captured pieces — player (bottom) */}
-      <div
-        className="w-full flex justify-between items-center px-1"
-        style={{ maxWidth: boardWidth }}
-      >
+      <div className="board-width flex justify-between items-center px-1">
         <CapturedRow
           totalPts={
             boardOrientation === "white" ? capturedPts.b : capturedPts.w

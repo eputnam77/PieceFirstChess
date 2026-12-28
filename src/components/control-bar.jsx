@@ -23,6 +23,7 @@ export const Dropdown = ({
   value,
   onChange,
   disabled = false,
+  isLabelHiddenOnPhones = false,
 }) => {
   const [open, setOpen] = useState(false);
   const reference = useRef(null);
@@ -54,8 +55,16 @@ export const Dropdown = ({
             : "hover:bg-secondary/80 cursor-pointer"
         }`}
       >
-        {Icon && <Icon className="h-3.5 w-3.5 text-muted-foreground" />}
-        <span className="text-foreground">{label}:</span>
+        {Icon && (
+          <Icon
+            className={`h-3.5 w-3.5 text-muted-foreground ${isLabelHiddenOnPhones ? "max-[820px]:hidden" : ""}`}
+          />
+        )}
+        <span
+          className={`text-foreground ${isLabelHiddenOnPhones ? "max-[820px]:sr-only" : ""}`}
+        >
+          {label}:
+        </span>
         <span className="text-primary font-semibold">
           {selected?.label || value}
         </span>
@@ -119,14 +128,15 @@ const ControlBar = ({
   isDarkMode,
   onToggleDarkMode,
 }) => (
-  <div className="flex items-center justify-between px-4 py-2 border-b border-border bg-card gap-2 flex-wrap">
+  <div className="flex items-center justify-between px-2 py-1.5 border-b border-border bg-card gap-x-2 gap-y-1 flex-wrap min-[820px]:px-4 min-[820px]:py-2 min-[820px]:gap-2">
     <span className="text-base font-bold tracking-tight text-primary">
       ♟ PieceFirst Chess
     </span>
 
-    <div className="flex items-center gap-2 flex-wrap">
+    <div className="order-last flex w-full items-center gap-1.5 flex-wrap min-[820px]:order-none min-[820px]:w-auto min-[820px]:gap-2">
       <Dropdown
         label="Opponent"
+        isLabelHiddenOnPhones
         icon={opponent === "ai" ? Bot : Cpu}
         options={OPPONENT_OPTIONS}
         value={opponent}
@@ -134,12 +144,13 @@ const ControlBar = ({
       />
       <Dropdown
         label="Difficulty"
+        isLabelHiddenOnPhones
         options={DIFFICULTY_OPTIONS}
         value={difficulty}
         onChange={onDifficultyChange}
       />
 
-      <div className="w-px h-4 bg-border mx-1" />
+      <div className="hidden w-px h-4 bg-border mx-1 min-[820px]:block" />
 
       <Button size="sm" onClick={onNewGame}>
         <RotateCcw className="h-4 w-4" />
@@ -147,7 +158,7 @@ const ControlBar = ({
       </Button>
       <Button variant="ghost" size="sm" onClick={onOpenSavedGames}>
         <FolderOpen className="h-4 w-4" />
-        Games
+        <span className="max-[820px]:sr-only">Games</span>
       </Button>
     </div>
 

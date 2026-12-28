@@ -223,7 +223,7 @@ const App = () => {
   const voice = useCoachVoice(lines, isReviewing || !coached.isReady);
 
   return (
-    <div className="flex flex-col h-screen">
+    <div className="flex flex-col min-h-svh lg:h-screen">
       <ControlBar
         onNewGame={handleNewGame}
         onOpenSettings={() => setSettingsOpen(true)}
@@ -236,8 +236,10 @@ const App = () => {
         onToggleDarkMode={toggleDarkMode}
       />
 
-      <div className="grid grid-cols-[230px_1fr_320px] flex-1 overflow-hidden">
-        <div className="min-w-0 min-h-0">
+      {/* One scrolling column on phones, with the coach right under the board;
+          three columns that fill the screen from `lg` up. */}
+      <div className="flex flex-col flex-1 lg:grid lg:grid-cols-[230px_1fr_320px] lg:overflow-hidden">
+        <div className="order-3 min-w-0 min-h-0 lg:order-none">
           <MoveHistorySidebar
             game={question ? liveGame : displayGame}
             moveHistory={moveHistory}
@@ -257,7 +259,7 @@ const App = () => {
           />
         </div>
 
-        <div className="flex items-center justify-center bg-background overflow-hidden p-4">
+        <div className="order-1 flex items-center justify-center bg-background p-2 lg:order-none lg:overflow-hidden lg:p-4">
           <BoardPanel
             game={displayGame}
             onMove={question ? coached.pickMove : coached.propose}
@@ -278,7 +280,7 @@ const App = () => {
           />
         </div>
 
-        <div className="min-w-0 min-h-0">
+        <div className="order-2 min-w-0 min-h-0 lg:order-none">
           <CoachPanel
             voice={voice}
             result={result}
@@ -300,6 +302,8 @@ const App = () => {
             isGameOver={isGameOver}
             isReviewing={isReviewing}
             onExitReview={handleExitReview}
+            onNavigateBack={handleNavigateBack}
+            onNavigateForward={handleNavigateForward}
             onProposeText={coached.proposeText}
             onChoosePromotion={coached.choosePromotion}
             onConfirm={coached.confirm}

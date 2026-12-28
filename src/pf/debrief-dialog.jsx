@@ -62,7 +62,7 @@ const DebriefDialog = ({ open, onOpenChange, debrief, result, onShowMove }) => {
   const { focus, moments, steps, skipped } = debrief;
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] max-w-xl overflow-y-auto">
+      <DialogContent className="max-h-[90svh] sm:max-w-xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Your game</DialogTitle>
           <DialogDescription>{result}</DialogDescription>

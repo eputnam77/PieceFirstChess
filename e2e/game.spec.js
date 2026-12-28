@@ -151,6 +151,65 @@ const seed = async (page, sans, fields = {}) => {
   await page.reload();
 };
 
+test.describe("on a phone", () => {
+  test.use({
+    viewport: { width: 402, height: 700 },
+    hasTouch: true,
+    isMobile: true,
+  });
+
+  const box = (locator) => locator.boundingBox();
+  const scrollTop = (page) => page.evaluate(() => globalThis.scrollY);
+
+  test("the board fills the screen, with the coach under it", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const prompt = page
+      .getByTestId("question")
+      .or(page.getByText(/^Your move/))
+      .first();
+    await expect(prompt).toBeInViewport({ timeout: 15_000 });
+
+    const board = await box(page.getByTestId("board"));
+    expect(board.width).toBeGreaterThan(330);
+    expect(board.x).toBeGreaterThanOrEqual(0);
+    expect(board.x + board.width).toBeLessThanOrEqual(402);
+    const panel = await box(coach(page));
+    expect(panel.y).toBeGreaterThanOrEqual(board.y + board.height);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(402);
+  });
+
+  test("a move can be tapped, and the page stays on the board", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await skipQuestions(page);
+    await page.locator('[data-square="e2"]').tap();
+    await page.locator('[data-square="e4"]').tap();
+    await skipQuestions(page);
+    // The keyboard would cover the board.
+    await expect(page.getByLabel("Your reason")).not.toBeFocused();
+    await button(page, "Play it").tap();
+    await waitForTurn(page, "w", 2);
+    // Time for a smooth scroll to the move list to show itself.
+    await page.waitForTimeout(700);
+    await expect(page.getByTestId("board")).toBeInViewport({ ratio: 0.8 });
+    expect(await scrollTop(page)).toBeLessThan(150);
+
+    // Looking back doesn't need the move list.
+    await page.getByRole("button", { name: "e4", exact: true }).tap();
+    await button(page, "Earlier").tap();
+    await expect(
+      page.locator('[data-square="e2"] [data-piece="wP"]'),
+    ).toBeVisible();
+    await button(page, "Back to the game").tap();
+    await expect(button(page, "Earlier")).toBeHidden();
+  });
+});
+
 test("Stockfish answers a move, and the game survives a reload", async ({
   page,
 }) => {

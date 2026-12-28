@@ -49,6 +49,10 @@ React 19 + Vite, no backend. Everything runs in the browser.
 `chess.js` instance is in `gameReference`; `fen` and `moveHistory` mirror it for rendering.
 `playMove` is the only function that changes it. `src/App.jsx` is layout, review and dialogs.
 
+**Two layouts, split at Tailwind's `lg`.** Below it, one scrolling column: board, coach, move list.
+From `lg` up, three columns that fill the screen. The board is sized in CSS (`.board-width` in
+`src/index.css`). Never use `scrollIntoView` in a panel: on a phone it scrolls the whole page.
+
 **`src/pf/turn-machine.js` decides what happens in a turn.** It is a pure reducer:
 
 ```
