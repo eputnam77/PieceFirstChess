@@ -74,10 +74,20 @@ npm run dev        # http://localhost:5173
 | `npm run test:run` | Run the tests |
 | `npm run test:e2e` | Play real games in a browser |
 | `npm run lint` | Check the code |
-| `npm run build` | Build for production, served from `/chess/` |
+| `npm run build` | Build for production, served from `/PieceFirstChess/` |
 
-Every push to `main` is checked and deployed to GitHub Pages by
-[the deploy workflow](.github/workflows/deploy.yml).
+[The deploy workflow](.github/workflows/deploy.yml) checks and builds every pull request and every push
+to `main`. It can also publish the game to GitHub Pages, but that is off for now. To go live:
+
+1. On the **Actions** tab, enable workflows if GitHub asks.
+2. In **Settings > Pages**, set **Source** to **GitHub Actions**.
+3. In **Settings > Secrets and variables > Actions > Variables**, add `PUBLISH_PAGES` with the value `true`.
+4. On the **Actions** tab, run **Deploy to GitHub Pages** on `main`, or push to `main`.
+
+The game will be at `https://eputnam77.github.io/PieceFirstChess/`, open to anyone. After that, every
+push to `main` publishes. The coach's voice starts off there; the speaker button turns it on.
+
+To stop publishing, delete the variable. To take the site down, unpublish it in **Settings > Pages**.
 
 ## The previous version
 

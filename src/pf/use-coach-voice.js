@@ -20,7 +20,12 @@ const STORAGE_KEY = "piecefirst-voice";
 /** The `voice` setting for the computer's own voice. */
 export const COMPUTER_VOICE = "computer";
 export const SPEEDS = [0.8, 1, 1.2, 1.4];
-const DEFAULTS = { isOn: true, speed: 1, voice: COMPUTER_VOICE };
+const DEFAULTS = {
+  // The public site is silent until the learner asks for the voice.
+  isOn: !globalThis.location.hostname.endsWith(".github.io"),
+  speed: 1,
+  voice: COMPUTER_VOICE,
+};
 
 const isNatural = (voice) => NATURAL_VOICES.some(({ id }) => id === voice);
 
@@ -28,7 +33,7 @@ const readSettings = () => {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY)) ?? {};
     return {
-      isOn: saved.isOn !== false,
+      isOn: typeof saved.isOn === "boolean" ? saved.isOn : DEFAULTS.isOn,
       speed: SPEEDS.includes(saved.speed) ? saved.speed : DEFAULTS.speed,
       voice: isNatural(saved.voice) ? saved.voice : DEFAULTS.voice,
     };

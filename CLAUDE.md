@@ -30,7 +30,7 @@ Rules for new work:
 
 ```bash
 npm run dev               # dev server (localhost:5173)
-npm run build             # production build (base path /chess/)
+npm run build             # production build (base path /PieceFirstChess/)
 npm run lint              # eslint; lint:fix to apply fixes
 npm run test:run          # vitest once; npm test to watch
 npx vitest run path/to/file.test.js
@@ -154,7 +154,8 @@ waiting -> reading -> asking -> choosing -> verifying -> proposed -> checking
   to satisfy stricter defaults.
 - **Never merge `upstream/main`.** This began as a fork of Chess King and has diverged. See `MERGE-NOTES.md`.
 - When a change touches 3+ files, use Plan Mode (`Shift+Tab`) before implementing.
-- Pushing `main` deploys to GitHub Pages.
+- Pushing `main` deploys to GitHub Pages only when the repository variable `PUBLISH_PAGES` is `true`
+  (currently off). The README has the steps to go live.
 
 ## Docs
 

@@ -179,6 +179,7 @@ The coach speaks its questions, challenges and feedback, and says the opponent's
 computer's own voice, or a more natural one (Kokoro) that is free and runs on the learner's graphics
 card after one download.
 
+- The voice starts on, except on the public github.io site, where it starts off. The choice is remembered.
 - Moves are spoken as words: `Nxf3+` becomes "knight takes f3, check".
 - Everything spoken is also on screen. Voice is never the only channel.
 - Mute, speed and "say it again" are always within reach.

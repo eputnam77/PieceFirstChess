@@ -18,8 +18,8 @@ The previous 18-step plan is retired: `git show pre-coach-pivot:docs/IMPLEMENTAT
 | 6. Memory and debrief | Done 2026-12-28 |
 | 7. Optional AI and finish | **Next** |
 
-Work happens on the `coached-game` branch. Pushing `main` deploys the site. Phase 2 is the first
-version fit to merge; until then the live site keeps the old app.
+Work happens on the `coached-game` branch. Phase 2 is the first version fit to
+merge. Pushing `main` deploys the site only once publishing is turned on; see the README.
 
 ---
 
@@ -112,7 +112,8 @@ GPLv3 while this project is MIT. Everything here was written from scratch; keep 
 
 ## Phase 5: Voice (done)
 
-The coach reads its lines aloud, and says the opponent's move. Two voices:
+The coach reads its lines aloud, and says the opponent's move. It starts on, except on
+github.io, where the learner turns it on. Two voices:
 
 - **Computer voice:** the browser's `speechSynthesis`, English and on-device only. The default.
 - **Natural voice:** [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), Apache 2.0, run in a worker

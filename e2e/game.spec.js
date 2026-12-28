@@ -398,6 +398,29 @@ test("a game can be followed by ear, or muted", async ({ page }) => {
   );
 });
 
+test("on github.io the coach is silent until asked to speak", async ({
+  page,
+  baseURL,
+}) => {
+  // The dev server answers for the public site; nothing leaves this computer.
+  await page.route("https://example.github.io/**", async (route) => {
+    const { pathname, search } = new URL(route.request().url());
+    const response = await route.fetch({ url: baseURL + pathname + search });
+    await route.fulfill({ response });
+  });
+  const voice = button(page, "Coach's voice");
+  await page.goto("https://example.github.io/");
+  await expect(voice).toHaveAttribute("aria-pressed", "false");
+  await propose(page, "e2", "e4");
+  expect(await spoken(page)).toHaveLength(0);
+
+  // Turning it on works, and is remembered.
+  await voice.click();
+  await expect.poll(() => spoken(page)).not.toHaveLength(0);
+  await page.reload();
+  await expect(voice).toHaveAttribute("aria-pressed", "true");
+});
+
 test("naming one move is enough to go ahead with it", async ({ page }) => {
   await seed(page, ["e4", "e5", "Nf3", "Nc6", "Bc4", "Bc5", "d3", "d6"], {
     playerColor: "white",

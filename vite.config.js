@@ -9,7 +9,8 @@ const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
 
 export default defineConfig(({ command }) => ({
-  base: command === 'build' ? '/chess/' : '/',
+  // GitHub Pages serves the site under the repository's name.
+  base: command === 'build' ? '/PieceFirstChess/' : '/',
   plugins: [react(), tailwindcss()],
   // The voice worker loads its parts as it needs them.
   worker: { format: 'es' },
