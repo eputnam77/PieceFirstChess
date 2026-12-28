@@ -2,6 +2,28 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## Direction: read this first
+
+**PieceFirst is becoming a full-game coach and nothing else.** The learner plays a full game; before
+each move the coach asks one to three questions, challenges serious mistakes before they are played,
+and gives feedback at once, in text and speech.
+
+- `.dev/PRD.md`: what it should do.
+- `docs/IMPLEMENTATION-PLAN.md`: the plan of record, with a status table. **Check it before starting work.**
+
+**Everything below describes the code as it is today**, most of which Phase 1 deletes. Do not extend,
+fix or polish puzzles, drills, trainers, the curriculum, spaced repetition or the EPUB. Each phase
+updates this file along with the code.
+
+Rules for new work:
+
+- Built-in coaching must work with no API key. Stockfish and the board detectors decide what is true.
+- The coach marks an answer wrong only when it can prove it.
+- A proposed move never touches the live game, and nothing about the evaluation shows before the
+  move is played.
+- Code comments citing "PRD §74" to "§88" mean the retired PRD: `git show pre-coach-pivot:.dev/PRD.md`.
+  The same tag holds every other removed file.
+
 ## Commands
 
 ```bash
@@ -52,7 +74,7 @@ Which one moves the opponent, and how deep it thinks, is controlled by `opponent
 
 **Training modes** (`PuzzleMode`, `OpeningDrillMode`, `EndgameMode`, `BlunderReviewMode`) are self-contained overlays that take over the board via a shared "training board" protocol: they call `onBoardUpdate`/`onRegisterMoveHandler` props to push FEN/arrows/orientation into `App.jsx`'s `trainingBoard` state and intercept move input, rather than mutating `gameReference` directly. Static training content lives in `src/data/puzzles.js`, `src/data/endgames.js`, `src/lib/openings.js`, `src/lib/opening-tutorials.js`, `src/lib/puzzle-quizzes.js`.
 
-**The PieceFirst curriculum** is a separate, self-contained system from the training modes above — designed in `docs/PF7/LEARNING-SYSTEM.md`, reachable from the **Study** and **Curriculum** buttons in the control bar. 99 bounded items, spaced repetition, and a closed loop back from your own games:
+**The PieceFirst curriculum** is a separate, self-contained system from the training modes above — reachable from the **Study** and **Curriculum** buttons in the control bar. 99 bounded items, spaced repetition, and a closed loop back from your own games:
 
 - `src/data/curriculum.js` — the 99 items (id, tier, PF step, prereqs, mastery test). The single source of truth for *what* is learned.
 - `src/data/curriculum-positions.js` — merges drill positions per item from six sources; the `type` field on each position selects a drill component. Every item has content, and `session.test.js` fails if one does not.
@@ -68,7 +90,7 @@ Which one moves the opponent, and how deep it thinks, is controlled by `opponent
 
 **One adjudicator.** `src/pf/verdict.js` is the only place that turns engine numbers into judgements — the quality thresholds, `verdictFor`, `gradeFromEngine` (no latency argument, deliberately), `practicalLoss`, `candidateSpread`, `isRealTactic`, and the analysis budgets. `analyzer.js` and `intelligence.js` used to hold identical copies of the threshold table; they now import it, so the same move in the same position cannot get one verdict in a drill and another in the game report. It is pure — no React, no worker, no IndexedDB — and `verdict.test.js` asserts the boundaries agree with `analyzer.js`'s migrated numbers.
 
-**`src/pf/` — the PieceFirst layer.** Every new PF file lives here (see the merge-seam note below). What is in it:
+**`src/pf/` — the PieceFirst layer.** Every new file lives here. What is in it:
 
 - `verdict.js` — the adjudicator above, plus `ANALYSIS_BUDGETS`.
 - `commit-gate.js` / `commit-gate-strip.jsx` / `use-commit-gate.js` / `commit-gate-settings.jsx` — **the Commit Gate**: Analyze and Best Move ask what you would play before showing the answer. Default **off** behind a `localStorage` flag for one instrumented pilot; the settings panel carries the flag *and* the four numbers (skip rate, completion rate, median seconds, questions per session) that decide whether it should become default-on. Predicting can never move a piece: a candidate is parsed against a frozen FEN snapshot and the module owns no board. Each query appends one row to `srs-db`'s v3 `events` store, skips included.
@@ -86,7 +108,7 @@ Which one moves the opponent, and how deep it thinks, is controlled by `opponent
 
 **Path aliases** (`@`, `@hooks`, `@lib`, `@pf`, `@context`, `@pages`, `@constants`, `@api`, `@query`, `@store`, `@public`, `@assets`) are defined in **four** places that must stay in sync: `vite.config.js`, `vitest.config.js`, `jsconfig.json`, and the `import/resolver` section of `eslint.config.js`. Most aliases beyond `@`, `@hooks`, `@lib`, `@pf` point at directories that don't exist yet (`@context`, `@pages`, `@api`, `@query`, `@store` under `src/services/...`) — they're reserved, not currently used.
 
-**`src/pf/` is the upstream merge seam.** Every *new* PieceFirst file goes there, because it is a directory upstream (`Iamsdt/chess`, on the `upstream` remote) will never create, so it can never conflict. Existing PF-only files stay where they are — a rename is merge cost with no benefit. Every edit to an upstream-shared file gets a line in `MERGE-NOTES.md` with its reason, and pulls are `git merge --no-rebase upstream/main`, never a rebase.
+**New files go in `src/pf/`.** The app began as a fork of Chess King (`upstream` remote), but the two have diverged: never run `git merge upstream/main`. Cherry-pick individual fixes instead; see `MERGE-NOTES.md`.
 
 **Line endings are pinned to LF** by `.gitattributes`. Prettier (through `eslint-plugin-prettier`) enforces LF, so a CRLF checkout produces ~17,000 lint errors and makes `npm run lint` useless as a gate.
 
@@ -102,6 +124,5 @@ When a change touches 3+ files, use Plan Mode (`Shift+Tab`) before implementing.
 
 - `docs/PF7/PieceFirst_7_Handbook.md` is the human system, argued in prose. `docs/PF7/PieceFirst_7_Study_Guide.md` is the same system **shown**: 93 annotated board diagrams with one line of text each, in Salesforce house style. Its diagrams are generated by `npm run generate:diagrams` from `scripts/handbook-diagrams.js`, which addresses positions in `src/data` and `src/pf` rather than copying FENs — so a content fix propagates on the next run. `scripts/handbook-diagram.test.js` checks the board geometry and that every diagram the guide references is in the manifest and on disk. Diagram annotations use only moves the app already stores (a puzzle's `solution`, a blunder check's `refutation`, a step drill's `claim.moves`, a scan drill's proved `targets`); do not hand-author a move into a diagram.
 - **The EPUB.** `npm run build:epub` merges both PF7 documents into one e-reader book at `build/ebook/PieceFirst-7.epub` (gitignored; pandoc 3.x must be on PATH, and Playwright's chromium does the rasterizing). `scripts/build-epub.js` rewrites the markdown for the book — heading labels, side-by-side image pairs unstacked, each board bound to its caption — `scripts/epub-cover.js` draws the cover, and `scripts/epub-style.css` is the reader stylesheet. Front matter lives in `docs/PF7/ebook-preface.md`. **Diagrams are re-rendered in `PRINT_KINDS`, not the screen palette**: the screen palette's play, bad and idea sit within 4 points of the same CIE lightness, so on e-ink they become one gray — the print palette separates them by lightness, gives each kind a stroke pattern, and adds a halo. `handbook-diagram.test.js` asserts that separation, so don't retune a print color without checking it.
-- `docs/IMPLEMENTATION-PLAN.md` is the **plan of record** for in-flight work: build order, resolved decisions, and what is deliberately not built yet. `.dev/PRD.md` §§74–88 and `docs/ai-notes.md` §6 are the design argument behind it (with review comments left inline); where they disagree with the plan of record on order, scope, or a number, the plan of record wins. `TIER-0-PROTOCOL-PLAN.md` is the detailed spec for one step of it.
-- `.dev/PRD.md` and `Plan.md` are product/planning docs, not implementation guides — architecture above reflects actual code, which has moved on from what's described there (e.g. more components/hooks exist than the structure listed in README.md).
+- `docs/IMPLEMENTATION-PLAN.md` is the **plan of record**: order, scope and progress. `.dev/PRD.md` is the product definition: behavior and limits. Neither describes current code; the architecture above does.
 - `.github/workflows/deploy.yml` deploys `main` to GitHub Pages at the `/chess/` base path on every push. Its `verify` job runs `npm run lint` and `npm run test:run` first and `build` depends on it, so a red test or a lint error blocks the deploy rather than following it.

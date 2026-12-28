@@ -7,7 +7,7 @@ COVERAGE_PER_STRATUM=200 COVERAGE_MOVETIME_MS=1200 \
   npm run experiment:coverage -- --json build/pf7-coverage.json
 ```
 
-`docs/ai-notes.md` §2 called this "the best experiment in this plan" and the
+`docs/ai-notes.md` §2 (since removed; see the `pre-coach-pivot` tag) called this "the best experiment in this plan" and the
 question nobody has measured:
 
 > Over N positions, what fraction of Stockfish's best moves would PF7's
@@ -301,4 +301,4 @@ The honest summary for the book and any public claim:
 *Definitions live in `src/pf/candidates.js`; the harness and its arithmetic in
 `scripts/pf7-coverage.js`; the raw run in `build/pf7-coverage.json`
 (gitignored — regenerate it). Design and recorded predictions:
-`../ai-notes.md` §2.*
+`git show pre-coach-pivot:docs/ai-notes.md` §2.*

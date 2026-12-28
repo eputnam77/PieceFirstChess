@@ -18,9 +18,11 @@ Version 1.1 — Standard / Classical Chess
 >
 > Companion documents: `PieceFirst_7_Study_Guide.md` (the same system shown on
 > boards — 93 annotated diagrams, one line of text each),
-> `PieceFirst_7_Card.txt` (the over-the-board card), `LEARNING-SYSTEM.md`
-> (curriculum design and sequencing), and `../IMPLEMENTATION-PLAN.md` (the
-> build order of record).
+> and `PieceFirst_7_Card.txt` (the over-the-board card).
+>
+> **The app is changing.** It is becoming a full-game coach that asks these
+> questions during play (`../../.dev/PRD.md`). The protocol stands; the
+> curriculum, drills and Study Guide described here are being retired.
 >
 > **Read the study guide first if you want to apply the protocol rather than
 > understand it.** This file argues; that one shows.
@@ -1333,7 +1335,6 @@ corpus of nearly nine hundred positions free to grade.
 |---|---|
 | The human system | `docs/PF7/PieceFirst_7_Handbook.md` — this file |
 | The over-the-board card | `docs/PF7/PieceFirst_7_Card.txt` |
-| Curriculum design and sequencing | `docs/PF7/LEARNING-SYSTEM.md` |
 | Build order of record | `docs/IMPLEMENTATION-PLAN.md` |
 | **The 99 items** | `src/data/curriculum.js` |
 | **The 895 positions** | `src/data/curriculum-positions.js`, merged from six sources |
@@ -1484,7 +1485,7 @@ Two rules make this work:
   low-theory billing suggests.
 
 Full design argument, including the reasoning behind every count above:
-`LEARNING-SYSTEM.md`.
+`git show pre-coach-pivot:docs/PF7/LEARNING-SYSTEM.md`.
 
 ---
 
