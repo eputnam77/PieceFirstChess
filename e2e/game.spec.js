@@ -331,6 +331,20 @@ test("questions about pieces are answered by clicking them", async ({
   await expect(page.getByTestId("response")).toContainText("Right");
 });
 
+test("a stuck learner is shown pieces, not moves", async ({ page }) => {
+  await page.goto("/");
+  await skipQuestions(page);
+  await button(page, "Where do I start?").click();
+  const starters = page.getByTestId("starters");
+  await expect(starters.getByRole("listitem")).toHaveCount(3);
+  await expect(button(page, "Where do I start?")).toHaveCount(0);
+  // The help goes away once a move is on the table, and nothing was played.
+  await square(page, "e2").click();
+  await square(page, "e4").click();
+  await expect(starters).toHaveCount(0);
+  expect(await plies(page)).toBe(0);
+});
+
 test("their reply is asked about, and judged only after the move", async ({
   page,
 }) => {

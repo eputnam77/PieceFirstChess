@@ -126,6 +126,15 @@ loose material, has one move clearly better than the rest, or has just been hand
 **The number of questions must not give the answer away.** Some quiet turns also get two or
 three, so that a third question does not mean "there is a tactic here".
 
+### Where do I start?
+
+A learner who is stuck can ask. The coach highlights three pieces worth a look, each with a fact about
+it, such as "can give check". One has the best move, but the coach never says so for a piece, names no
+moves, and shows no scores. It is only there on request, because scanning the board is the skill.
+
+Ratings on hover were considered and left out: sweeping the pieces for the best number would replace
+the thinking the questions are for.
+
 ---
 
 ## 5. The challenge

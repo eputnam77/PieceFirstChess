@@ -227,6 +227,37 @@ const Challenged = ({ challenge, onInsist }) => (
   </div>
 );
 
+/** For when the learner is stuck: pieces to look at, but not which is best. */
+const Starters = ({ starters, onAsk }) =>
+  starters ? (
+    <div
+      className="rounded-md border border-purple-500/50 bg-purple-500/10 p-3"
+      data-testid="starters"
+    >
+      <p className="text-sm font-medium">
+        {starters.length > 1
+          ? "Take a look at these pieces:"
+          : "Only one of your pieces can move:"}
+      </p>
+      <ul className="mt-1 space-y-0.5 text-sm">
+        {starters.map(({ square, name, fact }) => (
+          <li key={square}>
+            {name} <span className="text-muted-foreground">{fact}</span>
+          </li>
+        ))}
+      </ul>
+      {starters.length > 1 && (
+        <p className="mt-2 text-xs text-muted-foreground">
+          Where could each one go, and what would they do about it?
+        </p>
+      )}
+    </div>
+  ) : (
+    <Button size="sm" variant="outline" onClick={onAsk}>
+      Where do I start?
+    </Button>
+  );
+
 const Promotion = ({ onChoose, onCancel }) => (
   <div className="space-y-3">
     <p className="text-base font-medium">Promote to which piece?</p>
@@ -266,6 +297,8 @@ const CoachPanel = ({
   onSkip,
   promotion,
   canPropose,
+  canAskWhere,
+  onAskWhere,
   isGameOver,
   isReviewing,
   onExitReview,
@@ -365,6 +398,9 @@ const CoachPanel = ({
           </p>
         )}
         {renderPrompt()}
+        {canAskWhere && !promotion && !isReviewing && !isGameOver && (
+          <Starters starters={turn.starters} onAsk={onAskWhere} />
+        )}
       </div>
       {canPropose &&
         turn.stage !== "proposed" &&

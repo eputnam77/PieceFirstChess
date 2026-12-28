@@ -21,6 +21,7 @@ import {
   shouldChallenge,
 } from "@pf/challenge.js";
 import { buildReplyQuestion, gradeAnswer } from "@pf/questions.js";
+import { startersFor } from "@pf/starters.js";
 
 export const initialTurn = Object.freeze({
   /** See the diagram above. */
@@ -47,6 +48,9 @@ export const initialTurn = Object.freeze({
   answers: [],
   /** The PF7 answer: { question, answer }. Judged once the move is played. */
   expectation: null,
+
+  /** Pieces pointed at when the learner asked where to start, or null. */
+  starters: null,
 
   /** The move on the table: { uci, san, from, to }. */
   proposal: null,
@@ -77,6 +81,15 @@ export const currentQuestion = (turn) => {
   if (turn.stage === "asking") return turn.questions[0] ?? null;
   return turn.stage === "verifying" ? turn.verifyQuestion : null;
 };
+
+/**
+ * Whether the learner is choosing among moves, so may ask where to start. Not
+ * during other questions, where the pieces could give the answer away.
+ */
+export const canAskWhere = (turn) =>
+  turn.stage === "choosing" ||
+  turn.stage === "challenged" ||
+  (currentQuestion(turn)?.kind === "candidates" && !turn.pendingAnswer);
 
 /** The candidate whose replies the engine should be searching, or null. */
 export const replyToRead = (turn) => {
@@ -257,6 +270,12 @@ const handlers = {
       state.pendingAnswer && currentQuestion(state)?.move?.uci === uci;
     return isWaiting ? answerQuestion(read, state.pendingAnswer) : read;
   },
+
+  /** "Where do I start?" Kept for the turn, so it also records the asking. */
+  STUCK: (state) =>
+    canAskWhere(state) && !state.starters
+      ? { ...state, starters: startersFor(state.fen, state.lines ?? []) }
+      : state,
 
   PROPOSED: (state, { proposal }) => {
     if (!canPropose(state)) return state;

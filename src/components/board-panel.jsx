@@ -148,6 +148,7 @@ const BoardPanel = ({
   markedSquares = NO_SQUARES,
   onPickSquare = null,
   pickedSquares = NO_SQUARES,
+  suggestedSquares = NO_SQUARES,
   notice = null,
   isReviewMode = false,
 }) => {
@@ -403,6 +404,14 @@ const BoardPanel = ({
       };
     }
 
+    // Pieces worth a look. A challenge's own mark is drawn over them.
+    for (const square of suggestedSquares) {
+      styles[square] = {
+        ...styles[square],
+        boxShadow: "inset 0 0 0 4px #a855f7",
+      };
+    }
+
     // The squares the coach is pointing at
     for (const square of markedSquares) {
       styles[square] = {
@@ -440,6 +449,7 @@ const BoardPanel = ({
     checkSquare,
     markedSquares,
     pickedSquares,
+    suggestedSquares,
     optionSquares,
     rightClickedSquares,
     invalidSquare,

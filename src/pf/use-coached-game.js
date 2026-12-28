@@ -38,6 +38,7 @@ import {
 import { pickQuestions } from "@pf/question-picker";
 import { takesWords } from "@pf/questions";
 import {
+  canAskWhere,
   canPropose,
   currentQuestion,
   initialTurn,
@@ -494,6 +495,7 @@ const useCoachedGame = () => {
 
   const submitAnswer = useCallback(() => dispatch({ type: "SUBMITTED" }), []);
   const answerNone = useCallback(() => dispatch({ type: "ANSWERED_NONE" }), []);
+  const askWhere = useCallback(() => dispatch({ type: "STUCK" }), []);
   const skip = useCallback(() => dispatch({ type: "SKIPPED" }), []);
 
   // ── Proposing a move ─────────────────────────────────────────────────────
@@ -524,12 +526,16 @@ const useCoachedGame = () => {
   /** Put a typed move on the table. Returns what to tell them if it can't, or null. */
   const proposeText = useCallback(
     (text) => {
+      if (buttonMeant(text) === "skip") {
+        askWhere();
+        return null;
+      }
       const { uci, error } = ownMoveMeant(turn.fen, text);
       if (error) return error;
       propose(uci.slice(0, 2), uci.slice(2, 4), uci[4]);
       return null;
     },
-    [turn.fen, propose],
+    [turn.fen, propose, askWhere],
   );
 
   const choosePromotion = useCallback(
@@ -597,6 +603,8 @@ const useCoachedGame = () => {
     analysisProgress,
     turn,
     canPropose: canPropose(turn),
+    canAskWhere: canAskWhere(turn),
+    askWhere,
     question,
     pickSquare,
     pickMove,

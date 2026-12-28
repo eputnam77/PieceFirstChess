@@ -164,6 +164,12 @@ const App = () => {
     () => (isPickingSquares && !isReviewing ? turn.draft : []),
     [isPickingSquares, isReviewing, turn.draft],
   );
+  const starters =
+    coached.canAskWhere && !isReviewing && !isGameOver ? turn.starters : null;
+  const suggestedSquares = useMemo(
+    () => starters?.map(({ square }) => square),
+    [starters],
+  );
   const notice = question?.move
     ? `If you play ${question.move.san}`
     : question?.kind === "plan"
@@ -214,6 +220,7 @@ const App = () => {
             canMove={question ? !turn.pendingAnswer : coached.canPropose}
             onPickSquare={isPickingSquares ? coached.pickSquare : null}
             pickedSquares={pickedSquares}
+            suggestedSquares={suggestedSquares}
             notice={notice}
             arrows={arrows}
             markedSquares={isReviewing ? undefined : turn.challenge?.squares}
@@ -237,6 +244,8 @@ const App = () => {
             onSkip={coached.skip}
             promotion={coached.promotion}
             canPropose={coached.canPropose}
+            canAskWhere={coached.canAskWhere}
+            onAskWhere={coached.askWhere}
             isGameOver={isGameOver}
             isReviewing={isReviewing}
             onExitReview={handleExitReview}

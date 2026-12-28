@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { buildQuestion } from "@pf/questions.js";
 import {
+  canAskWhere,
   canPropose,
   currentQuestion,
   initialTurn,
@@ -271,5 +272,40 @@ describe("late or out-of-place events", () => {
   it("can't insist or play without reaching that stage", () => {
     const state = run([...start, propose(E4)]);
     expect(run([{ type: "INSISTED" }, { type: "PLAYED" }], state)).toBe(state);
+  });
+});
+
+describe("asking where to start", () => {
+  const stuck = { type: "STUCK" };
+
+  it("points at pieces while choosing, and still does after a challenge", () => {
+    const asked = run([...start, stuck]);
+    expect(asked.stage).toBe("choosing");
+    expect(asked.starters).toHaveLength(3);
+    const challenged = run(tryBad(F3), asked);
+    expect(canAskWhere(challenged)).toBe(true);
+    expect(challenged.starters).toBe(asked.starters);
+  });
+
+  it("helps to name candidates, but not with other questions", () => {
+    const asking = (step) =>
+      run([
+        start[0],
+        {
+          type: "READ",
+          fen: FEN,
+          lines: [],
+          questions: [buildQuestion(step, { fen: FEN })],
+        },
+        stuck,
+      ]).starters;
+    expect(asking("PF6")).toHaveLength(3);
+    expect(asking("PF5")).toBeNull();
+  });
+
+  it("does nothing once a move is on the table, and is forgotten next turn", () => {
+    expect(run([...start, propose(E4), stuck]).starters).toBeNull();
+    const next = run([...start, stuck, { type: "WAIT" }]);
+    expect(next.starters).toBeNull();
   });
 });

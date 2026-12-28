@@ -87,6 +87,8 @@ waiting -> reading -> asking -> choosing -> verifying -> proposed -> checking
 - `src/pf/tactics.js`: forks, pins and skewers as geometry. `explain.js` decides if they are real.
 - `src/pf/questions.js`: builds each step's question and judges the answer. "Wrong" needs proof;
   PF4, PF4.5 and PF5 only give advice.
+- `src/pf/starters.js`: "Where do I start?" Three pieces to look at, with one fact each. Never say or
+  hint which has the best move.
 - `src/pf/plain-words.js`: matches a typed sentence to moves or pieces, or to nothing when
   unsure. For the learner's own moves it never says which ones fit, since that is the answer.
 - `src/pf/question-picker.js`: which questions, and how many. Takes a random source.

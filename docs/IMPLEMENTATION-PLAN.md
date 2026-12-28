@@ -105,6 +105,8 @@ GPLv3 while this project is MIT. Everything here was written from scratch; keep 
 - A move is challenged even in a lost game if it loses a piece or walks into mate, and a better move
   doesn't.
 - Pawn breaks are asked about rarely.
+- "Where do I start?" (`starters.js`) highlights three pieces for a learner who is stuck. Phase 6
+  should save whether `starters` was used each turn, to show if it is needed less over time.
 
 ---
 
