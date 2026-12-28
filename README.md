@@ -4,6 +4,8 @@
 
 ### A chess coach that asks before it tells
 
+## ▶ [Play PieceFirst Chess in your browser](https://eputnam77.github.io/PieceFirstChess/)
+
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)](https://react.dev)
 [![Stockfish](https://img.shields.io/badge/Stockfish-18-008000?logo=chess&logoColor=white)](https://stockfishchess.org)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
@@ -77,17 +79,11 @@ npm run dev        # http://localhost:5173
 | `npm run build` | Build for production, served from `/PieceFirstChess/` |
 
 [The deploy workflow](.github/workflows/deploy.yml) checks and builds every pull request and every push
-to `main`. It can also publish the game to GitHub Pages, but that is off for now. To go live:
+to `main`. A push to `main` also publishes the game, as long as the repository variable `PUBLISH_PAGES` is
+`true`. The coach's voice starts off on the public site; the speaker button turns it on.
 
-1. On the **Actions** tab, enable workflows if GitHub asks.
-2. In **Settings > Pages**, set **Source** to **GitHub Actions**.
-3. In **Settings > Secrets and variables > Actions > Variables**, add `PUBLISH_PAGES` with the value `true`.
-4. On the **Actions** tab, run **Deploy to GitHub Pages** on `main`, or push to `main`.
-
-The game will be at `https://eputnam77.github.io/PieceFirstChess/`, open to anyone. After that, every
-push to `main` publishes. The coach's voice starts off there; the speaker button turns it on.
-
-To stop publishing, delete the variable. To take the site down, unpublish it in **Settings > Pages**.
+To stop publishing, delete the variable in **Settings > Secrets and variables > Actions > Variables**. To
+take the site down, unpublish it in **Settings > Pages**.
 
 ## The previous version
 
