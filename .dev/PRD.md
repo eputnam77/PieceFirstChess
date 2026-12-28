@@ -75,7 +75,8 @@ game over -> DEBRIEF
 - **Nothing leaks before Play.** The evaluation bar, best-move arrows, threat warnings and move
   verdicts stay hidden while the learner is thinking.
 - **At least one question every turn, at most three.** The PF7 question asked after a proposal
-  counts toward the three.
+  counts toward the three. Two exceptions: with only one legal move there is nothing to ask, and
+  PF6 counts as one question though it has a part for each candidate.
 - **Skip is always one click** and is recorded as a skip, not as a wrong answer.
 - **Games are untimed.** Clocks and questions work against each other.
 - **Play as White or Black** against Stockfish or the built-in minimax engine, at easy, medium or hard.
@@ -104,6 +105,9 @@ answering it in real games.
 and the coach asks about them one at a time.
 
 "None" is a real answer and is often the correct one.
+
+**PF7 is judged after the move, not before.** Saying whether the learner saw the right reply would
+say how good the move is while they can still change it.
 
 ### Choosing what to ask
 
@@ -136,6 +140,14 @@ coach speaks up before it is played.
 - Inaccuracies are not challenged. They are mentioned in the feedback.
 - No challenge when the move does not change the outcome. Going from completely winning to
   still completely winning is not a blunder.
+
+---
+
+### Explaining a move
+
+Feedback says **why**, not only what: what the better move does ("it forks the king and rook", "it
+wins a knight") and what the played move allows. A claim about winning material is made only when
+the evaluation agrees with it. A chess term is explained the first time it is used.
 
 ---
 

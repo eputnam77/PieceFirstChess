@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { REASON_CHIPS } from "@pf/proposal";
+import { STEP_NAMES } from "@pf/questions";
 
 const TONES = {
   good: "border-l-emerald-500",
@@ -27,8 +28,74 @@ const Feedback = ({ feedback }) => (
   </div>
 );
 
-/** Type a move instead of dragging it. */
-const MoveInput = ({ onSubmit }) => {
+const RESPONSE_TONES = {
+  right: "text-emerald-500",
+  partial: "text-amber-500",
+  wrong: "text-red-500",
+  advice: "text-muted-foreground",
+};
+
+/** One question. Answered on the board, by typing, or with a button. */
+const Question = ({
+  question,
+  draft,
+  isPending,
+  onSubmit,
+  onNone,
+  onSkip,
+  onWithdraw,
+}) => {
+  const isMultiple = question.input.endsWith("s");
+  return (
+    <div className="space-y-3" data-testid="question">
+      <div>
+        <p className="text-xs text-muted-foreground">
+          {STEP_NAMES[question.step]}
+        </p>
+        <p className="text-base font-medium">{question.text}</p>
+        {question.help && (
+          <p className="mt-1 text-xs text-muted-foreground">{question.help}</p>
+        )}
+      </div>
+      {draft.length > 0 && (
+        <p className="text-sm">
+          {draft.map((item) => item.san ?? item).join(", ")}
+        </p>
+      )}
+      {isPending ? (
+        <p className="text-sm text-muted-foreground">Let me check…</p>
+      ) : (
+        <div className="flex flex-wrap gap-2">
+          {isMultiple && (
+            <Button
+              size="sm"
+              onClick={onSubmit}
+              disabled={draft.length < (question.min ?? 1)}
+            >
+              That&apos;s all
+            </Button>
+          )}
+          {question.noneLabel && (
+            <Button size="sm" variant="secondary" onClick={onNone}>
+              {question.noneLabel}
+            </Button>
+          )}
+          <Button size="sm" variant="ghost" onClick={onSkip}>
+            Skip
+          </Button>
+          {question.step === "PF7" && (
+            <Button size="sm" variant="ghost" onClick={onWithdraw}>
+              Take it back
+            </Button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
+
+/** Type a move or a square instead of using the board. */
+const TextInput = ({ label, placeholder, action, error, onSubmit }) => {
   const [text, setText] = useState("");
   const [isRejected, setIsRejected] = useState(false);
 
@@ -48,19 +115,19 @@ const MoveInput = ({ onSubmit }) => {
             setText(event.target.value);
             setIsRejected(false);
           }}
-          aria-label="Type a move"
-          placeholder="Or type it, like Nf3"
+          aria-label={label}
+          placeholder={placeholder}
           autoComplete="off"
           spellCheck={false}
           className="h-8 text-sm"
         />
         <Button type="submit" size="sm" variant="secondary">
-          Propose
+          {action}
         </Button>
       </div>
       {isRejected && (
         <p role="alert" className="text-xs text-red-500">
-          That isn&apos;t a legal move here.
+          {error}
         </p>
       )}
     </form>
@@ -143,6 +210,11 @@ const Promotion = ({ onChoose, onCancel }) => (
 /** The coach's side of the screen. It shows only what `turn` says may be shown. */
 const CoachPanel = ({
   turn,
+  question,
+  onAnswerText,
+  onSubmitAnswer,
+  onAnswerNone,
+  onSkip,
   promotion,
   canPropose,
   isGameOver,
@@ -154,6 +226,8 @@ const CoachPanel = ({
   onWithdraw,
   onInsist,
 }) => {
+  const isSquareQuestion = question?.input.startsWith("square");
+
   const renderPrompt = () => {
     if (isGameOver) return <p className="text-base">The game is over.</p>;
     if (isReviewing) {
@@ -169,7 +243,27 @@ const CoachPanel = ({
     if (promotion) {
       return <Promotion onChoose={onChoosePromotion} onCancel={onWithdraw} />;
     }
+    if (question) {
+      return (
+        <Question
+          question={question}
+          draft={turn.draft}
+          isPending={turn.pendingAnswer !== null}
+          onSubmit={onSubmitAnswer}
+          onNone={onAnswerNone}
+          onSkip={onSkip}
+          onWithdraw={onWithdraw}
+        />
+      );
+    }
     switch (turn.stage) {
+      case "reading": {
+        return (
+          <p className="text-base text-muted-foreground">
+            Reading the position…
+          </p>
+        );
+      }
       case "choosing": {
         return (
           <p className="text-base font-medium">
@@ -210,10 +304,40 @@ const CoachPanel = ({
       <h2 className="text-sm font-semibold">Coach</h2>
       <div aria-live="polite" className="space-y-4">
         {turn.feedback && <Feedback feedback={turn.feedback} />}
+        {turn.response && !isReviewing && (
+          <p
+            className={`text-sm ${RESPONSE_TONES[turn.response.result]}`}
+            data-testid="response"
+          >
+            {turn.response.text}
+          </p>
+        )}
         {renderPrompt()}
       </div>
       {canPropose && !promotion && !isReviewing && (
-        <MoveInput onSubmit={onProposeText} />
+        <TextInput
+          label="Type a move"
+          placeholder="Or type it, like Nf3"
+          action="Propose"
+          error="That isn't a legal move here."
+          onSubmit={onProposeText}
+        />
+      )}
+      {question && !turn.pendingAnswer && !isReviewing && (
+        <TextInput
+          key={question.text}
+          label="Type an answer"
+          placeholder={
+            isSquareQuestion ? "Or type a square, like e4" : "Or type a move"
+          }
+          action="Add"
+          error={
+            isSquareQuestion
+              ? "You don't have a piece there."
+              : "That isn't a legal move there."
+          }
+          onSubmit={onAnswerText}
+        />
       )}
     </section>
   );

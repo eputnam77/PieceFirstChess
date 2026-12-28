@@ -30,7 +30,14 @@ import {
 } from "@/lib/stockfish";
 import { endingAfter, lineFor, priceMove } from "@pf/move-check";
 import { parseCandidate } from "@pf/proposal";
-import { canPropose, initialTurn, turnReducer } from "@pf/turn-machine";
+import { pickQuestions } from "@pf/question-picker";
+import {
+  canPropose,
+  currentQuestion,
+  initialTurn,
+  replyToRead,
+  turnReducer,
+} from "@pf/turn-machine";
 import { analyzeArguments } from "@pf/verdict";
 
 /** Pause before the opponent replies, so its move reads as a separate event. */
@@ -52,16 +59,22 @@ const chooseReply = async (fen, opponent, difficulty) => {
   return StockfishEngine.uciToMove(uci);
 };
 
-/** Price a proposal, searching again only if the first search missed it. */
-const checkMove = async ({ fen, pgn, move, lines }) => {
+/**
+ * Price a proposal. Searches again only if the first search missed the move, or
+ * if there is a prediction of the reply to judge.
+ */
+const checkMove = async ({ fen, pgn, move, lines, needsReplies }) => {
   const ending = endingAfter(pgn, move.san);
   let after = null;
-  if (!ending && lines.length > 0 && !lineFor(lines, move.uci)) {
+  const isKnown = lineFor(lines, move.uci) && !needsReplies;
+  if (!ending && lines.length > 0 && !isKnown) {
     const next = new Chess(fen);
     next.move(move.san);
     after = await getStockfishEngine().analyze(
       next.fen(),
-      ...analyzeArguments("moveCheck"),
+      ...(needsReplies
+        ? analyzeArguments("replyRead")
+        : analyzeArguments("moveCheck")),
     );
   }
   return priceMove({ fen, move, lines, after, ending });
@@ -242,7 +255,17 @@ const useCoachedGame = () => {
 
   // ── The learner's turn ───────────────────────────────────────────────────
 
-  // Read the position as soon as it is the learner's turn.
+  // What the picker needs to know about earlier turns, read when a turn starts.
+  const memoryReference = useRef(null);
+  useEffect(() => {
+    memoryReference.current = {
+      lastCp: turn.lastCp,
+      recent: turn.recent.flat(),
+    };
+  }, [turn.lastCp, turn.recent]);
+
+  // Read the position as soon as it is the learner's turn, then choose what to
+  // ask about it.
   useEffect(() => {
     const game = gameReference.current;
     setPromotion(null);
@@ -265,7 +288,16 @@ const useCoachedGame = () => {
         // The turn goes on without a check, and the feedback says so.
         if (!cancelled) console.error("Couldn't read the position:", error);
       }
-      if (!cancelled) dispatch({ type: "READ", fen, lines });
+      if (cancelled) return;
+      const played = game.history({ verbose: true });
+      const picked = pickQuestions({
+        ...memoryReference.current,
+        fen,
+        lines,
+        lastMove: played.at(-1) ?? null,
+        ply: played.length,
+      });
+      dispatch({ type: "READ", fen, lines, ...picked });
     };
     read();
     return () => {
@@ -273,11 +305,45 @@ const useCoachedGame = () => {
     };
   }, [isReady, gameId, fen, playerColor]);
 
+  // While the learner thinks about a candidate's replies, the engine does too.
+  const candidate = replyToRead(turn);
+  useEffect(() => {
+    if (!candidate) return undefined;
+    let cancelled = false;
+    const { uci } = candidate.move;
+    const read = async () => {
+      let replies = [];
+      try {
+        const result = await getStockfishEngine().analyze(
+          candidate.fen,
+          ...analyzeArguments("replyRead"),
+        );
+        replies = result.lines;
+      } catch (error) {
+        if (!cancelled) console.error("Couldn't read the replies:", error);
+      }
+      if (!cancelled) {
+        dispatch({ type: "REPLIES_READ", fen: turn.fen, uci, lines: replies });
+      }
+    };
+    read();
+    return () => {
+      cancelled = true;
+    };
+  }, [candidate, turn.fen]);
+
   // Check a proposal as soon as it is made. By the time the learner confirms,
   // the answer is usually ready. Nothing on screen shows that it is.
   const { stage, proposal, lines, check } = turn;
   const needsCheck =
-    (stage === "proposed" || stage === "checking") && lines !== null && !check;
+    ["verifying", "proposed", "checking"].includes(stage) && !check;
+  // Fixed for as long as one proposal is on the table, so answering or skipping
+  // the question doesn't restart the search.
+  const needsReplies = turn.verifyQuestion !== null;
+  const needsRepliesReference = useRef(false);
+  useEffect(() => {
+    needsRepliesReference.current = needsReplies;
+  });
   useEffect(() => {
     if (!needsCheck) return undefined;
     let cancelled = false;
@@ -289,6 +355,7 @@ const useCoachedGame = () => {
           ...position,
           pgn: gameReference.current.pgn(),
           lines,
+          needsReplies: needsRepliesReference.current,
         });
       } catch (error) {
         if (cancelled) return;
@@ -325,6 +392,54 @@ const useCoachedGame = () => {
       },
     });
   }, []);
+
+  // ── Answering a question ─────────────────────────────────────────────────
+
+  const question = currentQuestion(turn);
+
+  const pickSquare = useCallback(
+    (square) => {
+      const piece = gameReference.current.get(square);
+      if (piece?.color !== playerColor[0]) return false;
+      dispatch({ type: "PICKED", item: square });
+      return true;
+    },
+    [playerColor],
+  );
+
+  const pickMove = useCallback(
+    (from, to) => {
+      const move = new Chess(question.fen)
+        .moves({ square: from, verbose: true })
+        .find((option) => option.to === to);
+      if (!move) return false;
+      const { lan: uci, san } = move;
+      dispatch({ type: "PICKED", item: { uci, san, from, to } });
+      return true;
+    },
+    [question],
+  );
+
+  /** A typed square or move. Returns false when it doesn't fit the question. */
+  const answerText = useCallback(
+    (text) => {
+      if (question.input.startsWith("square")) {
+        return pickSquare(text.trim().toLowerCase());
+      }
+      const parsed = parseCandidate(question.fen, text);
+      return (
+        parsed !== null &&
+        pickMove(parsed.uci.slice(0, 2), parsed.uci.slice(2, 4))
+      );
+    },
+    [question, pickSquare, pickMove],
+  );
+
+  const submitAnswer = useCallback(() => dispatch({ type: "SUBMITTED" }), []);
+  const answerNone = useCallback(() => dispatch({ type: "ANSWERED_NONE" }), []);
+  const skip = useCallback(() => dispatch({ type: "SKIPPED" }), []);
+
+  // ── Proposing a move ─────────────────────────────────────────────────────
 
   /** Put a move on the table by its squares. Asks which piece if it promotes. */
   const propose = useCallback(
@@ -428,6 +543,13 @@ const useCoachedGame = () => {
     analysisProgress,
     turn,
     canPropose: canPropose(turn),
+    question,
+    pickSquare,
+    pickMove,
+    answerText,
+    submitAnswer,
+    answerNone,
+    skip,
     promotion,
     propose,
     proposeText,

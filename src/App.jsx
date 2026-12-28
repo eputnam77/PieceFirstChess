@@ -16,7 +16,7 @@ import useCoachedGame from "@pf/use-coached-game";
 /** Layout, looking back through the game, and dialogs. The game is in the hook. */
 const App = () => {
   const coached = useCoachedGame();
-  const { game, turn, report } = coached;
+  const { game, turn, report, question } = coached;
   const { moveHistory, playerColor } = game;
 
   /** Null = the live position, -1 = the start, otherwise a move index. */
@@ -120,12 +120,20 @@ const App = () => {
   }, [game.pgn]);
   const isGameOver = liveGame.isGameOver();
 
+  // A question can be about another position: after a proposed move, or with the
+  // opponent to move. Only the board shows it; the game is untouched.
+  const questionFen = question?.fen ?? game.fen;
   const displayGame = useMemo(() => {
-    if (viewIndex === null) return liveGame;
+    if (viewIndex === null) {
+      return questionFen === game.fen ? liveGame : new Chess(questionFen);
+    }
     return viewIndex < 0 ? new Chess() : new Chess(moveHistory[viewIndex].fen);
-  }, [viewIndex, moveHistory, liveGame]);
+  }, [viewIndex, moveHistory, liveGame, questionFen, game.fen]);
 
-  const shownMove = moveHistory[viewIndex ?? lastIndex];
+  const shownMove =
+    viewIndex === null && question?.move
+      ? question.move
+      : moveHistory[viewIndex ?? lastIndex];
 
   const handleCopyPgn = useCallback(async () => {
     try {
@@ -139,19 +147,28 @@ const App = () => {
   // ── The coach's marks on the board ───────────────────────────────────────
 
   const isReviewing = viewIndex !== null;
-  const arrows = useMemo(
-    () =>
-      turn.proposal && !isReviewing
-        ? [
-            {
-              startSquare: turn.proposal.from,
-              endSquare: turn.proposal.to,
-              color: "#f59e0b",
-            },
-          ]
-        : [],
-    [turn.proposal, isReviewing],
+  const arrows = useMemo(() => {
+    if (isReviewing) return [];
+    const moves = question
+      ? turn.draft.filter((item) => item.from)
+      : [turn.proposal].filter(Boolean);
+    return moves.map(({ from, to }) => ({
+      startSquare: from,
+      endSquare: to,
+      color: question ? "#3b82f6" : "#f59e0b",
+    }));
+  }, [turn.proposal, turn.draft, question, isReviewing]);
+
+  const isPickingSquares = question?.input.startsWith("square") ?? false;
+  const pickedSquares = useMemo(
+    () => (isPickingSquares && !isReviewing ? turn.draft : []),
+    [isPickingSquares, isReviewing, turn.draft],
   );
+  const notice = question?.move
+    ? `If you play ${question.move.san}`
+    : question?.kind === "plan"
+      ? "If it were their move"
+      : null;
 
   return (
     <div className="flex flex-col h-screen">
@@ -170,7 +187,7 @@ const App = () => {
       <div className="grid grid-cols-[230px_1fr_320px] flex-1 overflow-hidden">
         <div className="min-w-0 min-h-0">
           <MoveHistorySidebar
-            game={displayGame}
+            game={question ? liveGame : displayGame}
             moveHistory={moveHistory}
             evalScore={coached.evalScore}
             isEvalHidden={turn.stage !== "waiting"}
@@ -193,8 +210,11 @@ const App = () => {
         <div className="flex items-center justify-center bg-background overflow-hidden p-4">
           <BoardPanel
             game={displayGame}
-            onMove={coached.propose}
-            canMove={coached.canPropose}
+            onMove={question ? coached.pickMove : coached.propose}
+            canMove={question ? !turn.pendingAnswer : coached.canPropose}
+            onPickSquare={isPickingSquares ? coached.pickSquare : null}
+            pickedSquares={pickedSquares}
+            notice={notice}
             arrows={arrows}
             markedSquares={isReviewing ? undefined : turn.challenge?.squares}
             lastMoveSquares={shownMove ?? null}
@@ -210,6 +230,11 @@ const App = () => {
         <div className="min-w-0 min-h-0">
           <CoachPanel
             turn={turn}
+            question={question}
+            onAnswerText={coached.answerText}
+            onSubmitAnswer={coached.submitAnswer}
+            onAnswerNone={coached.answerNone}
+            onSkip={coached.skip}
             promotion={coached.promotion}
             canPropose={coached.canPropose}
             isGameOver={isGameOver}

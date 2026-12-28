@@ -146,6 +146,9 @@ const BoardPanel = ({
   canMove = true,
   arrows = [],
   markedSquares = NO_SQUARES,
+  onPickSquare = null,
+  pickedSquares = NO_SQUARES,
+  notice = null,
   isReviewMode = false,
 }) => {
   const containerReference = useRef(null);
@@ -190,7 +193,13 @@ const BoardPanel = ({
   const isGameOver = game.isGameOver();
   const turn = game.turn(); // 'w' or 'b'
   const isInteractive =
-    canMove && !isAIThinking && !isReviewMode && !isGameOver;
+    canMove && !onPickSquare && !isAIThinking && !isReviewMode && !isGameOver;
+
+  // A half-made move belongs to the position it was started in.
+  useEffect(() => {
+    setSelectedSquare(null);
+    setOptionSquares({});
+  }, [fen]);
 
   // ── Game status message ──
   const gameStatus = useMemo(() => {
@@ -266,6 +275,10 @@ const BoardPanel = ({
    *
    */
   const onSquareClick = ({ square }) => {
+    if (onPickSquare && !isReviewMode) {
+      if (!onPickSquare(square)) setInvalidSquare(square);
+      return;
+    }
     if (!isInteractive) return;
     setRightClickedSquares({});
 
@@ -398,6 +411,14 @@ const BoardPanel = ({
       };
     }
 
+    // The squares the learner has picked as an answer
+    for (const square of pickedSquares) {
+      styles[square] = {
+        ...styles[square],
+        boxShadow: "inset 0 0 0 5px #3b82f6",
+      };
+    }
+
     // ── Blocked/invalid move square: shake animation ──
     if (invalidSquare) {
       styles[invalidSquare] = {
@@ -418,6 +439,7 @@ const BoardPanel = ({
     lastMoveSquares,
     checkSquare,
     markedSquares,
+    pickedSquares,
     optionSquares,
     rightClickedSquares,
     invalidSquare,
@@ -462,20 +484,27 @@ const BoardPanel = ({
           onChange={onPlayerColorChange}
           disabled={isGameInProgress}
         />
-        <CapturedRow
-          totalPts={
-            boardOrientation === "white" ? capturedPts.w : capturedPts.b
-          }
-          adv={
-            boardOrientation === "white"
-              ? advantage < 0
-                ? -advantage
-                : 0
-              : advantage > 0
-                ? advantage
-                : 0
-          }
-        />
+        {/* Says when the board shows a "what if" rather than the game */}
+        {notice && !isReviewMode ? (
+          <span className="rounded-full bg-blue-600 px-2.5 py-1 text-[11px] font-bold text-white">
+            {notice}
+          </span>
+        ) : (
+          <CapturedRow
+            totalPts={
+              boardOrientation === "white" ? capturedPts.w : capturedPts.b
+            }
+            adv={
+              boardOrientation === "white"
+                ? advantage < 0
+                  ? -advantage
+                  : 0
+                : advantage > 0
+                  ? advantage
+                  : 0
+            }
+          />
+        )}
         <div className="flex items-center gap-1">
           <div
             className={`h-2.5 w-2.5 rounded-full ${
@@ -519,8 +548,8 @@ const BoardPanel = ({
             position: fen,
             onPieceDrop: ({ sourceSquare, targetSquare }) =>
               onDrop(sourceSquare, targetSquare),
+            // Fires for clicks on pieces too; onPieceClick would repeat them.
             onSquareClick,
-            onPieceClick: ({ square }) => onSquareClick({ square }),
             onSquareRightClick,
             onPieceDrag,
             boardOrientation,

@@ -1,9 +1,10 @@
 /**
  * One coached turn, as a reducer (PRD §3).
  *
- * waiting -> choosing -> proposed -> checking -> playing -> waiting
- *               ^                       |
- *               +---- challenged <------+
+ * waiting -> reading -> asking -> choosing -> verifying -> proposed -> checking
+ *    ^                               ^  (PF7, if planned)                 |
+ *    |                               +-------- challenged <---------------+
+ *    +---------------------------------------- playing <------------------+
  *
  * It never touches the game or the engine. The hook that runs it does the
  * searching and, only in the "playing" stage, makes the move.
@@ -15,16 +16,38 @@
 import {
   buildChallenge,
   buildFeedback,
+  gradeExpectation,
   MAX_CHALLENGES,
   shouldChallenge,
 } from "@pf/challenge.js";
+import { buildReplyQuestion, gradeAnswer } from "@pf/questions.js";
 
 export const initialTurn = Object.freeze({
-  /** "waiting" | "choosing" | "proposed" | "checking" | "challenged" | "playing" */
+  /** See the diagram above. */
   stage: "waiting",
   fen: null,
   /** Engine lines for `fen`; null until the search ends, [] if it failed. */
   lines: null,
+
+  /** Questions still to ask before the move, current one first. */
+  questions: [],
+  /** Whether PF7 is still to be asked once a move is proposed. */
+  verify: false,
+  /** The PF7 question on screen, while verifying. */
+  verifyQuestion: null,
+  /** Squares or moves picked so far for the current question. */
+  draft: [],
+  /** An answer waiting for the engine before it can be judged. */
+  pendingAnswer: null,
+  /** Engine lines after each candidate move, by UCI. */
+  replies: {},
+  /** What the coach said about the last answer. */
+  response: null,
+  /** Every question asked this turn: { step, kind, result, answer }. */
+  answers: [],
+  /** The PF7 answer: { question, answer }. Judged once the move is played. */
+  expectation: null,
+
   /** The move on the table: { uci, san, from, to }. */
   proposal: null,
   /** The priced proposal. Held back from the learner until it matters. */
@@ -34,14 +57,104 @@ export const initialTurn = Object.freeze({
   challenge: null,
   /** The protocol step tapped as the reason for this proposal, if any. */
   reason: null,
-  /** About the last move played. Survives into the next turn. */
+
+  /** About the last move played. These three survive into the next turn. */
   feedback: null,
+  lastCp: null,
+  /** Steps asked in each of the last two turns. */
+  recent: [],
 });
 
 const PROPOSABLE = new Set(["choosing", "proposed", "challenged"]);
 
 /** Whether the learner may put a move on the table now. */
 export const canPropose = (turn) => PROPOSABLE.has(turn.stage);
+
+/** The question on screen, or null. */
+export const currentQuestion = (turn) => {
+  if (turn.stage === "asking") return turn.questions[0] ?? null;
+  return turn.stage === "verifying" ? turn.verifyQuestion : null;
+};
+
+/** The candidate whose replies the engine should be searching, or null. */
+export const replyToRead = (turn) => {
+  const question = turn.stage === "asking" ? turn.questions[0] : null;
+  return question?.kind === "reply" && !turn.replies[question.move.uci]
+    ? question
+    : null;
+};
+
+const freshTurn = ({ feedback, lastCp, recent }) => ({
+  ...initialTurn,
+  feedback,
+  lastCp,
+  recent,
+});
+
+// ── Questions ────────────────────────────────────────────────────────────────
+
+/** Record the current question's outcome and move to the next. */
+const advance = (state, { result, answer = null, text = null, added = [] }) => {
+  const [{ step, kind }, ...rest] = state.questions;
+  const questions = [...added, ...rest];
+  return {
+    ...state,
+    stage: questions.length > 0 ? "asking" : "choosing",
+    questions,
+    draft: [],
+    pendingAnswer: null,
+    response: text && { result, text },
+    answers: [...state.answers, { step, kind, result, answer }],
+  };
+};
+
+const answerQuestion = (state, answer) => {
+  const [question] = state.questions;
+  if (question.kind === "reply" && !state.replies[question.move.uci]) {
+    return { ...state, pendingAnswer: answer };
+  }
+  const lines =
+    question.kind === "reply" ? state.replies[question.move.uci] : [];
+  const added =
+    question.kind === "candidates"
+      ? answer.items
+          .map((move) => buildReplyQuestion("PF6", state.fen, move))
+          .filter(Boolean)
+      : [];
+  return advance(state, {
+    ...gradeAnswer(question, answer, lines),
+    answer,
+    added,
+  });
+};
+
+/** Take the PF7 answer without comment. */
+const answerVerify = (state, answer) => ({
+  ...state,
+  stage: "proposed",
+  verify: false,
+  verifyQuestion: null,
+  draft: [],
+  expectation: answer && { question: state.verifyQuestion, answer },
+  answers: [
+    ...state.answers,
+    {
+      step: "PF7",
+      kind: "reply",
+      result: answer ? "pending" : "skipped",
+      answer,
+    },
+  ],
+});
+
+const submit = (state, answer) =>
+  state.stage === "verifying"
+    ? answerVerify(state, answer)
+    : answerQuestion(state, answer);
+
+const sameItem = (a, b) => (a.uci ?? a) === (b.uci ?? b);
+
+// ── The move ─────────────────────────────────────────────────────────────────
 
 /** Challenge the confirmed move, or let it through. */
 const settle = (state) => {
@@ -69,26 +182,97 @@ const handlers = {
   RESET: () => initialTurn,
 
   /** The opponent is to move, or the game is over. */
-  WAIT: (state) => ({ ...initialTurn, feedback: state.feedback }),
+  WAIT: (state) => freshTurn(state),
 
   TURN_STARTED: (state, { fen }) => ({
-    ...initialTurn,
-    feedback: state.feedback,
-    stage: "choosing",
+    ...freshTurn(state),
+    stage: "reading",
     fen,
   }),
 
-  READ: (state, { fen, lines }) =>
-    fen === state.fen ? { ...state, lines } : state,
-
-  PROPOSED: (state, { proposal }) =>
-    canPropose(state)
-      ? { ...state, stage: "proposed", proposal, check: null, challenge: null }
+  /** The position has been read, and the questions chosen. */
+  READ: (state, { fen, lines, questions = [], verify = false }) =>
+    state.stage === "reading" && fen === state.fen
+      ? {
+          ...state,
+          stage: questions.length > 0 ? "asking" : "choosing",
+          lines,
+          questions,
+          verify,
+        }
       : state,
 
+  /** A square or move was picked. Picking it again removes it. */
+  PICKED: (state, { item }) => {
+    const question = currentQuestion(state);
+    if (!question || state.pendingAnswer) return state;
+    const isMultiple = question.input.endsWith("s");
+    if (!isMultiple) return submit(state, { items: [item] });
+    const draft = state.draft.some((picked) => sameItem(picked, item))
+      ? state.draft.filter((picked) => !sameItem(picked, item))
+      : [...state.draft, item];
+    return draft.length === question.max
+      ? submit(state, { items: draft })
+      : { ...state, draft };
+  },
+
+  /** "That's all". */
+  SUBMITTED: (state) => {
+    const question = currentQuestion(state);
+    const isEnough = state.draft.length >= (question?.min ?? 1);
+    return question && isEnough && !state.pendingAnswer
+      ? submit(state, { items: state.draft })
+      : state;
+  },
+
+  ANSWERED_NONE: (state) =>
+    currentQuestion(state)?.noneLabel && !state.pendingAnswer
+      ? submit(state, { none: true })
+      : state,
+
+  SKIPPED: (state) => {
+    if (state.stage === "verifying") return answerVerify(state, null);
+    return state.stage === "asking"
+      ? advance(state, { result: "skipped" })
+      : state;
+  },
+
+  /** The engine has read the replies to one candidate. */
+  REPLIES_READ: (state, { fen, uci, lines }) => {
+    if (fen !== state.fen) return state;
+    const read = { ...state, replies: { ...state.replies, [uci]: lines } };
+    const isWaiting =
+      state.pendingAnswer && currentQuestion(state)?.move?.uci === uci;
+    return isWaiting ? answerQuestion(read, state.pendingAnswer) : read;
+  },
+
+  PROPOSED: (state, { proposal }) => {
+    if (!canPropose(state)) return state;
+    const proposed = {
+      ...state,
+      stage: "proposed",
+      proposal,
+      check: null,
+      challenge: null,
+      response: null,
+    };
+    const verifyQuestion =
+      state.verify && buildReplyQuestion("PF7", state.fen, proposal);
+    return verifyQuestion
+      ? { ...proposed, stage: "verifying", verifyQuestion, draft: [] }
+      : proposed;
+  },
+
   WITHDRAWN: (state) =>
-    state.stage === "proposed"
-      ? { ...state, stage: "choosing", proposal: null, check: null }
+    state.stage === "proposed" || state.stage === "verifying"
+      ? {
+          ...state,
+          stage: "choosing",
+          proposal: null,
+          check: null,
+          verifyQuestion: null,
+          draft: [],
+        }
       : state,
 
   CONFIRMED: (state, { reason = null }) => {
@@ -109,10 +293,22 @@ const handlers = {
       ? { ...state, stage: "playing", challenge: null }
       : state,
 
-  PLAYED: (state) =>
-    state.stage === "playing"
-      ? { ...initialTurn, feedback: buildFeedback(state.attempts) }
-      : state,
+  PLAYED: (state) => {
+    if (state.stage !== "playing") return state;
+    const played = state.attempts.at(-1);
+    const { expectation } = state;
+    // A prediction about a move they gave up on is not worth reporting.
+    const prediction =
+      expectation?.question.move.uci === played.uci
+        ? gradeExpectation(played, expectation).text
+        : null;
+    const steps = [...new Set(state.answers.map(({ step }) => step))];
+    return freshTurn({
+      feedback: buildFeedback(state.attempts, prediction),
+      lastCp: played.cp,
+      recent: [steps, ...state.recent].slice(0, 2),
+    });
+  },
 };
 
 /** Advance a turn by one event. Events that don't fit the stage do nothing. */

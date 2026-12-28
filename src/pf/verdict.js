@@ -261,6 +261,12 @@ export const ANALYSIS_BUDGETS = Object.freeze({
   moveCheck: { depth: 12, multiPV: 1, movetimeMs: 1_000, timeoutMs: 10_000 },
 
   /**
+   * The opponent's replies to a move the learner is asked about. Several lines,
+   * because a reply nearly as good as the best one is a right answer too.
+   */
+  replyRead: { depth: 12, multiPV: 4, movetimeMs: 1_200, timeoutMs: 10_000 },
+
+  /**
    * Post-game report, once per position of a finished game. Depth-led rather
    * than time-led — this is a batch job behind a progress bar — but still
    * ceilinged, because sixty unbounded searches is how a report never finishes.

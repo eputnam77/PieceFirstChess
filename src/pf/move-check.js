@@ -104,6 +104,8 @@ export const priceMove = ({
     bestSan: prediction.bestSan,
     bestCp: prediction.bestCp,
     changesNothing: isAlreadyDecided(prediction.bestCp, outcome.cp),
+    /** Engine lines for the position after the move, when it was searched. */
+    replyLines: after?.lines ?? null,
     replyUci: outcome.reply ?? null,
     replySan: outcome.reply ? uciToSan(played.fen(), outcome.reply) : null,
   };

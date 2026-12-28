@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildChallenge,
   buildFeedback,
+  gradeExpectation,
   shouldChallenge,
 } from "@pf/challenge.js";
 
@@ -129,6 +130,41 @@ describe("buildChallenge", () => {
   });
 });
 
+describe("gradeExpectation", () => {
+  const game = new Chess(QUEEN_FEN);
+  game.move("Qxe5+");
+  const question = { step: "PF7", kind: "reply", fen: game.fen() };
+  const line = (uci, scoreCp) => ({ pv: [uci], scoreCp, isMate: false });
+  const check = {
+    ...QUEEN,
+    replyLines: [line("c6e5", 850), line("g8e7", 0)],
+  };
+  const expected = (uci, san) => ({
+    question,
+    answer: { items: [{ uci, san }] },
+  });
+
+  it("credits seeing the reply", () => {
+    expect(gradeExpectation(check, expected("c6e5", "Nxe5"))).toEqual({
+      result: "right",
+      text: "You saw Nxe5 coming.",
+    });
+  });
+
+  it("names the reply that was missed", () => {
+    expect(gradeExpectation(check, expected("g8e7", "Nge7"))).toEqual({
+      result: "wrong",
+      text: "You expected Nge7, but Nxe5 was their best reply.",
+    });
+  });
+
+  it("judges 'nothing to worry about' by the move itself", () => {
+    const none = { question, answer: { none: true } };
+    expect(gradeExpectation(check, none).result).toBe("wrong");
+    expect(gradeExpectation(BISHOP, none).result).toBe("right");
+  });
+});
+
 describe("buildFeedback", () => {
   it("praises the best move", () => {
     expect(buildFeedback([BISHOP])).toEqual({
@@ -143,6 +179,11 @@ describe("buildFeedback", () => {
       tone: "bad",
       text: "That's a blunder. It allows Nxe5. Bc4 was stronger.",
     });
+  });
+
+  it("tells apart two moves with the same name", () => {
+    const check = { ...QUEEN, bestSan: "a4", replySan: "a4" };
+    expect(buildFeedback([check]).text).toContain("Playing a4 yourself");
   });
 
   it("credits a second look and says what it avoided", () => {

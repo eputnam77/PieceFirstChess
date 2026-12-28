@@ -27,23 +27,42 @@ const readAutosave = (page) =>
 const button = (page, name) => page.getByRole("button", { name, exact: true });
 const coach = (page) => page.getByRole("region", { name: "Coach" });
 
+/** Skip questions until something else is on screen. */
+const skipQuestions = async (page) => {
+  const skip = button(page, "Skip");
+  const next = page
+    .getByText(/^Your move|^You want .* Why\?|^Promote to|game is over/)
+    .or(page.getByTestId("challenge"))
+    .first();
+  for (;;) {
+    await expect(skip.or(next).first()).toBeVisible({ timeout: 15_000 });
+    if (!(await skip.isVisible())) return;
+    // It may be replaced by the next question between the check and the click.
+    await skip.click({ timeout: 1_000 }).catch(() => {});
+  }
+};
+
 /** Put a move on the table without playing it. */
-const propose = async (page, from, to) => {
-  await expect(coach(page)).toContainText(/Your move|Play it/);
+const propose = async (page, from, to, promoteTo) => {
+  await skipQuestions(page);
   await page.locator(`[data-square="${from}"]`).click();
   await page.locator(`[data-square="${to}"]`).click();
+  if (promoteTo) await button(page, promoteTo).click();
+  await skipQuestions(page);
 };
 
 /** Propose, confirm, and insist if the coach objects. Returns whether it did. */
 const play = async (page, from, to, promoteTo) => {
-  await propose(page, from, to);
-  if (promoteTo) await button(page, promoteTo).click();
+  await propose(page, from, to, promoteTo);
   await button(page, "Play it").click();
   const insist = button(page, "Play it anyway");
   const settled = page
-    .getByText(/Waiting for their move|The game is over|Your move/)
+    .getByText(
+      /Waiting for their move|The game is over|Your move|Reading the position/,
+    )
+    .or(page.getByTestId("question"))
     .first();
-  await expect(insist.or(settled)).toBeVisible({ timeout: 15_000 });
+  await expect(insist.or(settled).first()).toBeVisible({ timeout: 15_000 });
   const isChallenged = await insist.isVisible();
   if (isChallenged) await insist.click();
   return isChallenged;
@@ -198,6 +217,7 @@ test("a proposal changes nothing and gives nothing away", async ({ page }) => {
   await expect(page.getByRole("alert")).toBeVisible();
   await page.getByLabel("Type a move").fill("Nf3");
   await page.keyboard.press("Enter");
+  await skipQuestions(page);
   await expect(coach(page)).toContainText("You want Nf3");
   await page.keyboard.press("Enter");
   await waitForTurn(page, "w", 6);
@@ -244,7 +264,6 @@ test("a challenged move can be played anyway, or swapped", async ({ page }) => {
   await expect(page.getByTestId("challenge")).toBeVisible({ timeout: 15_000 });
   // A reload in the middle of a challenge comes back to the same turn.
   await page.reload();
-  await expect(coach(page)).toContainText("Your move");
   await propose(page, "h5", "e5");
   await button(page, "Play it").click();
   await expect(page.getByTestId("challenge")).toBeVisible({ timeout: 15_000 });
@@ -276,6 +295,62 @@ test("a pawn can promote to any piece", async ({ page }) => {
   await play(page, "a7", "b8", "Rook");
   const game = await waitForTurn(page, "w", 10);
   expect(game.history()[8]).toBe("axb8=R");
+});
+
+/** Make every "random" choice the same, so the questions are known. */
+const fixRandom = (page, value) =>
+  page.addInitScript((fixed) => {
+    Math.random = () => fixed;
+  }, value);
+const square = (page, name) => page.locator(`[data-square="${name}"]`);
+
+test("questions about pieces are answered by clicking them", async ({
+  page,
+}) => {
+  // Zero always takes the first choice: PF1 then PF2.
+  await fixRandom(page, 0);
+  // 1.e4 e5 2.Bc4 d5 attacks the bishop, and the e4 pawn.
+  await seed(page, ["e4", "e5", "Bc4", "d5"], { playerColor: "white" });
+  const question = page.getByTestId("question");
+  await expect(question).toContainText("They played d5");
+  await square(page, "c4").click();
+  await button(page, "That's all").click();
+  await expect(page.getByTestId("response")).toContainText("your pawn on e4");
+
+  await expect(question).toContainText("Which of your pieces are in danger?");
+  await page.getByLabel("Type an answer").fill("c4");
+  await page.keyboard.press("Enter");
+  await expect(question).toContainText("c4");
+  // An answer is never mistaken for a move.
+  expect(await plies(page)).toBe(4);
+  await square(page, "e4").click();
+  await button(page, "That's all").click();
+  await expect(page.getByTestId("response")).toContainText("Right");
+});
+
+test("their reply is asked about, and judged only after the move", async ({
+  page,
+}) => {
+  // Just under one always takes the last choice: PF7.
+  await fixRandom(page, 0.999);
+  await seed(page, QUEEN_TRAP, { playerColor: "white", opponent: "engine" });
+  await skipQuestions(page);
+  await square(page, "h5").click();
+  await square(page, "e5").click();
+  const question = page.getByTestId("question");
+  await expect(question).toContainText("You want Qxe5+");
+  await expect(page.getByText("If you play Qxe5+")).toBeVisible();
+  // Answer for the opponent, on the board as it would be.
+  await square(page, "c6").click();
+  await square(page, "e5").click();
+  await expect(coach(page)).toContainText("Why?");
+  await expect(page.getByTestId("response")).toHaveCount(0);
+  expect(await plies(page)).toBe(4);
+  await button(page, "Play it").click();
+  await button(page, "Play it anyway").click({ timeout: 15_000 });
+  await expect(page.getByTestId("feedback")).toContainText(
+    "You saw Nxe5 coming.",
+  );
 });
 
 for (const [option, color] of [

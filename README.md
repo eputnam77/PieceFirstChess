@@ -12,9 +12,9 @@
 </div>
 
 > **🚧 Being rebuilt.** PieceFirst is changing from a collection of puzzles, drills and trainers
-> into one thing: a coach for full games. **So far** you propose a move, the coach challenges
-> serious mistakes before they are played, and you get feedback at once. **Still to come:** the
-> questions before each move, voice, and memory between games. See the
+> into one thing: a coach for full games. **So far** the coach asks questions before each move,
+> challenges serious mistakes before they are played, and gives feedback at once. **Still to
+> come:** fuller explanations, voice, and memory between games. See the
 > [plan](docs/IMPLEMENTATION-PLAN.md).
 
 ## The idea

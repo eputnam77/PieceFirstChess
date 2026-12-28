@@ -11,7 +11,9 @@
 import { Chess } from "chess.js";
 
 import { classifyFailureStep, looseMaterial } from "@lib/pf-error-log.js";
-import { isError } from "@pf/verdict.js";
+import { uciToSan } from "@pf/proposal.js";
+import { gradeAnswer } from "@pf/questions.js";
+import { candidateSpread, isError } from "@pf/verdict.js";
 
 /** After this many challenges in one turn, the learner's move stands. */
 export const MAX_CHALLENGES = 2;
@@ -27,6 +29,8 @@ const PIECE = {
 
 /** Costs up to this many centipawns are too small to mention an alternative. */
 const NEAR_BEST_CP = 30;
+/** Up to here a move is sound: "Good" or better. */
+const SOUND_CP = 70;
 
 /** Whether this priced move should be questioned before it is played. */
 export const shouldChallenge = (check) =>
@@ -170,8 +174,13 @@ const consequence = (check) => {
   return check.replySan ? `It allows ${check.replySan}.` : "";
 };
 
-const better = (check) =>
-  check.bestSan ? `${check.bestSan} was stronger.` : "";
+const better = (check) => {
+  if (!check.bestSan) return "";
+  // Both sides can have a move written the same way, such as a4.
+  return check.bestSan === check.replySan
+    ? `Playing ${check.bestSan} yourself was stronger.`
+    : `${check.bestSan} was stronger.`;
+};
 
 /** The verdict on the move that was played, without mentioning earlier tries. */
 const judge = (check) => {
@@ -219,12 +228,43 @@ const judge = (check) => {
 };
 
 /**
+ * How the learner's prediction of the reply (PF7) turned out.
+ *
+ * Judged only now, because saying it before the move was confirmed would have
+ * said how good the move was.
+ * @param {object} check the priced move the prediction was about
+ * @param {{question: object, answer: object}} expectation the prediction
+ * @returns {{result: string, text: string|null}} verdict
+ */
+export const gradeExpectation = (check, { question, answer }) => {
+  if (check.cpLoss === null) return { result: "advice", text: null };
+  if (answer.none) {
+    if (shouldChallenge(check)) {
+      return { result: "wrong", text: "There was something to worry about." };
+    }
+    return check.cpLoss <= SOUND_CP
+      ? { result: "right", text: "And you were right not to worry." }
+      : { result: "advice", text: null };
+  }
+  const lines = check.replyLines ?? [];
+  const { result } = gradeAnswer(question, answer, lines);
+  const bestSan = uciToSan(question.fen, candidateSpread(lines)[0]?.uci);
+  const [{ san }] = answer.items;
+  const text = {
+    right: `You saw ${san} coming.`,
+    wrong: `You expected ${san}, but ${bestSan} was their best reply.`,
+  }[result];
+  return { result, text: text ?? null };
+};
+
+/**
  * Feedback for the move that was played.
  * @param {Array<object>} attempts every move confirmed this turn, in order; the
  *   last is the one played
+ * @param {string|null} [prediction] a sentence about their PF7 answer
  * @returns {{san: string, tone: "good"|"neutral"|"bad", text: string}} feedback
  */
-export const buildFeedback = (attempts) => {
+export const buildFeedback = (attempts, prediction = null) => {
   const [first] = attempts;
   const played = attempts.at(-1);
   const { tone, parts } = judge(played);
@@ -241,5 +281,6 @@ export const buildFeedback = (attempts) => {
         : `${first.san} would have been a mistake.`,
     );
   }
+  if (prediction) parts.push(prediction);
   return { san: played.san, tone, text: parts.filter(Boolean).join(" ") };
 };

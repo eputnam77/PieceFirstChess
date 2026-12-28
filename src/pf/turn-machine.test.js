@@ -1,7 +1,14 @@
 import { Chess } from "chess.js";
 import { describe, expect, it } from "vitest";
 
-import { canPropose, initialTurn, turnReducer } from "@pf/turn-machine.js";
+import { buildQuestion } from "@pf/questions.js";
+import {
+  canPropose,
+  currentQuestion,
+  initialTurn,
+  replyToRead,
+  turnReducer,
+} from "@pf/turn-machine.js";
 
 const FEN = new Chess().fen();
 const move = (uci, san) => ({
@@ -111,6 +118,110 @@ describe("a coached turn", () => {
     const state = run([...start, propose(F3), { type: "WITHDRAWN" }]);
     expect(state).toMatchObject({ stage: "choosing", proposal: null });
     expect(state.attempts).toEqual([]);
+  });
+});
+
+describe("questions before the move", () => {
+  const ask = (steps, verify = false) => [
+    { type: "TURN_STARTED", fen: FEN },
+    {
+      type: "READ",
+      fen: FEN,
+      lines: [],
+      questions: steps.map((step) => buildQuestion(step, { fen: FEN })),
+      verify,
+    },
+  ];
+  const pick = (item) => ({ type: "PICKED", item });
+
+  it("asks each question before letting a move be proposed", () => {
+    const first = run(ask(["PF2", "PF5"]));
+    expect(currentQuestion(first).step).toBe("PF2");
+    expect(run([propose(E4)], first)).toBe(first);
+    const second = run([{ type: "ANSWERED_NONE" }], first);
+    expect(second.response.result).toBe("right");
+    expect(currentQuestion(second).step).toBe("PF5");
+    const ready = run([pick("b1")], second);
+    expect(ready.stage).toBe("choosing");
+    expect(ready.answers.map(({ step, result }) => [step, result])).toEqual([
+      ["PF2", "right"],
+      ["PF5", "advice"],
+    ]);
+  });
+
+  it("records a skip as a skip, with no comment", () => {
+    const state = run([...ask(["PF2"]), { type: "SKIPPED" }]);
+    expect(state.stage).toBe("choosing");
+    expect(state.answers[0].result).toBe("skipped");
+    expect(state.response).toBeNull();
+  });
+
+  it("collects several squares, and un-picks one picked twice", () => {
+    const picked = run([...ask(["PF2"]), pick("a2"), pick("b2"), pick("a2")]);
+    expect(picked.draft).toEqual(["b2"]);
+    const done = run([{ type: "SUBMITTED" }], picked);
+    expect(done.answers[0].answer).toEqual({ items: ["b2"] });
+    expect(done.answers[0].result).toBe("wrong");
+  });
+
+  it("goes through each candidate, waiting for the engine if it must", () => {
+    const named = run([...ask(["PF6"]), pick(E4), pick(G4)]);
+    // Two is enough to submit, and one is not.
+    expect(run([...ask(["PF6"]), pick(E4), { type: "SUBMITTED" }]).stage).toBe(
+      "asking",
+    );
+    const first = run([{ type: "SUBMITTED" }], named);
+    expect(currentQuestion(first).text).toContain("e4");
+    expect(replyToRead(first).move.uci).toBe("e2e4");
+
+    const e5 = move("e7e5", "e5");
+    const waiting = run([pick(e5)], first);
+    expect(waiting.pendingAnswer).not.toBeNull();
+    const lines = [{ pv: ["e7e5"], scoreCp: 0, isMate: false }];
+    const second = run(
+      [{ type: "REPLIES_READ", fen: FEN, uci: "e2e4", lines }],
+      waiting,
+    );
+    expect(second.answers.at(-1).result).toBe("right");
+    expect(currentQuestion(second).text).toContain("g4");
+    expect(run([{ type: "SKIPPED" }], second).stage).toBe("choosing");
+  });
+});
+
+describe("PF7, after a move is proposed", () => {
+  const reply = move("e7e5", "e5");
+  const verifying = run([
+    { type: "TURN_STARTED", fen: FEN },
+    { type: "READ", fen: FEN, lines: [], questions: [], verify: true },
+    propose(E4),
+  ]);
+
+  it("takes the answer without comment, then judges it in the feedback", () => {
+    expect(verifying.stage).toBe("verifying");
+    const answered = run([{ type: "PICKED", item: reply }], verifying);
+    expect(answered.stage).toBe("proposed");
+    expect(answered.response).toBeNull();
+    const check = {
+      ...priced(E4),
+      replyLines: [{ pv: ["e7e5"], scoreCp: 0, isMate: false }],
+    };
+    const done = run([checked(check), confirm, { type: "PLAYED" }], answered);
+    expect(done.feedback.text).toContain("You saw e5 coming.");
+    expect(done.recent).toEqual([["PF7"]]);
+  });
+
+  it("asks once a turn, even after a challenge", () => {
+    const state = run(
+      [{ type: "SKIPPED" }, checked(bad(E4)), confirm, propose(F3)],
+      verifying,
+    );
+    expect(state.stage).toBe("proposed");
+  });
+
+  it("still asks if the move was taken back unanswered", () => {
+    const state = run([{ type: "WITHDRAWN" }, propose(F3)], verifying);
+    expect(state.stage).toBe("verifying");
+    expect(state.verifyQuestion.text).toContain("f3");
   });
 });
 

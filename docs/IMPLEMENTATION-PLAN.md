@@ -12,10 +12,11 @@ The previous 18-step plan is retired: `git show pre-coach-pivot:docs/IMPLEMENTAT
 | 0. Documents | Done 2026-12-28 |
 | 1. Cut | Done 2026-12-28 |
 | 2. Turn loop | Done 2026-12-28 |
-| 3. Questions | **Next** |
-| 4. Voice | Not started |
-| 5. Memory and debrief | Not started |
-| 6. Optional AI and finish | Not started |
+| 3. Questions | Done 2026-12-28; three test games still to be played |
+| 4. Explanations | **Next** |
+| 5. Voice | Not started |
+| 6. Memory and debrief | Not started |
+| 7. Optional AI and finish | Not started |
 
 Work happens on the `coached-game` branch. Pushing `main` deploys the site. Phase 2 is the first
 version fit to merge; until then the live site keeps the old app.
@@ -54,31 +55,53 @@ played and explained. `CLAUDE.md` describes how the parts fit.
   taken as the answer to the next request, including after a timeout.
 - The old fork detector could not see a fork by the side that had just moved. `tactics.js` can.
 
-**For Phase 5:** `attempts` is dropped when the turn ends. Save it at the `PLAYED` event.
+**For Phase 6:** `attempts` is dropped when the turn ends. Save it at the `PLAYED` event.
 
 ---
 
-## Phase 3: Questions
+## Phase 3: Questions (done)
 
-| File | Job |
-|---|---|
-| `src/pf/questions.js` | For each step: is it relevant, what to ask, how to check an answer |
-| `src/pf/question-picker.js` | Chooses one to three. Takes a random source, so tests are repeatable |
-| `src/pf/answer-input.jsx` | Answer by square, move, or "none" |
+`questions.js` builds and judges, `question-picker.js` chooses, and `turn-machine.js` gained the
+"reading", "asking" and "verifying" stages. Answers are given on the board, by typing, or with a
+button. There is no `answer-input.jsx`; the board and coach panel take the answers.
 
-- Marked right/wrong: PF1, PF2, PF3, PF6, PF7. Advice only: PF4, PF4.5, PF5.
-- PF6 and PF7 accept any reply close to the engine's best, not only the top one.
-- PF6 costs one search per candidate, so cap it at three and search while the learner types.
+**Decisions made while building**
 
-**Done when:** every turn asks one to three questions; each step has tests for a correct, a wrong
-and a "none" answer; quiet positions sometimes get more than one.
+- PF7's answer is taken without comment and judged in the feedback, so it cannot reveal how good
+  the move is.
+- PF2 uses its own `loosePieces`, not `looseMaterial`: it asks which captures are legal, so a
+  pinned attacker does not count. Only that can fairly mark an answer wrong.
+- A reply the engine did not list is wrong only if the worst one listed is already out of tolerance.
+- PF6 takes a turn of its own, and asks about each candidate named.
+- Critical turns always get two or three questions; quiet turns do 40% of the time.
 
-**Then stop and play three full games.** Look at skip rate and time per turn, and tune the
-question count before continuing.
+**Still to do: play three full games.** Look at how often you skip and how long turns take, then
+tune `QUIET_ODDS` and `CRITICAL_ODDS` in `question-picker.js`.
 
 ---
 
-## Phase 4: Voice
+## Phase 4: Explanations
+
+Say why. Today feedback reads "It allows Nxe5. Bc4 was stronger." This phase comes before voice so
+the coach has something worth saying. The idea came from reviewing
+[Chessiss](https://github.com/gerankamirovitch/Chessiss), a desktop app that explains moves after
+they are played. **Chessiss is GPLv3 and this project is MIT: write these from scratch, and do not
+copy or translate its code.**
+
+- **What a move does:** a fork, pin, skewer, mate threat, or piece won or saved. Start from
+  `tactics.js`; most of these need a check that the threat is real.
+- **Exchanges:** work out a whole sequence of captures on one square. `loosePieces` compares a
+  piece only with its cheapest attacker, so it misses one attacked twice and defended once.
+- **Material claims:** say "wins a knight" only when the engine line and the evaluation agree.
+- **Terms:** explain a word like "fork" the first time it is used.
+- Keep feedback to two sentences or so. Before Play, a challenge still never names the best move.
+
+**Done when:** feedback on a mistake says what the better move does or what the played move
+allows; tests cover each kind of claim, including positions where it must not be made.
+
+---
+
+## Phase 5: Voice
 
 `src/pf/speech.js` wraps the browser's `speechSynthesis`; a pure `toSpeech()` turns coach text
 and chess notation into words.
@@ -92,7 +115,7 @@ and chess notation into words.
 
 ---
 
-## Phase 5: Memory and debrief
+## Phase 6: Memory and debrief
 
 - `src/pf/training-db.js`: a new `piecefirst-training` database, one row per turn (PRD §7).
   Weak steps are computed from recent rows, not stored separately.
@@ -105,7 +128,7 @@ the debrief names three moments and one focus; the next game restates it.
 
 ---
 
-## Phase 6: Optional AI and finish
+## Phase 7: Optional AI and finish
 
 - One "Ask the coach" box, using the clients in `ai.js` and `google-ai.js`.
 - One function builds what the AI is sent. A test asserts that it holds no engine move or

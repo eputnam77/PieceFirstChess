@@ -11,10 +11,10 @@ played, and gives feedback at once, in text and speech.
 - `.dev/PRD.md`: what it should do.
 - `docs/IMPLEMENTATION-PLAN.md`: the plan of record, with a status table. **Check it before starting work.**
 
-**Built so far (Phase 2):** the learner proposes a move, the coach challenges serious mistakes, the
-move is played, and feedback follows. The coach does not ask questions before the move yet (Phase
-3), speak (Phase 4) or remember anything between games (Phase 5). Do not bring back the old puzzles,
-drills, curriculum or chat.
+**Built so far (Phases 1 to 3):** the coach asks one to three questions, the learner proposes a move,
+serious mistakes are challenged, the move is played, and feedback follows. Not built yet: fuller
+explanations (Phase 4), voice (5), memory between games (6) and optional AI (7). Do not bring back
+the old puzzles, drills, curriculum or chat.
 
 Rules for new work:
 
@@ -51,16 +51,20 @@ React 19 + Vite, no backend. Everything runs in the browser.
 **`src/pf/turn-machine.js` decides what happens in a turn.** It is a pure reducer:
 
 ```
-waiting -> choosing -> proposed -> checking -> playing -> waiting
-              ^                       |
-              +---- challenged <------+
+waiting -> reading -> asking -> choosing -> verifying -> proposed -> checking
+   ^                               ^  (PF7, if planned)                 |
+   |                               +-------- challenged <---------------+
+   +---------------------------------------- playing <------------------+
 ```
 
-- The hook's effects do the work: read the position when the turn starts, check a proposal as soon
-  as it is made, and call `playMove` only in the "playing" stage.
+- The hook's effects do the work: read the position and pick questions when the turn starts, search
+  a candidate's replies while the learner answers, check a proposal as soon as it is made, and call `playMove` only in the "playing" stage.
 - `check` may be filled in before the learner confirms. **Never render it.** The screen may show
-  only `proposal`, `challenge` and `feedback`.
-- `attempts` holds every confirmed move, first choice first. Phase 5 will save it.
+  only the question, `response`, `proposal`, `challenge` and `feedback`. PF7's answer is judged in
+  the feedback for the same reason.
+- A question's `fen` can differ from the game's: after a proposed move, or with the opponent to
+  move. The board shows it, labeled as a "what if". It never reaches `gameReference`.
+- `attempts` holds every confirmed move, first choice first. Phase 6 will save it, with `answers`.
 - The opponent's reply is an effect too: it runs whenever the opponent is to move, which covers a
   move by the learner, choosing Black, and restoring a game mid-turn.
 - `startGame` handles every new or loaded game. It restarts the engine and bumps `gameId`, which
@@ -76,15 +80,20 @@ waiting -> choosing -> proposed -> checking -> playing -> waiting
 - `src/pf/verdict.js`: the only place that turns engine numbers into judgements: thresholds,
   `verdictFor`, `candidateSpread`, `practicalLoss`, and every search budget.
 - `src/pf/move-check.js`: prices one proposed move, from engine output it is given.
-- `src/pf/challenge.js`: whether to challenge, and all the coach's wording.
+- `src/pf/challenge.js`: whether to challenge, and the wording of challenges and feedback.
+- `src/pf/questions.js`: builds each step's question and judges the answer. "Wrong" needs proof;
+  PF4, PF4.5 and PF5 only give advice.
+- `src/pf/question-picker.js`: which questions, and how many. Takes a random source.
+- `src/pf/candidates.js`: the detectors behind PF4, PF4.5 and PF5.
 - `src/pf/proposal.js`: parses typed moves, compares a move with the engine's, and lists the reasons.
 - `src/lib/pf-error-log.js`: which PF step would have caught a mistake, and `looseMaterial`.
 - `src/lib/analyzer.js`: runs the post-game report using the same thresholds.
 
 **Tested but not wired to any screen yet:**
 
-- `src/pf/candidates.js`, `src/pf/readout.js`, `src/pf/tactics.js`: board detectors, for Phase 3.
-- `src/lib/ai.js`, `src/lib/google-ai.js`: OpenAI and Gemini clients for Phase 6. The settings
+- `src/pf/tactics.js`: forks, pins and skewers, for Phase 4.
+- `src/pf/readout.js`: one line per PF7 step, as text.
+- `src/lib/ai.js`, `src/lib/google-ai.js`: OpenAI and Gemini clients for Phase 7. The settings
   dialog already stores their keys.
 - `src/lib/openings.js`: opening names. Nothing uses it.
 
@@ -109,7 +118,8 @@ waiting -> choosing -> proposed -> checking -> playing -> waiting
   Stockfish answers those with `bestmove (none)` and a meaningless 0.00.
 - **StrictMode mounts effects twice.** Reset cancellation flags in the effect's setup, not only in
   its cleanup.
-- **`react-chessboard` v5 passes `onPieceDrop` one object**, not separate arguments.
+- **`react-chessboard` v5 passes `onPieceDrop` one object**, not separate arguments. A click on a
+  piece fires both `onPieceClick` and `onSquareClick`, so use only `onSquareClick`.
 
 ## Conventions
 
