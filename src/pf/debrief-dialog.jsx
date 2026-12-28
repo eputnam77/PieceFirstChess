@@ -9,6 +9,7 @@ import {
 
 const KINDS = {
   caught: { label: "You caught it", tone: "border-l-emerald-500" },
+  helped: { label: "Fixed with help", tone: "border-l-amber-500" },
   good: { label: "Well found", tone: "border-l-emerald-500" },
   slip: { label: "Could be better", tone: "border-l-amber-500" },
   mistake: { label: "Mistake", tone: "border-l-red-500" },
@@ -49,11 +50,13 @@ const stepText = ({ answered, right, mistakes }) =>
     .filter(Boolean)
     .join(", ");
 
-const askedWhereText = ({ askedWhere, askedWhereBefore }) => {
-  const now = `You asked where to start on ${askedWhere.times} of ${times(askedWhere.turns, "turn")}`;
-  return askedWhereBefore
-    ? `${now}. The game before: ${askedWhereBefore.times} of ${askedWhereBefore.turns}.`
-    : `${now}.`;
+/** "2 clues and the best moves 1 time in 30 turns" */
+const helpIn = ({ clues, bestMoves, turns }) =>
+  `${times(clues, "clue")} and the best moves ${times(bestMoves, "time")} in ${times(turns, "turn")}`;
+
+const helpText = ({ help, helpBefore }) => {
+  const now = `You asked for ${helpIn(help)}.`;
+  return helpBefore ? `${now} The game before: ${helpIn(helpBefore)}.` : now;
 };
 
 /** The review after a game: three moments, the steps, and one focus. */
@@ -107,7 +110,7 @@ const DebriefDialog = ({ open, onOpenChange, debrief, result, onShowMove }) => {
             </dl>
           )}
           <p className="text-xs text-muted-foreground">
-            {askedWhereText(debrief)}
+            {helpText(debrief)}
             {skipped > 0 && ` You skipped ${times(skipped, "question")}.`}
           </p>
         </section>

@@ -163,17 +163,25 @@ const App = () => {
   // ── The coach's marks on the board ───────────────────────────────────────
 
   const isReviewing = viewIndex !== null;
+  const bestMoves = isReviewing || isGameOver ? null : coached.bestMoves;
   const arrows = useMemo(() => {
     if (isReviewing) return [];
-    const moves = question
-      ? turn.draft.filter((item) => item.from)
-      : [turn.proposal].filter(Boolean);
-    return moves.map(({ from, to }) => ({
+    const arrow = ({ from, to }, color) => ({
       startSquare: from,
       endSquare: to,
-      color: question ? "#3b82f6" : "#f59e0b",
-    }));
-  }, [turn.proposal, turn.draft, question, isReviewing]);
+      color,
+    });
+    if (bestMoves) {
+      return bestMoves.map((move) =>
+        arrow(move, move.isBest ? "#16a34a" : "#3b82c4"),
+      );
+    }
+    return question
+      ? turn.draft
+          .filter((item) => item.from)
+          .map((move) => arrow(move, "#3b82f6"))
+      : [turn.proposal].filter(Boolean).map((move) => arrow(move, "#f59e0b"));
+  }, [turn.proposal, turn.draft, question, isReviewing, bestMoves]);
 
   const isPickingSquares = question?.input.startsWith("square") ?? false;
   const pickedSquares = useMemo(
@@ -202,6 +210,7 @@ const App = () => {
       turn,
       question,
       starters,
+      bestMoves,
       promotion,
       result,
       focus,
@@ -215,6 +224,7 @@ const App = () => {
     turn,
     question,
     starters,
+    bestMoves,
     promotion,
     result,
     focus,
@@ -299,6 +309,11 @@ const App = () => {
             starters={starters}
             onAskWhere={coached.askWhere}
             onHideStarters={coached.hideStarters}
+            canAskBest={coached.canAskBest}
+            isReadingBest={coached.isReadingBest}
+            bestMoves={bestMoves}
+            onAskBest={coached.askBest}
+            onHideBest={coached.hideBest}
             isGameOver={isGameOver}
             isReviewing={isReviewing}
             onExitReview={handleExitReview}

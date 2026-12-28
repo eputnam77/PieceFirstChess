@@ -129,14 +129,25 @@ loose material, has one move clearly better than the rest, or has just been hand
 **The number of questions must not give the answer away.** Some quiet turns also get two or
 three, so that a third question does not mean "there is a tactic here".
 
-### Where do I start?
+### Give me a clue
 
-A learner who is stuck can ask. The coach highlights three pieces worth a look, each with a fact about
+A learner who is stuck can ask for one of two kinds of help. The first is a clue. The coach highlights three pieces worth a look, each with a fact about
 it, such as "can give check". One has the best move, but the coach never says so for a piece, names no
 moves, and shows no scores. It is on offer from the start of the turn until a
 move is proposed, but only on request, because scanning the board is the skill. Asking during a question
 skips that turn's remaining questions, so the pieces can't answer them. "Hide"
 puts the highlights away; asking again that turn shows the same three.
+
+### Show best moves
+
+The second is the answer: up to three moves within half a pawn of the best, each marked "best" or "good", with a
+reason when there is one that can be proved. They are drawn on the board and listed in the coach panel.
+
+- **Only on request**, at the same times as the clue. Asking during a question skips the rest.
+- No scores are shown. The learner still makes the move and says why.
+- A move the coach shows is never one it would then challenge.
+- It is saved with the turn. A move that was looked up is not counted as found, and the review says how often
+  each kind of help was used, next to the game before.
 
 Ratings on hover were considered and left out: sweeping the pieces for the best number would replace
 the thinking the questions are for.
@@ -155,7 +166,7 @@ coach speaks up before it is played.
 | Third | Lets the move stand and explains it after it is played |
 
 - **"Play it anyway" is available every time.**
-- The coach never names the best move before Play.
+- The coach never names the best move before Play, unless the learner asks to see it.
 - **The first proposal is what counts** for the learner's record. The retry is saved too.
 - Inaccuracies are not challenged. They are mentioned in the feedback.
 - No challenge when the move does not change the outcome. Going from completely winning to

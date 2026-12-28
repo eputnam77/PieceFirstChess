@@ -27,8 +27,14 @@ import {
   getStockfishEngine,
   StockfishEngine,
 } from "@/lib/stockfish";
+import {
+  checkMove,
+  readBestMoves,
+  readForQuestion,
+  readTurn,
+} from "@pf/coach-reads";
 import { focusFor, missWeights } from "@pf/debrief";
-import { endingAfter, lineFor, priceMove } from "@pf/move-check";
+import { priceMove } from "@pf/move-check";
 import {
   buttonMeant,
   movesMeant,
@@ -38,12 +44,15 @@ import {
 import { pickQuestions } from "@pf/question-picker";
 import { takesWords } from "@pf/questions";
 import {
+  canAskBest,
   canAskWhere,
   canPropose,
   currentQuestion,
   initialTurn,
-  replyToRead,
+  isReadingBest,
+  questionToRead,
   turnReducer,
+  visibleBestMoves,
   visibleStarters,
 } from "@pf/turn-machine";
 import { recordTurn } from "@pf/turn-record";
@@ -69,28 +78,14 @@ const chooseReply = async (fen, opponent, difficulty) => {
   return StockfishEngine.uciToMove(uci);
 };
 
-/**
- * Price a proposal. Searches again only if the first search missed the move, or
- * if there is a prediction of the reply to judge.
- */
-const checkMove = async ({ fen, pgn, move, lines, needsReplies }) => {
-  const ending = endingAfter(pgn, move.san);
-  let after = null;
-  const isKnown = lineFor(lines, move.uci) && !needsReplies;
-  if (!ending && lines.length > 0 && !isKnown) {
-    const next = new Chess(fen);
-    next.move(move.san);
-    after = await getStockfishEngine().analyze(
-      next.fen(),
-      ...(needsReplies
-        ? analyzeArguments("replyRead")
-        : analyzeArguments("moveCheck")),
-    );
-  }
-  const game = new Chess();
-  game.loadPgn(pgn);
-  const lastMove = game.history({ verbose: true }).at(-1) ?? null;
-  return priceMove({ fen, move, lines, after, ending, lastMove });
+/** How the coach's searches reach the engine. See `coach-reads.js`. */
+const analyze = async (fen, useCase, moves = []) => {
+  const { lines } = await getStockfishEngine().analyze(
+    fen,
+    ...analyzeArguments(useCase),
+    moves,
+  );
+  return lines;
 };
 
 /** Chess words the coach has already explained, kept between visits. */
@@ -303,11 +298,7 @@ const useCoachedGame = () => {
     const read = async () => {
       let lines = [];
       try {
-        const result = await getStockfishEngine().analyze(
-          fen,
-          ...analyzeArguments("turnRead"),
-        );
-        lines = result.lines;
+        lines = await readTurn(analyze, fen);
       } catch (error) {
         // The turn goes on without a check, and the feedback says so.
         if (!cancelled) console.error("Couldn't read the position:", error);
@@ -329,32 +320,59 @@ const useCoachedGame = () => {
     };
   }, [isReady, gameId, fen, playerColor]);
 
-  // While the learner thinks about a candidate's replies, the engine does too.
-  const candidate = replyToRead(turn);
+  // While the learner thinks about a question, the engine works out what it
+  // needs to judge the answer.
+  const toRead = questionToRead(turn);
   useEffect(() => {
-    if (!candidate) return undefined;
+    if (!toRead) return undefined;
     let cancelled = false;
-    const { uci } = candidate.move;
     const read = async () => {
-      let replies = [];
+      let found = [];
       try {
-        const result = await getStockfishEngine().analyze(
-          candidate.fen,
-          ...analyzeArguments("replyRead"),
-        );
-        replies = result.lines;
+        found = await readForQuestion(analyze, toRead);
       } catch (error) {
-        if (!cancelled) console.error("Couldn't read the replies:", error);
+        if (!cancelled) console.error("Couldn't read the question:", error);
       }
       if (!cancelled) {
-        dispatch({ type: "REPLIES_READ", fen: turn.fen, uci, lines: replies });
+        dispatch({
+          type: "QUESTION_READ",
+          fen: turn.fen,
+          question: toRead,
+          lines: found,
+        });
       }
     };
     read();
     return () => {
       cancelled = true;
     };
-  }, [candidate, turn.fen]);
+  }, [toRead, turn.fen]);
+
+  // The best moves, once the learner asks. Not while a proposal is on the
+  // table: its check needs the engine, and the list isn't showing anyway.
+  const needsBest =
+    isReadingBest(turn) && ["choosing", "challenged"].includes(turn.stage);
+  useEffect(() => {
+    if (!needsBest) return undefined;
+    let cancelled = false;
+    const read = async () => {
+      let moves = [];
+      try {
+        moves = await readBestMoves(analyze, {
+          fen: turn.fen,
+          pgn: gameReference.current.pgn(),
+          lines: turn.lines ?? [],
+        });
+      } catch (error) {
+        if (!cancelled) console.error("Couldn't check the best moves:", error);
+      }
+      if (!cancelled) dispatch({ type: "BEST_READ", fen: turn.fen, moves });
+    };
+    read();
+    return () => {
+      cancelled = true;
+    };
+  }, [needsBest, turn.fen, turn.lines]);
 
   // Check a proposal as soon as it is made. By the time the learner confirms,
   // the answer is usually ready. Nothing on screen shows that it is.
@@ -375,7 +393,7 @@ const useCoachedGame = () => {
       const position = { fen: turn.fen, move: proposal };
       let result;
       try {
-        result = await checkMove({
+        result = await checkMove(analyze, {
           ...position,
           pgn: gameReference.current.pgn(),
           lines,
@@ -504,6 +522,8 @@ const useCoachedGame = () => {
     () => dispatch({ type: "STARTERS_HIDDEN" }),
     [],
   );
+  const askBest = useCallback(() => dispatch({ type: "BEST_ASKED" }), []);
+  const hideBest = useCallback(() => dispatch({ type: "BEST_HIDDEN" }), []);
   const skip = useCallback(() => dispatch({ type: "SKIPPED" }), []);
 
   // ── Proposing a move ─────────────────────────────────────────────────────
@@ -627,6 +647,11 @@ const useCoachedGame = () => {
     starters: visibleStarters(turn),
     askWhere,
     hideStarters,
+    canAskBest: canAskBest(turn),
+    isReadingBest: isReadingBest(turn),
+    bestMoves: visibleBestMoves(turn),
+    askBest,
+    hideBest,
     question,
     pickSquare,
     pickMove,

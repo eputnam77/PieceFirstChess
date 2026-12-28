@@ -185,6 +185,12 @@ const better = (check) => {
     : `${check.bestSan} was stronger${reason}.`;
 };
 
+/** What a sound move is good for, if there is something to say. */
+const itDoes = ({ isBest, idea, bestIdea }) => {
+  const found = isBest ? (bestIdea ?? idea) : idea;
+  return found ? `It ${found.text}.` : null;
+};
+
 /** The verdict on the move that was played, without mentioning earlier tries. */
 const judge = (check) => {
   if (check.ending === "checkmate") {
@@ -197,8 +203,7 @@ const judge = (check) => {
     return { tone: "neutral", parts: ["That was your only legal move."] };
   }
   if (check.isBest) {
-    const reason = check.bestIdea && `It ${check.bestIdea.text}.`;
-    return { tone: "good", parts: ["That's the best move.", reason] };
+    return { tone: "good", parts: ["That's the best move.", itDoes(check)] };
   }
   if (check.cpLoss <= NEAR_BEST_CP) {
     // "Strong move" just before being mated is true only on paper.
@@ -208,7 +213,10 @@ const judge = (check) => {
         parts: ["It's a hard position. Nothing was much better."],
       };
     }
-    return { tone: "good", parts: ["Strong move, about as good as any."] };
+    return {
+      tone: "good",
+      parts: ["Strong move, about as good as any.", itDoes(check)],
+    };
   }
   if (check.ending) {
     return { tone: "bad", parts: ["That's a draw.", better(check)] };
@@ -225,7 +233,7 @@ const judge = (check) => {
     };
   }
   if (check.verdict === "Good") {
-    return { tone: "good", parts: ["Good move."] };
+    return { tone: "good", parts: ["Good move.", itDoes(check)] };
   }
   if (check.verdict === "Inaccuracy") {
     // "Playable" would sit badly beside "wins your knight".
@@ -313,7 +321,8 @@ export const buildFeedback = (attempts, prediction = null, knownTerms = []) => {
     shouldChallenge(first) &&
     !shouldChallenge(played);
   if (recovered && played.cpLoss !== null) {
-    parts.unshift("Good second look.");
+    // Looking the answer up is not a second look.
+    if (!played.isShown) parts.unshift("Good second look.");
     parts.push(avoided(first));
   }
   if (prediction) parts.push(prediction);
@@ -325,7 +334,7 @@ export const buildFeedback = (attempts, prediction = null, knownTerms = []) => {
     text,
     term: newTerm(
       text,
-      [played.replyIdea, played.bestIdea, first.replyIdea],
+      [played.idea, played.replyIdea, played.bestIdea, first.replyIdea],
       knownTerms,
     ),
   };

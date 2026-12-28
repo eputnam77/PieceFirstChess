@@ -256,52 +256,115 @@ const Challenged = ({ challenge, onInsist }) => (
   </div>
 );
 
-/** For when the learner is stuck: pieces to look at, but not which is best. */
-const Starters = ({ starters, skipsQuestions, onAsk, onHide }) =>
-  starters ? (
-    <div
-      className="rounded-md border border-purple-500/50 bg-purple-500/10 p-3"
-      data-testid="starters"
-    >
-      <p className="text-sm font-medium">
-        {starters.length > 1
-          ? "Take a look at these pieces:"
-          : "Only one of your pieces can move:"}
+/** Pieces to look at, but not which is best. */
+const Starters = ({ starters, onHide }) => (
+  <div
+    className="rounded-md border border-purple-500/50 bg-purple-500/10 p-3"
+    data-testid="starters"
+  >
+    <p className="text-sm font-medium">
+      {starters.length > 1
+        ? "Take a look at these pieces:"
+        : "Only one of your pieces can move:"}
+    </p>
+    <ul className="mt-1 space-y-0.5 text-sm">
+      {starters.map(({ square, name, fact }) => (
+        <li key={square}>
+          {name} <span className="text-muted-foreground">{fact}</span>
+        </li>
+      ))}
+    </ul>
+    {starters.length > 1 && (
+      <p className="mt-2 text-xs text-muted-foreground">
+        Where could each one go, and what would they do about it?
       </p>
-      <ul className="mt-1 space-y-0.5 text-sm">
-        {starters.map(({ square, name, fact }) => (
-          <li key={square}>
-            {name} <span className="text-muted-foreground">{fact}</span>
-          </li>
-        ))}
-      </ul>
-      {starters.length > 1 && (
-        <p className="mt-2 text-xs text-muted-foreground">
-          Where could each one go, and what would they do about it?
-        </p>
+    )}
+    <Button
+      className="mt-2"
+      size="sm"
+      variant="outline"
+      aria-label="Hide these pieces"
+      onClick={onHide}
+    >
+      Hide
+    </Button>
+  </div>
+);
+
+/** The answer, with a reason for each move that has one. */
+const BestMoves = ({ moves, onHide }) => (
+  <div
+    className="rounded-md border border-emerald-500/50 bg-emerald-500/10 p-3"
+    data-testid="best-moves"
+  >
+    <p className="text-sm font-medium">
+      {moves.length > 0
+        ? "The best moves here:"
+        : "I couldn't check the best moves this time."}
+    </p>
+    <ul className="mt-1 space-y-0.5 text-sm">
+      {moves.map(({ uci, san, isBest, why }) => (
+        <li key={uci}>
+          <span className="font-medium">{san}</span> ({isBest ? "best" : "good"}
+          ){why && <span className="text-muted-foreground">: it {why}</span>}
+        </li>
+      ))}
+    </ul>
+    {moves.length > 0 && (
+      <p className="mt-2 text-xs text-muted-foreground">
+        Can you see why? Make one of them on the board, or choose your own.
+      </p>
+    )}
+    <Button
+      className="mt-2"
+      size="sm"
+      variant="outline"
+      aria-label="Hide the best moves"
+      onClick={onHide}
+    >
+      Hide
+    </Button>
+  </div>
+);
+
+/** For when the learner is stuck: a clue first, or the answer. */
+const Help = ({
+  starters,
+  onAskWhere,
+  onHideStarters,
+  canAskBest,
+  bestMoves,
+  isReadingBest,
+  onAskBest,
+  onHideBest,
+  skipsQuestions,
+}) => (
+  <div className="space-y-2">
+    {starters && <Starters starters={starters} onHide={onHideStarters} />}
+    {bestMoves && <BestMoves moves={bestMoves} onHide={onHideBest} />}
+    {isReadingBest && (
+      <p className="text-sm text-muted-foreground">Checking the best moves…</p>
+    )}
+    <div className="flex flex-wrap gap-2">
+      {!starters && !bestMoves && (
+        <Button size="sm" variant="outline" onClick={onAskWhere}>
+          Give me a clue
+        </Button>
       )}
-      <Button
-        className="mt-2"
-        size="sm"
-        variant="outline"
-        aria-label="Hide these pieces"
-        onClick={onHide}
-      >
-        Hide
-      </Button>
-    </div>
-  ) : (
-    <div className="space-y-1">
-      <Button size="sm" variant="outline" onClick={onAsk}>
-        Where do I start?
-      </Button>
-      {skipsQuestions && (
-        <p className="text-xs text-muted-foreground">
-          Skips this turn&apos;s questions and shows you pieces to look at.
-        </p>
+      {canAskBest && !bestMoves && !isReadingBest && (
+        <Button size="sm" variant="outline" onClick={onAskBest}>
+          Show best moves
+        </Button>
       )}
     </div>
-  );
+    {!starters && !bestMoves && !isReadingBest && (
+      <p className="text-xs text-muted-foreground">
+        A clue shows where to look. Best moves shows the answer.
+        {skipsQuestions && " Either one skips this turn's questions."}
+      </p>
+    )}
+  </div>
+);
 
 const Promotion = ({ onChoose, onCancel }) => (
   <div className="space-y-3">
@@ -351,6 +414,11 @@ const CoachPanel = ({
   starters,
   onAskWhere,
   onHideStarters,
+  canAskBest,
+  isReadingBest,
+  bestMoves,
+  onAskBest,
+  onHideBest,
   isGameOver,
   isReviewing,
   onExitReview,
@@ -475,11 +543,16 @@ const CoachPanel = ({
         )}
         {renderPrompt()}
         {canAskWhere && !promotion && !isReviewing && !isGameOver && (
-          <Starters
+          <Help
             starters={starters}
+            onAskWhere={onAskWhere}
+            onHideStarters={onHideStarters}
+            canAskBest={canAskBest}
+            bestMoves={bestMoves}
+            isReadingBest={isReadingBest}
+            onAskBest={onAskBest}
+            onHideBest={onHideBest}
             skipsQuestions={question && question.kind !== "candidates"}
-            onAsk={onAskWhere}
-            onHide={onHideStarters}
           />
         )}
       </div>

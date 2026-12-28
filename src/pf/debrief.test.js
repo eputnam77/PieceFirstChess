@@ -157,10 +157,30 @@ describe("debriefOf", () => {
     expect(debriefOf([worse], "a", history).moments[0].kind).toBe("mistake");
   });
 
-  it("counts the questions and how often they asked where to start", () => {
+  it("doesn't credit a move that was looked up", () => {
+    const shown = { ...sound, uci: "d2d4", san: "e4", isShown: true };
+    const best = { ...shown, verdict: "Brilliant", cpLoss: 0, isBest: true };
+    const rows = [
+      row("a", 0, {
+        first: blunder,
+        final: shown,
+        tries: 2,
+        missedStep: "PF2",
+      }),
+      row("a", 2, { first: best, final: best, hasReason: true }),
+    ];
+    const { moments } = debriefOf(rows, "a", history);
+    expect(moments.map(({ kind }) => kind)).toEqual(["helped"]);
+  });
+
+  it("counts the questions and how often they asked for help", () => {
     const rows = [
       row("before", 0, { askedWhere: true }),
-      row("a", 0, { ...answered("PF2", "right"), askedWhere: true }),
+      row("a", 0, {
+        ...answered("PF2", "right"),
+        askedWhere: true,
+        askedBest: true,
+      }),
       row("a", 2, { ...missed("PF2"), ...answered("PF2", "wrong") }),
       row("a", 4, answered("PF1", "skipped")),
     ];
@@ -174,8 +194,8 @@ describe("debriefOf", () => {
     });
     expect(debrief).toMatchObject({
       skipped: 1,
-      askedWhere: { times: 1, turns: 3 },
-      askedWhereBefore: { times: 1, turns: 1 },
+      help: { clues: 1, bestMoves: 1, turns: 3 },
+      helpBefore: { clues: 1, bestMoves: 0, turns: 1 },
     });
   });
 

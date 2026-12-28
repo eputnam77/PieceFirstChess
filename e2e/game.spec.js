@@ -161,6 +161,19 @@ test.describe("on a phone", () => {
   const box = (locator) => locator.boundingBox();
   const scrollTop = (page) => page.evaluate(() => globalThis.scrollY);
 
+  test("the best moves fit, and leave the board where it was", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const before = await box(page.getByTestId("board"));
+    await askForBest(page);
+    expect(await box(page.getByTestId("board"))).toEqual(before);
+    const list = await box(page.getByTestId("best-moves"));
+    expect(list.x + list.width).toBeLessThanOrEqual(402);
+    expect(await scrollTop(page)).toBe(0);
+    await expect(listed(page).first()).toBeInViewport();
+  });
+
   test("the board fills the screen, with the coach under it", async ({
     page,
   }) => {
@@ -419,20 +432,85 @@ test("a stuck learner is shown pieces, not moves", async ({ page }) => {
   await fixRandom(page, 0);
   await page.goto("/");
   await expect(page.getByTestId("question")).toBeVisible();
-  await button(page, "Where do I start?").click();
+  await button(page, "Give me a clue").click();
   await expect(page.getByTestId("question")).toHaveCount(0);
   const starters = page.getByTestId("starters");
   await expect(starters.getByRole("listitem")).toHaveCount(3);
-  await expect(button(page, "Where do I start?")).toHaveCount(0);
+  await expect(button(page, "Give me a clue")).toHaveCount(0);
   await button(page, "Hide these pieces").click();
   await expect(starters).toHaveCount(0);
-  await button(page, "Where do I start?").click();
+  await button(page, "Give me a clue").click();
   await expect(starters.getByRole("listitem")).toHaveCount(3);
   // The help goes away once a move is on the table, and nothing was played.
   await square(page, "e2").click();
   await square(page, "e4").click();
   await expect(starters).toHaveCount(0);
   await expect(page.getByText("No moves yet")).toBeVisible();
+});
+
+const listed = (page) => page.getByTestId("best-moves").getByRole("listitem");
+
+/** Ask for the best moves, and return the first as squares and a name. */
+const askForBest = async (page) => {
+  await button(page, "Show best moves").click();
+  await expect(listed(page).first()).toBeVisible({ timeout: 15_000 });
+  const text = await listed(page).first().textContent();
+  const [san] = text.split(" (");
+  const game = new Chess();
+  const saved = await readAutosave(page);
+  if (saved?.pgn) game.loadPgn(saved.pgn);
+  return game.move(san);
+};
+
+/** The turns saved for the review. */
+const savedTurns = (page) =>
+  page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        const open = indexedDB.open("piecefirst-training");
+        open.onsuccess = () => {
+          const database = open.result;
+          const [store] = database.objectStoreNames;
+          const all = database.transaction(store).objectStore(store).getAll();
+          all.onsuccess = () => {
+            database.close();
+            resolve(all.result);
+          };
+        };
+      }),
+  );
+
+test("the best moves are shown only when asked for, and never challenged", async ({
+  page,
+}) => {
+  await fixRandom(page, 0);
+  await page.goto("/");
+  await expect(page.getByTestId("question")).toBeVisible();
+  await expect(listed(page)).toHaveCount(0);
+
+  // Asking skips the questions left, and says why the moves are good.
+  const move = await askForBest(page);
+  await expect(page.getByTestId("question")).toHaveCount(0);
+  await expect(listed(page).first()).toContainText("(best): it ");
+  expect(await listed(page).count()).toBeLessThanOrEqual(3);
+  await button(page, "Hide the best moves").click();
+  await expect(listed(page)).toHaveCount(0);
+  await button(page, "Show best moves").click();
+  await expect(listed(page).first()).toBeVisible();
+  await expect(page.getByText("No moves yet")).toBeVisible();
+
+  // The learner still makes the move, and it is graded as it was labeled.
+  await page.locator(`[data-square="${move.from}"]`).click();
+  await page.locator(`[data-square="${move.to}"]`).click();
+  await expect(listed(page)).toHaveCount(0);
+  await button(page, "Play it").click();
+  await expect(page.getByText(/That's the best move\./)).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(page.getByTestId("challenge")).toHaveCount(0);
+  await expect
+    .poll(async () => (await savedTurns(page)).at(-1))
+    .toMatchObject({ askedBest: true, final: { isShown: true } });
 });
 
 test("a game can be followed by ear, or muted", async ({ page }) => {

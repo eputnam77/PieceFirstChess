@@ -6,3 +6,4 @@ dist/index.html
 build/
 test-results/
 playwright-report/
+.audit/

@@ -7,8 +7,10 @@ import {
   canPropose,
   currentQuestion,
   initialTurn,
-  replyToRead,
+  isReadingBest,
+  questionToRead,
   turnReducer,
+  visibleBestMoves,
   visibleStarters,
 } from "@pf/turn-machine.js";
 
@@ -143,7 +145,16 @@ describe("questions before the move", () => {
     const second = run([{ type: "ANSWERED_NONE" }], first);
     expect(second.response.result).toBe("right");
     expect(currentQuestion(second).step).toBe("PF5");
-    const ready = run([pick("b1")], second);
+    // Advice waits for the engine too.
+    const lines = [{ pv: ["b1c3"], scoreCp: 0, isMate: false }];
+    const read = {
+      type: "QUESTION_READ",
+      fen: FEN,
+      question: questionToRead(second),
+      lines,
+    };
+    const ready = run([pick("b1"), read], second);
+    expect(ready.response.text).toContain("I agree");
     expect(ready.stage).toBe("choosing");
     expect(ready.answers.map(({ step, result }) => [step, result])).toEqual([
       ["PF2", "right"],
@@ -174,14 +185,21 @@ describe("questions before the move", () => {
     );
     const first = run([{ type: "SUBMITTED" }], named);
     expect(currentQuestion(first).text).toContain("e4");
-    expect(replyToRead(first).move.uci).toBe("e2e4");
+    expect(questionToRead(first).move.uci).toBe("e2e4");
 
     const e5 = move("e7e5", "e5");
     const waiting = run([pick(e5)], first);
     expect(waiting.pendingAnswer).not.toBeNull();
     const lines = [{ pv: ["e7e5"], scoreCp: 0, isMate: false }];
     const second = run(
-      [{ type: "REPLIES_READ", fen: FEN, uci: "e2e4", lines }],
+      [
+        {
+          type: "QUESTION_READ",
+          fen: FEN,
+          question: currentQuestion(waiting),
+          lines,
+        },
+      ],
       waiting,
     );
     expect(second.answers.at(-1).result).toBe("right");
@@ -340,6 +358,63 @@ describe("asking where to start", () => {
     expect(run([...start, propose(E4), stuck]).starters).toBeNull();
     const next = run([...start, stuck, { type: "WAIT" }]);
     expect(next.starters).toBeNull();
+  });
+});
+
+describe("asking for the best moves", () => {
+  const ask = { type: "BEST_ASKED" };
+  const shown = [{ ...E4, isBest: true, why: null }];
+  const ready = { type: "BEST_READ", fen: FEN, moves: shown };
+
+  it("shows nothing until asked, then waits for the check", () => {
+    const choosing = run(start);
+    expect(visibleBestMoves(run([ready], choosing))).toBeNull();
+    const asked = run([ask], choosing);
+    expect(isReadingBest(asked)).toBe(true);
+    expect(visibleBestMoves(asked)).toBeNull();
+    const seen = run([ready], asked);
+    expect(isReadingBest(seen)).toBe(false);
+    expect(visibleBestMoves(seen)).toBe(shown);
+    expect(visibleBestMoves(run([{ type: "BEST_HIDDEN" }], seen))).toBeNull();
+  });
+
+  it("skips the questions left, including naming candidates", () => {
+    const asking = run([
+      start[0],
+      {
+        type: "READ",
+        fen: FEN,
+        lines: [],
+        questions: [buildQuestion("PF6", { fen: FEN })],
+      },
+    ]);
+    const asked = run([ask], asking);
+    expect(asked).toMatchObject({ stage: "choosing", questions: [] });
+    expect(asked.answers).toMatchObject([{ step: "PF6", result: "skipped" }]);
+  });
+
+  it("helps after a challenge, and knows the move was looked up", () => {
+    const playing = run([
+      ...start,
+      ...tryBad(F3),
+      ask,
+      ready,
+      propose(E4),
+      checked(priced(E4)),
+      confirm,
+    ]);
+    expect(playing.attempts.map(({ isShown }) => isShown)).toEqual([
+      false,
+      true,
+    ]);
+    const { feedback } = run([{ type: "PLAYED" }], playing);
+    expect(feedback.text).not.toContain("Good second look");
+  });
+
+  it("does nothing with a move on the table, and is forgotten next turn", () => {
+    expect(run([...start, propose(E4), ask]).hasAskedBest).toBe(false);
+    const next = run([...start, ask, ready, { type: "WAIT" }]);
+    expect(next).toMatchObject({ hasAskedBest: false, bestMoves: null });
   });
 });
 

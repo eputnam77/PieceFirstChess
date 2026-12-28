@@ -19,6 +19,7 @@ const KEPT = [
   "changesNothing",
   "bestSan",
   "replySan",
+  "isShown",
 ];
 const summarize = (check) =>
   Object.fromEntries(KEPT.map((key) => [key, check[key] ?? null]));
@@ -59,7 +60,8 @@ export const recordTurn = (turn, { gameId, ply, at }) => {
       result: result === "pending" ? prediction : result,
     })),
     askedWhere: turn.starters !== null,
-    hasReason: Boolean(final.bestIdea),
+    askedBest: turn.hasAskedBest,
+    hasReason: Boolean(final.bestIdea ?? final.idea),
     tone: feedback.tone,
     text: feedback.text,
   };

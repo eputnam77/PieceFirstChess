@@ -268,9 +268,17 @@ export class StockfishEngine {
    *   set alone (`depth = 0`) for a purely time-boxed search. Callers driving
    *   an interactive board must set this — see `analysisBudget()` in
    *   `src/pf/verdict.js`, which owns every budget in the app.
+   * @param {string[]} [moves] look only at these moves, in UCI
    * @returns {Promise<{ lines, bestMove, scoreCp, isMate, mateIn, pv }>} analysis result with multiple lines and best move
    */
-  async analyze(fen, depth = 18, multiPV = 3, timeoutMs = 0, movetimeMs = 0) {
+  async analyze(
+    fen,
+    depth = 18,
+    multiPV = 3,
+    timeoutMs = 0,
+    movetimeMs = 0,
+    moves = [],
+  ) {
     await this._acquire();
 
     return new Promise((resolve, reject) => {
@@ -296,6 +304,8 @@ export class StockfishEngine {
       const limits = [
         depth > 0 ? `depth ${depth}` : null,
         movetimeMs > 0 ? `movetime ${movetimeMs}` : null,
+        // Last, because the engine reads everything after it as moves.
+        moves.length > 0 ? `searchmoves ${moves.join(" ")}` : null,
       ].filter(Boolean);
       this._worker.postMessage(
         limits.length > 0 ? `go ${limits.join(" ")}` : "go depth 18",

@@ -260,9 +260,17 @@ describe("every budget the app asks for exists", () => {
       )) {
         asked.add(key);
       }
+      // `coach-reads.js` names its budgets as `analyze(fen, "turnRead")`.
+      if (file.endsWith("coach-reads.js")) {
+        for (const [, key] of source.matchAll(
+          /["'](\w+(?:Read|Check|Moves))["']/g,
+        )) {
+          asked.add(key);
+        }
+      }
     }
 
-    expect(asked.size).toBeGreaterThan(0);
+    expect(asked.size).toBe(Object.keys(ANALYSIS_BUDGETS).length);
     for (const key of asked) {
       expect(
         Object.keys(ANALYSIS_BUDGETS),

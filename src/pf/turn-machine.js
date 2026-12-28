@@ -20,7 +20,11 @@ import {
   MAX_CHALLENGES,
   shouldChallenge,
 } from "@pf/challenge.js";
-import { buildReplyQuestion, gradeAnswer } from "@pf/questions.js";
+import {
+  buildReplyQuestion,
+  gradeAnswer,
+  movesToWeigh,
+} from "@pf/questions.js";
 import { startersFor } from "@pf/starters.js";
 
 export const initialTurn = Object.freeze({
@@ -40,8 +44,8 @@ export const initialTurn = Object.freeze({
   draft: [],
   /** An answer waiting for the engine before it can be judged. */
   pendingAnswer: null,
-  /** Engine lines after each candidate move, by UCI. */
-  replies: {},
+  /** Engine lines an answer is judged against, by {@link readKey}. */
+  reads: {},
   /** What the coach said about the last answer. */
   response: null,
   /** Every question asked this turn: { step, kind, result, answer }. */
@@ -53,6 +57,12 @@ export const initialTurn = Object.freeze({
   starters: null,
   /** Put away by the learner. `starters` stays, as the record of asking. */
   areStartersHidden: false,
+
+  /** Whether the learner asked for the best moves this turn. */
+  hasAskedBest: false,
+  /** The moves to show, from `bestMovesFor`. Null until they are ready. */
+  bestMoves: null,
+  areBestMovesHidden: false,
 
   /** The move on the table: { uci, san, from, to }. */
   proposal: null,
@@ -101,10 +111,30 @@ export const canAskWhere = (turn) =>
 export const visibleStarters = (turn) =>
   isChoosingMoves(turn) && !turn.areStartersHidden ? turn.starters : null;
 
-/** The candidate whose replies the engine should be searching, or null. */
-export const replyToRead = (turn) => {
+/** Whether "Show best moves" is on offer. The same times as the clue. */
+export const canAskBest = canAskWhere;
+
+/** Whether the best moves have been asked for and are still being checked. */
+export const isReadingBest = (turn) =>
+  turn.hasAskedBest && !turn.bestMoves && canPropose(turn);
+
+/** The best moves to show now, or null. */
+export const visibleBestMoves = (turn) =>
+  (turn.stage === "choosing" || turn.stage === "challenged") &&
+  !turn.areBestMovesHidden
+    ? turn.bestMoves
+    : null;
+
+const needsRead = (question) =>
+  question?.kind === "reply" || movesToWeigh(question ?? {}).length > 0;
+
+/** Names the search a question's answer is judged against. */
+const readKey = (question) => question.move?.uci ?? question.step;
+
+/** The question the engine should be searching for, or null. */
+export const questionToRead = (turn) => {
   const question = turn.stage === "asking" ? turn.questions[0] : null;
-  return question?.kind === "reply" && !turn.replies[question.move.uci]
+  return needsRead(question) && !turn.reads[readKey(question)]
     ? question
     : null;
 };
@@ -135,11 +165,14 @@ const advance = (state, { result, answer = null, text = null, added = [] }) => {
 
 const answerQuestion = (state, answer) => {
   const [question] = state.questions;
-  if (question.kind === "reply" && !state.replies[question.move.uci]) {
-    return { ...state, pendingAnswer: answer };
-  }
+  if (questionToRead(state)) return { ...state, pendingAnswer: answer };
+  const read = state.reads[readKey(question)] ?? [];
+  // Advice compares moves with the best in the position, which may not be
+  // among the ones weighed.
   const lines =
-    question.kind === "reply" ? state.replies[question.move.uci] : [];
+    question.kind === "reply" || read.length === 0
+      ? read
+      : [...read, ...(state.lines ?? [])];
   const added =
     question.kind === "candidates"
       ? answer.items
@@ -181,11 +214,20 @@ const sameItem = (a, b) => (a.uci ?? a) === (b.uci ?? b);
 
 // ── The move ─────────────────────────────────────────────────────────────────
 
+/** Whether the proposal is one of the best moves the learner was shown. */
+const isShown = ({ bestMoves, proposal }) =>
+  bestMoves?.some(({ uci }) => uci === proposal.uci) ?? false;
+
 /** Challenge the confirmed move, or let it through. */
 const settle = (state) => {
   const attempts = [
     ...state.attempts,
-    { ...state.check, reason: state.reason, said: state.said },
+    {
+      ...state.check,
+      reason: state.reason,
+      said: state.said,
+      isShown: isShown(state),
+    },
   ];
   const checked = { ...state, attempts };
   if (attempts.length > MAX_CHALLENGES || !shouldChallenge(state.check)) {
@@ -296,14 +338,39 @@ const handlers = {
       : state;
   },
 
-  /** The engine has read the replies to one candidate. */
-  REPLIES_READ: (state, { fen, uci, lines }) => {
+  /** The engine has read what one question's answer depends on. */
+  QUESTION_READ: (state, { fen, question, lines }) => {
     if (fen !== state.fen) return state;
-    const read = { ...state, replies: { ...state.replies, [uci]: lines } };
+    const key = readKey(question);
+    const read = { ...state, reads: { ...state.reads, [key]: lines } };
+    const current = currentQuestion(state);
     const isWaiting =
-      state.pendingAnswer && currentQuestion(state)?.move?.uci === uci;
+      state.pendingAnswer && current && readKey(current) === key;
     return isWaiting ? answerQuestion(read, state.pendingAnswer) : read;
   },
+
+  /**
+   * "Show best moves". During a question it skips the ones left: there is no
+   * point in asking what the learner is about to be told.
+   */
+  BEST_ASKED: (state) => {
+    if (!canAskBest(state)) return state;
+    const asked = { ...state, hasAskedBest: true, areBestMovesHidden: false };
+    return state.stage === "asking"
+      ? {
+          ...advance(asked, { result: "skipped" }),
+          stage: "choosing",
+          questions: [],
+        }
+      : asked;
+  },
+
+  BEST_READ: (state, { fen, moves }) =>
+    fen === state.fen && state.hasAskedBest
+      ? { ...state, bestMoves: moves }
+      : state,
+
+  BEST_HIDDEN: (state) => ({ ...state, areBestMovesHidden: true }),
 
   /**
    * "Where do I start?" During a question, it skips the ones left, so the pieces

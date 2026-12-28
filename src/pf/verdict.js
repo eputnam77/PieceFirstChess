@@ -255,16 +255,25 @@ export const ANALYSIS_BUDGETS = Object.freeze({
    * The position on the learner's turn. Several lines, because the same search
    * prices the move they go on to propose when it is one of them.
    */
-  turnRead: { depth: 12, multiPV: 3, movetimeMs: 1_500, timeoutMs: 10_000 },
+  turnRead: { depth: 16, multiPV: 3, movetimeMs: 1_500, timeoutMs: 10_000 },
 
   /** The position after a proposed move that `turnRead` did not cover. */
-  moveCheck: { depth: 12, multiPV: 1, movetimeMs: 1_000, timeoutMs: 10_000 },
+  moveCheck: { depth: 16, multiPV: 1, movetimeMs: 1_000, timeoutMs: 10_000 },
 
   /**
    * The opponent's replies to a move the learner is asked about. Several lines,
    * because a reply nearly as good as the best one is a right answer too.
    */
   replyRead: { depth: 12, multiPV: 4, movetimeMs: 1_200, timeoutMs: 10_000 },
+
+  /** A second, deeper look at the few moves about to be shown as the best. */
+  bestMoves: { depth: 20, multiPV: 3, movetimeMs: 2_000, timeoutMs: 10_000 },
+
+  /**
+   * Pawn breaks, or moves of the pieces PF5 might name. Enough lines that a
+   * sound one is not crowded out by the others.
+   */
+  adviceRead: { depth: 14, multiPV: 8, movetimeMs: 1_200, timeoutMs: 10_000 },
 });
 
 /**

@@ -16,6 +16,8 @@ export default [
       "**/src/services/mock/**",
       "**/.github/**",
       "**/public/**",
+      // Built by `npm run audit:coach`.
+      "**/.audit/**",
     ],
   },
 

@@ -105,7 +105,9 @@ describe("explainMove", () => {
 
     it("an even trade, or a capture that is about to be undone", () => {
       const fen = "4k3/8/4p3/3n4/2B5/8/8/4K3 w - - 0 1";
-      expect(explain(fen, "c4d5 e6d5", -200)).toBeNull();
+      expect(explain(fen, "c4d5 e6d5", -200)).toBe(
+        "trades your bishop for their knight",
+      );
       expect(explain(fen, "c4d5", 200)).toBeNull();
     });
 

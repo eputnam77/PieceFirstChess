@@ -22,7 +22,7 @@ Rules for new work:
 - Built-in coaching must work with no API key. Stockfish and the board detectors decide what is true.
 - The coach marks an answer wrong only when it can prove it.
 - A proposed move never touches the live game, and nothing about the evaluation shows before the
-  move is played.
+  move is played, unless the learner asks for the best moves.
 - Anything removed is in the `pre-coach-pivot` git tag, for example
   `git show pre-coach-pivot:src/hooks/use-commit-gate.js`.
 
@@ -35,8 +35,13 @@ npm run lint              # eslint; lint:fix to apply fixes
 npm run test:run          # vitest once; npm test to watch
 npx vitest run path/to/file.test.js
 npm run test:e2e          # plays real games in a browser; starts the dev server if needed
+npm run audit:coach       # plays games and checks what the coach says against full Stockfish (minutes)
 npx playwright test --grep-invert @slow   # skip the two full-length games (over a minute)
 ```
+
+After changing a detector, a reason, a search or a budget, run `audit:coach` and compare the table with the
+one in the plan. `--replay` checks the same positions again; `--samples 50` prints explanations to read,
+which finds wrong lessons that the numbers miss. Add `--turns 700` before trusting a small percentage.
 
 Unit tests sit beside the source and run in `happy-dom`. ESLint ignores `*.test.{js,jsx}`. CI runs
 lint, unit tests and the build, not the browser tests: run those before calling a phase done.
@@ -65,7 +70,8 @@ waiting -> reading -> asking -> choosing -> verifying -> proposed -> checking
 - The hook's effects do the work: read the position and pick questions when the turn starts, search
   a candidate's replies while the learner answers, check a proposal as soon as it is made, and call `playMove` only in the "playing" stage.
 - `check` may be filled in before the learner confirms. **Never render it.** That includes its `bestIdea` and
-  `replyIdea`. The screen may show only the question, `response`, `proposal`, `challenge` and `feedback`. PF7's answer is judged in
+  `replyIdea`. The screen may show only the question, `response`, `proposal`, `challenge` and `feedback`, plus
+  `bestMoves` once the learner has asked for them. PF7's answer is judged in
   the feedback for the same reason.
 - A question's `fen` can differ from the game's: after a proposed move, or with the opponent to
   move. The board shows it, labeled as a "what if". It never reaches `gameReference`.
@@ -91,8 +97,13 @@ waiting -> reading -> asking -> choosing -> verifying -> proposed -> checking
 - `src/pf/exchange.js`: plays out all the captures on a square, to tell what can really be won.
 - `src/pf/tactics.js`: forks, pins and skewers as geometry. `explain.js` decides if they are real.
 - `src/pf/questions.js`: builds each step's question and judges the answer. "Wrong" needs proof;
-  PF4, PF4.5 and PF5 only give advice.
-- `src/pf/starters.js`: "Where do I start?" Three pieces to look at, with one fact each. Never say or
+  PF4, PF4.5 and PF5 only give advice. PF4 and PF5 suggest only moves the engine calls sound.
+- `src/pf/reasons.js`: the same, for quiet moves. Used only for the learner's own and better moves.
+- `src/pf/best-moves.js`: "Show best moves". Two searches must agree before a move is shown, and a shown
+  move must never be challenged.
+- `src/pf/coach-reads.js`: every search the coach makes, given an `analyze` function. The app and the audit
+  both use it, so change a search here, not in the hook.
+- `src/pf/starters.js`: "Give me a clue". Three pieces to look at, with one fact each. Never say or
   hint which has the best move.
 - `src/pf/plain-words.js`: matches a typed sentence to moves or pieces, or to nothing when
   unsure. For the learner's own moves it never says which ones fit, since that is the answer.
@@ -158,8 +169,8 @@ waiting -> reading -> asking -> choosing -> verifying -> proposed -> checking
   to satisfy stricter defaults.
 - **Never merge `upstream/main`.** This began as a fork of Chess King and has diverged. See `MERGE-NOTES.md`.
 - When a change touches 3+ files, use Plan Mode (`Shift+Tab`) before implementing.
-- Pushing `main` deploys to GitHub Pages only when the repository variable `PUBLISH_PAGES` is `true`
-  (currently off). The README has the steps to go live.
+- Pushing `main` deploys to GitHub Pages only when the repository variable `PUBLISH_PAGES` is `true`,
+  and it is. **Pushing `main` publishes the site.**
 
 ## Docs
 

@@ -75,6 +75,14 @@ const startersText = (starters) => {
     : `Only one of your pieces can move. ${pieces}`;
 };
 
+const bestMovesText = (moves) =>
+  moves
+    .map(
+      ({ san, isBest, why }) =>
+        `${san} is ${isBest ? "best" : "good"}${why ? `: it ${why}` : ""}.`,
+    )
+    .join(" ");
+
 /**
  * Everything on screen worth saying, in reading order. A line's key stays the
  * same for as long as it is showing.
@@ -82,6 +90,7 @@ const startersText = (starters) => {
  * @param {object} shown.turn the turn state
  * @param {object|null} shown.question the question being asked
  * @param {object[]|null} shown.starters the pieces pointed at
+ * @param {object[]|null} [shown.bestMoves] the best moves, once asked for
  * @param {object|null} shown.promotion a promotion waiting for a piece
  * @param {{san: string, ply: number}|null} shown.theirMove the opponent's move,
  *   when it was the last one
@@ -90,7 +99,7 @@ const startersText = (starters) => {
  * @returns {Array<{key: string, text: string}>} the lines
  */
 export const spokenLines = (shown) => {
-  const { turn, starters, theirMove, result, focus } = shown;
+  const { turn, starters, bestMoves, theirMove, result, focus } = shown;
   const lines = [];
   const add = (kind, text, id = text) => {
     if (text) lines.push({ key: `${kind}|${id}`, text });
@@ -110,5 +119,6 @@ export const spokenLines = (shown) => {
   if (!result) add("response", turn.response?.text);
   add("prompt", promptText(shown));
   if (starters) add("starters", startersText(starters));
+  if (bestMoves) add("best", bestMovesText(bestMoves));
   return lines;
 };

@@ -16,10 +16,11 @@ The previous 18-step plan is retired: `git show pre-coach-pivot:docs/IMPLEMENTAT
 | 4. Explanations | Done 2026-12-28 |
 | 5. Voice | Done 2026-12-28 |
 | 6. Memory and debrief | Done 2026-12-28 |
+| 6b. Best moves and better reasons | Done 2026-12-28 |
 | 7. Optional AI and finish | **Next** |
 
 Work happens on the `coached-game` branch. Phase 2 is the first version fit to
-merge. Pushing `main` deploys the site only once publishing is turned on; see the README.
+merge. Pushing `main` publishes the site; see the README.
 
 ---
 
@@ -105,7 +106,7 @@ GPLv3 while this project is MIT. Everything here was written from scratch; keep 
 - A move is challenged even in a lost game if it loses a piece or walks into mate, and a better move
   doesn't.
 - Pawn breaks are asked about rarely.
-- "Where do I start?" (`starters.js`) highlights three pieces for a learner who is stuck. Phase 6
+- "Give me a clue" (`starters.js`) highlights three pieces for a learner who is stuck. Phase 6
   should save whether `starters` was used each turn, to show if it is needed less over time.
 
 ---
@@ -151,7 +152,44 @@ Every turn is saved in the `piecefirst-training` database, one row each (`turn-r
   turn played again replaces its row.
 - The debrief replaces the old report, and needs no engine. The accuracy scores, the graph and the
   opponent's mistakes went with it; they are in the git history (`src/lib/analyzer.js`).
-- It says how often "Where do I start?" was used, next to the game before.
+- It says how often each kind of help was used, next to the game before.
+
+---
+
+## Phase 6b: Best moves and better reasons (done)
+
+An audit of 44 simulated games found the coach's judgement sound and its teaching thin: it often gave no
+reason, and two of its questions gave advice Stockfish would reject. The audit is now `npm run audit:coach`.
+
+| | Before | After | Target |
+|---|---|---|---|
+| False alarms, in a live game | 0% | 0% | under 2% |
+| Blunders of 2+ pawns let through | 15% | 4% (2 of 53) | |
+| Best moves shown that are off by over half a pawn | | 2.2% | under 3% |
+| Best moves shown that are then challenged | | 0 | 0 |
+| Stronger move comes with a reason | 55% | **74%** | over 80% (missed) |
+| Best move played comes with a reason | 50% | 78% | |
+| Only "Good move" or "Strong move" | 35% | 8% | under 15% |
+| Suggested breaks that lose 1.5 pawns or more | 32% | 0.4% | under 3% |
+| PF5 piece with no sound move | 16% | 1.5% | under 3% |
+
+The target for reasons was missed. Most moves still without one are quiet king, pawn or knight moves whose
+point can't be proved from the board, and the coach says nothing about those.
+
+"Before" is 1,269 turns; "after" is 700 turns from 60 new games. The learner is simulated, so this shows that
+what the coach says is true, not that people learn from it.
+
+**Decisions made while building**
+
+- "Show best moves" searches only the candidates again, deeper. Without that second look, the second and third
+  moves were off by over half a pawn about one time in ten.
+- The move it calls "best" is the one the grading calls best, so the two never disagree.
+- PF4 and PF5 are judged with an engine search of just the moves they might suggest. When nothing is sound,
+  the coach says so instead of naming something.
+- Reading the explanations mattered as much as the numbers. A knight going from e1 to c2 "developed", and a
+  pawn move early on was praised for opening the queen's path. Neither was false by its test.
+- The turn's search went from depth 12 to 16. The 1.5 second cap is unchanged, so a slow phone may not
+  reach it.
 
 ---
 

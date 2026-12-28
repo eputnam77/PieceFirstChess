@@ -26,6 +26,7 @@
     "test:run": "vitest run",
     "test:ui": "vitest --ui --coverage.enabled=true",
     "test:e2e": "playwright test",
+    "audit:coach": "node tools/coach-audit.js",
     "test:e2e:ui": "playwright test --ui",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write \"src/**/*.{js,jsx,json,css}\"",

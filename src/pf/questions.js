@@ -24,6 +24,13 @@ import { candidateSpread, isAlreadyDecided } from "@pf/verdict.js";
 /** Whether a question about the opponent can be answered in plain words. */
 export const takesWords = ({ kind }) => kind === "reply" || kind === "plan";
 
+/** Up to here a move is sound enough to suggest: "Good" or better. */
+const SOUND_CP = 70;
+/** A piece with more moves than this is not badly placed. */
+const CRAMPED_MOVES = 4;
+/** From here on it is a mistake. */
+const COSTLY_CP = 150;
+
 /** What each protocol step is called on screen. */
 export const STEP_NAMES = Object.freeze({
   PF1: "What changed",
@@ -109,29 +116,57 @@ export const urgentThreats = (game) => {
   return [...mates, ...loose.flatMap(({ by }) => by)];
 };
 
-/**
- * PF5's answer for this position: the first rung of the handbook's ladder that
- * names a piece. A boxed-in queen in the opening is skipped, because Part V says
- * to develop the minor pieces before it.
- */
-const pieceToImprove = (game) =>
-  pf5Rungs(game).find(
-    ({ rung, square }) =>
-      square !== null &&
-      !(
-        rung === "trapped" &&
-        game.get(square).type === "q" &&
-        phaseOf(game) === "opening"
-      ),
-  ) ?? null;
+const toUci = ({ lan }) => lan;
 
-/** Whether this is a knight or bishop that could be developed right now. */
-const isUndeveloped = (game, square) => {
-  const { moves } = pf5Rungs(game).find(({ rung }) => rung === "undeveloped");
-  return (
-    ["n", "b"].includes(game.get(square)?.type) &&
-    game.moves({ square }).some((san) => moves.has(san))
+/**
+ * Pieces PF5 could name, in the order of the handbook's ladder, each with the
+ * moves that would improve it. A piece that can't move is left out: the advice
+ * has to be something the learner can act on.
+ * @param {object} game the position, learner to move
+ * @returns {Array<{square: string, rung: string, moves: string[]}>} UCI moves
+ */
+const piecesToImprove = (game) => {
+  const rungs = Object.fromEntries(
+    pf5Rungs(game).map((entry) => [entry.rung, entry]),
   );
+  const legal = game.moves({ verbose: true });
+  const found = new Map();
+  const add = (rung, square, moves) => {
+    if (square && moves.length > 0 && !found.has(square)) {
+      found.set(square, {
+        square,
+        rung,
+        moves: moves.map((move) => toUci(move)),
+      });
+    }
+  };
+  const movesFrom = (square) => legal.filter(({ from }) => from === square);
+
+  const { king, undeveloped } = rungs;
+  add(
+    "king",
+    king.square,
+    legal.filter(({ san }) => king.moves.has(san)),
+  );
+  // The ladder's own choice first, then the other knights and bishops at home.
+  add("undeveloped", undeveloped.square, movesFrom(undeveloped.square));
+  for (const { from, san, piece } of legal) {
+    if ("nb".includes(piece) && undeveloped.moves.has(san)) {
+      add("undeveloped", from, movesFrom(from));
+    }
+  }
+  // Then whatever has least to do. Early on, that is never a rook or the queen:
+  // the knights and bishops come first.
+  const kinds = phaseOf(game) === "opening" ? "nb" : "nbrq";
+  const cramped = [...new Set(legal.map(({ from }) => from))]
+    .map((square) => ({ square, count: movesFrom(square).length }))
+    .filter(
+      ({ square, count }) =>
+        kinds.includes(game.get(square).type) && count <= CRAMPED_MOVES,
+    )
+    .toSorted((a, b) => a.count - b.count || a.square.localeCompare(b.square));
+  for (const { square } of cramped) add("worst", square, movesFrom(square));
+  return [...found.values()];
 };
 
 const legalMoves = (game) => {
@@ -214,7 +249,7 @@ const builders = {
       noneLabel: "Nothing serious",
     },
   PF5: ({ game, fen }) =>
-    pieceToImprove(game) && {
+    piecesToImprove(game).length > 0 && {
       kind: "improve",
       fen,
       text: "Which of your pieces needs improving most?",
@@ -348,22 +383,66 @@ const gradeForcing = ({ kind, targets }, { items = [] }) => {
   return targets.length > 0 ? partial(text) : wrong(text);
 };
 
-const gradeBreak = ({ fen }, { none, items = [] }) => {
-  const breaks = [...pf4Candidates(new Chess(fen))];
-  const list = joinWords(breaks.slice(0, 3));
+/** Every pawn break, as moves. */
+const breaksIn = (game) => {
+  const breaks = pf4Candidates(game);
+  return game.moves({ verbose: true }).filter(({ san }) => breaks.has(san));
+};
+
+/**
+ * Moves the engine has to weigh before the coach can give advice on a question.
+ * @param {object} question from {@link buildQuestion}
+ * @returns {string[]} UCI moves; empty when the board alone is enough
+ */
+export const movesToWeigh = ({ kind, fen }) => {
+  if (kind === "break") {
+    return breaksIn(new Chess(fen)).map((move) => toUci(move));
+  }
+  return kind === "improve"
+    ? piecesToImprove(new Chess(fen)).flatMap(({ moves }) => moves)
+    : [];
+};
+
+/** What each weighed move costs, by UCI. Nothing for moves not weighed. */
+const costs = (lines) =>
+  new Map(candidateSpread(lines).map(({ uci, cpLoss }) => [uci, cpLoss]));
+
+/** Only breaks the engine calls sound are suggested. */
+const gradeBreak = ({ fen }, { none, items = [] }, lines) => {
+  const breaks = breaksIn(new Chess(fen));
+  const cost = costs(lines);
+  const costOf = (move) => cost.get(toUci(move));
+  const sound = breaks
+    .filter((move) => costOf(move) <= SOUND_CP)
+    .toSorted((a, b) => costOf(a) - costOf(b));
+  const list = joinWords(sound.slice(0, 2).map(({ san }) => san));
   if (none) {
+    if (list) return advice(`I'd consider ${list}.`);
+    if (breaks.length === 0) return advice("I don't see one either.");
     return advice(
-      breaks.length === 0
-        ? "I don't see one either."
-        : `I'd at least consider ${list}. A break isn't always right.`,
+      breaks.every((move) => costOf(move) >= COSTLY_CP)
+        ? `Fair enough. ${breaks[0].san} is one, but it would cost you.`
+        : "Fair enough. I don't see one that helps you now.",
     );
   }
   const [{ san }] = items;
-  if (breaks.includes(san)) return advice(`Yes, ${san} is a break.`);
+  const named = breaks.find((move) => move.san === san);
+  const other_ = sound.find((move) => move !== named);
+  if (named) {
+    if (costOf(named) >= COSTLY_CP) {
+      const instead = other_ ? ` ${other_.san} is a better one.` : "";
+      return advice(`${san} is a break, but it would cost you.${instead}`);
+    }
+    return advice(
+      costOf(named) <= SOUND_CP
+        ? `Yes, ${san} is a good break.`
+        : `Yes, ${san} is a break.`,
+    );
+  }
   return advice(
-    breaks.length === 0
-      ? `I wouldn't call ${san} a break. I don't see one here.`
-      : `I wouldn't call ${san} a break. I'd look at ${list}.`,
+    list
+      ? `I wouldn't call ${san} a break. I'd look at ${list}.`
+      : `I wouldn't call ${san} a break. I don't see a good one here.`,
   );
 };
 
@@ -381,27 +460,41 @@ const gradePlan = ({ fen }, { none, items = [] }) => {
   return advice(`Keep an eye on ${urgent[0].san}.`);
 };
 
-const improvement = (game, { rung, square, phase, moves }) => {
+const improvement = (game, { rung, square, moves }) => {
   const name = nameOf(game, square);
   if (rung === "king") {
-    return phase === "endgame"
+    return phaseOf(game) === "endgame"
       ? "your king. In an endgame it should join in."
       : "your king. It can still castle.";
   }
-  if (rung === "trapped") return `${name}. It has no moves.`;
-  if (rung === "undeveloped") return `${name}. It hasn't moved yet.`;
-  return `${name}. It has ${moves.size === 1 ? "only one move" : `only ${moves.size} moves`}.`;
+  if (rung === "undeveloped") {
+    return `${name}. It's still on its starting square.`;
+  }
+  return `${name}. It has ${moves.length === 1 ? "only one move" : `only ${moves.length} moves`}.`;
 };
 
-const gradeImprove = ({ fen }, { items: [square] }) => {
+/** Only a piece with a sound move to make is suggested. */
+const gradeImprove = ({ fen }, { items: [square] }, lines) => {
   const game = new Chess(fen);
-  const top = pieceToImprove(game);
-  const text = improvement(game, top);
-  if (square === top.square) return advice(`I agree: ${text}`);
+  const cost = costs(lines);
+  const pieces = piecesToImprove(game).filter(({ moves }) =>
+    moves.some((uci) => cost.get(uci) <= SOUND_CP),
+  );
+  const [top] = pieces;
+  const isStuck = game.moves({ square }).length === 0;
+  const opening = isStuck ? "That one has no moves yet. " : "";
+  if (!top) {
+    return advice(
+      `${opening}I don't see a piece to improve right now. Something else matters more.`,
+    );
+  }
   // The ladder breaks ties by square name, so an equal choice is just as good.
-  return top.rung === "undeveloped" && isUndeveloped(game, square)
-    ? advice(`I agree: ${nameOf(game, square)}. It hasn't moved yet.`)
-    : advice(`I'd pick ${text}`);
+  const same = pieces.find(
+    (piece) => piece.square === square && piece.rung === top.rung,
+  );
+  return same
+    ? advice(`I agree: ${improvement(game, same)}`)
+    : advice(`${opening}I'd pick ${improvement(game, top)}`);
 };
 
 /**
@@ -458,7 +551,8 @@ const graders = {
  * Judge an answer.
  * @param {object} question from {@link buildQuestion} or {@link buildReplyQuestion}
  * @param {object} answer `{ none: true }` or `{ items }`
- * @param {Array<object>} [lines] engine lines for `question.fen`; replies only
+ * @param {Array<object>} [lines] engine lines for `question.fen`: replies, or the
+ *   moves in {@link movesToWeigh} along with the position's best
  * @returns {{result: "right"|"partial"|"wrong"|"advice", text: string|null}} verdict
  */
 export const gradeAnswer = (question, answer, lines = []) =>

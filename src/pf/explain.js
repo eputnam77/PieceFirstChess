@@ -13,6 +13,7 @@ import { Chess } from "chess.js";
 
 import { withTurnFlipped } from "@pf/candidates.js";
 import { VALUE, winnablePieces } from "@pf/exchange.js";
+import { quietIdeas } from "@pf/reasons.js";
 import { forkTargets, pinsAndSkewers } from "@pf/tactics.js";
 
 const NAME = {
@@ -31,6 +32,9 @@ export const TERMS = Object.freeze({
   skewer:
     "A skewer attacks a valuable piece. When it moves, the one behind it is lost.",
   develops: "To develop a piece is to bring it off its starting square.",
+  passed:
+    "A passed pawn has no enemy pawns ahead of it, on its own file or the ones beside it.",
+  "open file": "An open file has no pawns on it, so a rook can use all of it.",
 });
 
 /** Lines are followed this far at most; later moves are too speculative. */
@@ -159,6 +163,8 @@ const describe = ({ fen, pv, cp, mate, previous, isLearner }) => {
   if (!move) return null;
   // With the opponent to move, what can they win? And with a free move, we?
   const theirChances = after.isGameOver() ? [] : winnablePieces(after);
+  const skipped = before.isCheck() ? null : withTurnFlipped(fen);
+  const next = pv[1] ? play(new Chess(after.fen()), pv[1]) : null;
   return {
     before,
     after,
@@ -177,7 +183,13 @@ const describe = ({ fen, pv, cp, mate, previous, isLearner }) => {
       after.isGameOver() || after.isCheck()
         ? null
         : withTurnFlipped(after.fen()),
-    skipped: before.isCheck() ? null : withTurnFlipped(fen),
+    skipped,
+    /** What they could have won, had the learner done nothing. */
+    danger: skipped ? winnablePieces(skipped) : [],
+    /** Their answer in the engine's line. */
+    reply: next,
+    /** Material before the move, in pawns, for the side making it. */
+    balance: balanceFor(before, move.color),
   };
 };
 
@@ -261,54 +273,6 @@ const ideas = [
   ({ again, before }) =>
     matesIn(again).length > 0 &&
     matesIn(before).length === 0 && { text: "threatens checkmate" },
-];
-
-/** Said only of the learner's better move, to say what it was for. */
-const quietIdeas = [
-  ({ skipped, after }) =>
-    matesIn(skipped).length > 0 &&
-    matesIn(after).length === 0 && { text: "stops checkmate" },
-  ({ skipped, theirChances, move, mine }) => {
-    const risk = (chances) =>
-      chances.filter(({ value }) => value >= PIECE_VALUE);
-    const before = risk(skipped ? winnablePieces(skipped) : []);
-    if (before.length === 0 || risk(theirChances).length > 0) return null;
-    const [{ square, type }] = before;
-    return {
-      text:
-        square === move.from
-          ? `moves ${mine} ${NAME[type]} out of danger`
-          : `keeps ${mine} ${NAME[type]} safe`,
-    };
-  },
-  ({ again, before, move, isSafe, theirs }) => {
-    if (!again || !isSafe) return null;
-    const old = new Set(winnablePieces(before).map(({ square }) => square));
-    const target = winnablePieces(again).find(
-      ({ square, value, by }) =>
-        value >= PIECE_VALUE &&
-        !old.has(square) &&
-        by.some(({ from }) => from === move.to),
-    );
-    return target && { text: `attacks ${theirs} ${NAME[target.type]}` };
-  },
-  ({ move, mine }) =>
-    (move.isKingsideCastle() || move.isQueensideCastle()) && {
-      text: `gets ${mine} king to safety`,
-    },
-  ({ move, isSafe }) =>
-    isSafe &&
-    "nb".includes(move.piece) &&
-    move.from[1] === (move.color === "w" ? "1" : "8") && {
-      text: `develops a ${NAME[move.piece]}`,
-      term: "develops",
-    },
-  ({ move, isSafe }) =>
-    isSafe &&
-    move.piece === "p" &&
-    ["d4", "e4", "d5", "e5"].includes(move.to) && {
-      text: "takes space in the center",
-    },
 ];
 
 /**

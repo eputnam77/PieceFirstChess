@@ -115,13 +115,21 @@ describe("PF3, checks and captures", () => {
 
 describe("PF4, PF4.5 and PF5 give advice, never a verdict", () => {
   const game = after("e4", "Nf6");
+  /** Engine lines that give each move this cost, in centipawns. */
+  const costing = (position, moves) =>
+    Object.entries(moves).map(([san, cost]) => ({
+      pv: [moveIn(position.fen(), san).uci],
+      scoreCp: -cost,
+      isMate: false,
+    }));
+  const LINES = costing(game, { e5: 0, Nf3: 10, Nc3: 5 });
   const cases = [
     ["PF4", moveIn(game.fen(), "e5"), "Yes|break"],
     ["PF4", moveIn(game.fen(), "a3"), "break"],
     ["PF5", "g1", "knight|king"],
   ];
   it.each(cases)("%s with %j", (step, item, words) => {
-    const { result, text } = gradeAnswer(ask(step, game), items(item));
+    const { result, text } = gradeAnswer(ask(step, game), items(item), LINES);
     expect(result).toBe("advice");
     expect(text).toMatch(new RegExp(words));
   });
@@ -134,16 +142,54 @@ describe("PF4, PF4.5 and PF5 give advice, never a verdict", () => {
 
   it("accepts either knight when neither has moved", () => {
     const question = ask("PF5", after());
+    const lines = costing(after(), { Nf3: 0, Nc3: 20 });
     for (const square of ["b1", "g1"]) {
-      expect(gradeAnswer(question, items(square)).text).toContain("I agree");
+      expect(gradeAnswer(question, items(square), lines).text).toContain(
+        "I agree",
+      );
     }
-    expect(gradeAnswer(question, items("d1")).text).toContain("I'd pick");
+    const { text } = gradeAnswer(question, items("d1"), lines);
+    expect(text).toContain("That one has no moves yet. I'd pick your knight");
+  });
+
+  it("suggests a piece only if it has a sound move", () => {
+    const question = ask("PF5", after());
+    const suggestion = (moves) =>
+      gradeAnswer(question, items("e1"), costing(after(), moves)).text;
+    expect(suggestion({ e4: 0, Nc3: 200, Nf3: 20 })).toContain("g1");
+    expect(suggestion({ e4: 0, Nc3: 20, Nf3: 200 })).toContain("b1");
+    expect(suggestion({ e4: 0, Nc3: 200, Nf3: 200 })).toContain("I don't see");
+    // The search failed, so there is nothing to go on.
+    expect(gradeAnswer(question, items("e1")).text).toContain("I don't see");
+  });
+
+  it("suggests a break only if it is sound, and says when one isn't", () => {
+    const open = after("e4", "e5");
+    const question = ask("PF4", open);
+    const d4 = items(moveIn(open.fen(), "d4"));
+    const a3 = items(moveIn(open.fen(), "a3"));
+    const say = (answer, moves) =>
+      gradeAnswer(question, answer, costing(open, moves)).text;
+    const good = { Nf3: 0, d4: 30, f4: 200 };
+    const bad = { Nf3: 0, d4: 200, f4: 200 };
+    expect(say(NONE, good)).toBe("I'd consider d4.");
+    expect(say(d4, good)).toBe("Yes, d4 is a good break.");
+    expect(say(a3, good)).toContain("I'd look at d4");
+    expect(say(NONE, bad)).not.toContain("consider");
+    expect(say(d4, bad)).toContain("it would cost you");
+    expect(say(a3, bad)).not.toContain("I'd look at");
+    expect(gradeAnswer(question, d4).text).toBe("Yes, d4 is a break.");
   });
 
   it("doesn't suggest the queen before the minor pieces", () => {
     const opening = after("Nf3", "Nf6", "Nc3", "e6", "Ng5", "d5");
-    const { text } = gradeAnswer(ask("PF5", opening), items("g5"));
-    expect(text).toMatch(/bishop|knight/);
+    // Both bishops are shut in, and both knights are out and have plenty to do.
+    expect(ask("PF5", opening)).toBeNull();
+    opening.move("d4");
+    opening.move("Be7");
+    const lines = costing(opening, { Bf4: 0, Qd3: 0 });
+    const { text } = gradeAnswer(ask("PF5", opening), items("g5"), lines);
+    expect(text).toContain("bishop on c1");
   });
 
   it("agrees when the learner names the real threat", () => {

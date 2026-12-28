@@ -113,7 +113,8 @@ const kindOf = (row) => {
   if (!isSlip(row)) return "good";
   if (!row.missedStep) return "slip";
   // Swapping one mistake for another is not catching it.
-  return isError(row.final.verdict) ? "mistake" : "caught";
+  if (isError(row.final.verdict)) return "mistake";
+  return row.final.isShown ? "helped" : "caught";
 };
 
 /** The turns that mattered most: costly ones first, then the best finds. */
@@ -124,7 +125,12 @@ const momentsIn = (rows) => {
   const finds = rows
     .filter(
       ({ first, tries, hasReason }) =>
-        first.isBest && tries === 1 && hasReason && !first.isOnlyMove,
+        first.isBest &&
+        tries === 1 &&
+        hasReason &&
+        !first.isOnlyMove &&
+        // Being shown a move is not finding it.
+        !first.isShown,
     )
     .toReversed();
   return [...costly, ...finds]
@@ -140,8 +146,10 @@ const momentsIn = (rows) => {
     }));
 };
 
-const askedWhereIn = (rows) => ({
-  times: rows.filter(({ askedWhere }) => askedWhere).length,
+/** How often the learner asked for each kind of help. */
+const helpIn = (rows) => ({
+  clues: rows.filter(({ askedWhere }) => askedWhere).length,
+  bestMoves: rows.filter(({ askedBest }) => askedBest).length,
   turns: rows.length,
 });
 
@@ -173,7 +181,7 @@ export const debriefOf = (rows, gameId, history) => {
     skipped: played
       .flatMap(({ answers }) => answers)
       .filter(({ result }) => result === "skipped").length,
-    askedWhere: askedWhereIn(played),
-    askedWhereBefore: before.length > 0 ? askedWhereIn(before) : null,
+    help: helpIn(played),
+    helpBefore: before.length > 0 ? helpIn(before) : null,
   };
 };

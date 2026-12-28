@@ -144,6 +144,14 @@ export const priceMove = ({
           previous: lastMove,
         })
       : null,
+    /** What this move does. The same as `bestIdea` when it is the best. */
+    idea: explainMove({
+      fen,
+      pv: [move.uci, ...(outcome.replyPv ?? [])],
+      cp: outcome.cp,
+      mate: outcome.mate,
+      previous: lastMove,
+    }),
     replyIdea: replyUci ? explainMove(reply) : null,
     /** Engine lines for the position after the move, when it was searched. */
     replyLines: after?.lines ?? null,
