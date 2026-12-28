@@ -14,7 +14,7 @@
 > **🚧 Being rebuilt.** PieceFirst is changing from a collection of puzzles, drills and trainers
 > into one thing: a coach for full games. **So far** the coach asks questions before each move,
 > challenges serious mistakes before they are played, and says at once why a move was good or bad.
-> **Still to come:** voice, and memory between games. See the
+> It can read everything aloud. **Still to come:** memory between games. See the
 > [plan](docs/IMPLEMENTATION-PLAN.md).
 
 ## The idea
@@ -53,7 +53,8 @@ They come from the [PieceFirst 7 protocol](docs/PF7/PieceFirst_7_Handbook.md):
 ## Private and free by design
 
 Everything runs in your browser, including Stockfish 18. There is no account and no server, and
-your games stay on your device. The coach will not need an API key.
+your games stay on your device. The coach will not need an API key. It can speak with your computer's
+voice, or with a free natural one that runs on your graphics card after a 330 MB download.
 An OpenAI or Gemini key will be optional, for asking free-form questions.
 
 ## Run it
@@ -88,7 +89,7 @@ The puzzle, drill and 99-item curriculum app is preserved at the `pre-coach-pivo
 © 2026 Eric Putnam: PieceFirst
 © 2026 Shudipto Trafder: [Chess King](https://github.com/Iamsdt/chess), the project this began as a fork of
 
-**The engine is not MIT.** This project redistributes Stockfish, unmodified, under the GNU General
+**The engine and part of the natural voice are not MIT.** This project redistributes Stockfish, unmodified, under the GNU General
 Public License v3. It runs as a separate Web Worker. Attribution, checksums and the source offer
 are in [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md); the license text ships with the engine
 at [`public/stockfish-LICENSE.txt`](public/stockfish-LICENSE.txt).

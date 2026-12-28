@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { REASON_CHIPS } from "@pf/proposal";
 import { STEP_NAMES, takesWords } from "@pf/questions";
+import VoiceControls from "@pf/voice-controls";
 
 const TONES = {
   good: "border-l-emerald-500",
@@ -305,6 +306,8 @@ const placeholderFor = (question) => {
 
 /** The coach's side of the screen. It shows only what `turn` says may be shown. */
 const CoachPanel = ({
+  voice,
+  result,
   turn,
   question,
   onAnswerText,
@@ -327,7 +330,7 @@ const CoachPanel = ({
   onInsist,
 }) => {
   const renderPrompt = () => {
-    if (isGameOver) return <p className="text-base">The game is over.</p>;
+    if (isGameOver) return <p className="text-base">{result}</p>;
     if (isReviewing) {
       return (
         <div className="space-y-3">
@@ -404,7 +407,7 @@ const CoachPanel = ({
       aria-label="Coach"
       className="flex h-full flex-col gap-4 overflow-y-auto border-l border-border bg-card p-4"
     >
-      <h2 className="text-sm font-semibold">Coach</h2>
+      <VoiceControls voice={voice} />
       <div aria-live="polite" className="space-y-4">
         {turn.feedback && <Feedback feedback={turn.feedback} />}
         {turn.response && !isReviewing && (

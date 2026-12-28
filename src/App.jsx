@@ -11,6 +11,8 @@ import SettingsDialog from "@/components/settings-dialog";
 import { Toaster } from "@/components/ui/sonner";
 import useDarkMode from "@/hooks/use-dark-mode";
 import CoachPanel from "@pf/coach-panel";
+import { resultText, spokenLines } from "@pf/coach-script";
+import useCoachVoice from "@pf/use-coach-voice";
 import useCoachedGame from "@pf/use-coached-game";
 
 /** Layout, looking back through the game, and dialogs. The game is in the hook. */
@@ -175,6 +177,35 @@ const App = () => {
       ? "If it were their move"
       : null;
 
+  // ── The coach's voice ────────────────────────────────────────────────────
+
+  const result = resultText(liveGame, playerColor);
+  const { promotion } = coached;
+  const lines = useMemo(() => {
+    const lastMove = liveGame.history({ verbose: true }).at(-1);
+    const isTheirs = lastMove && lastMove.color !== playerColor[0];
+    return spokenLines({
+      turn,
+      question,
+      starters,
+      promotion,
+      result,
+      theirMove: isTheirs
+        ? { san: lastMove.san, ply: moveHistory.length }
+        : null,
+    });
+  }, [
+    liveGame,
+    playerColor,
+    turn,
+    question,
+    starters,
+    promotion,
+    result,
+    moveHistory.length,
+  ]);
+  const voice = useCoachVoice(lines, isReviewing || !coached.isReady);
+
   return (
     <div className="flex flex-col h-screen">
       <ControlBar
@@ -235,6 +266,8 @@ const App = () => {
 
         <div className="min-w-0 min-h-0">
           <CoachPanel
+            voice={voice}
+            result={result}
             turn={turn}
             question={question}
             onAnswerText={coached.answerText}

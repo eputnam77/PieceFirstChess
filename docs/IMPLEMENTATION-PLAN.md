@@ -14,8 +14,8 @@ The previous 18-step plan is retired: `git show pre-coach-pivot:docs/IMPLEMENTAT
 | 2. Turn loop | Done 2026-12-28 |
 | 3. Questions | Done 2026-12-28 |
 | 4. Explanations | Done 2026-12-28 |
-| 5. Voice | **Next** |
-| 6. Memory and debrief | Not started |
+| 5. Voice | Done 2026-12-28 |
+| 6. Memory and debrief | **Next** |
 | 7. Optional AI and finish | Not started |
 
 Work happens on the `coached-game` branch. Pushing `main` deploys the site. Phase 2 is the first
@@ -110,17 +110,28 @@ GPLv3 while this project is MIT. Everything here was written from scratch; keep 
 
 ---
 
-## Phase 5: Voice
+## Phase 5: Voice (done)
 
-`src/pf/speech.js` wraps the browser's `speechSynthesis`; a pure `toSpeech()` turns coach text
-and chess notation into words.
+The coach reads its lines aloud, and says the opponent's move. Two voices:
 
-- Voices load late (`voiceschanged`), and browsers may block speech until a click. New Game is
-  that click.
-- Keep utterances to a sentence or two; long ones get cut off in some browsers.
-- Cancel speech on answer, skip, new game and unmount.
+- **Computer voice:** the browser's `speechSynthesis`, English and on-device only. The default.
+- **Natural voice:** [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), Apache 2.0, run in a worker
+  on the graphics card. A one-time download of about 330 MB; then nothing leaves the device.
 
-**Done when:** a game can be followed by ear, and a muted or unsupported browser loses nothing.
+**Measured 2026-12-28** (RTX 4080 Super, Edge and Brave), for seven seconds of speech:
+
+| Setup | Time to make it | Result |
+|---|---|---|
+| WebGPU, `fp32` | 0.5 s | Clear |
+| WebGPU, `fp16` | 0.5 s | **Garbled**: do not switch to it to save space |
+| Processor only, `q8` | 9 s | Clear, but too slow, so it is not offered |
+
+**Decisions made while building**
+
+- `coach-script.js` decides what is said, only from what is on screen.
+- If a line not yet finished leaves the screen, the learner has moved on and speech stops.
+- Browsers stay silent until the first click or key, so the first question waits for it.
+- Squares are spoken with a capital, "A5", or they are read as "uh five".
 
 ---
 

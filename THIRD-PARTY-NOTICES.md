@@ -4,12 +4,13 @@ PieceFirst Chess is distributed under the MIT License (`LICENSE`). It bundles
 and redistributes third-party work that carries its own terms. This file is the
 attribution required by those terms.
 
-One component needs more than a one-line credit, because it is actually
-**redistributed** to every visitor rather than merely used at build time:
+Two components need more than a one-line credit, because they are actually
+**redistributed** to visitors rather than merely used at build time:
 
 | Component | License | Redistributed? |
 |---|---|---|
 | Stockfish (as `stockfish.js`) | **GPL-3.0** | Yes — served from `public/` |
+| eSpeak NG (inside `phonemizer`) | **GPL-3.0** | Yes — in the natural voice's worker, see §6 |
 
 ---
 
@@ -132,11 +133,12 @@ released under the MIT License. Its copyright is preserved in this project's
 
 ## 4. Build and development dependencies
 
-62 direct dependencies are declared in `package.json`. All are permissively
-licensed (MIT, ISC, Apache-2.0, BSD, 0BSD) with two exceptions:
+63 direct dependencies are declared in `package.json`. All are permissively
+licensed (MIT, ISC, Apache-2.0, BSD, 0BSD) with three exceptions:
 
-- **`stockfish`** (GPL-3.0) — covered in §1 above. This is the only GPL
-  component that reaches a user.
+- **`stockfish`** (GPL-3.0) — covered in §1 above.
+- **`kokoro-js`** (Apache-2.0) — but it depends on `phonemizer`, which contains
+  eSpeak NG (GPL-3.0). Covered in §6.
 - **`eslint-plugin-sonarjs`** (LGPL-3.0-only) — a `devDependency`. It runs during
   linting only and **no part of it is bundled or redistributed**, so its terms do
   not attach to the deployed application.
@@ -156,6 +158,31 @@ npx license-checker --production --summary
 
 Icons are from **lucide-react** (ISC). No third-party fonts are bundled; the
 application uses the system font stack.
+
+---
+
+## 6. The natural voice
+
+Used only when a learner chooses a natural voice. It runs in its own Web Worker,
+`src/pf/natural-voice.worker.js`, which the build puts in a separate file.
+
+| Component | License | Where it comes from |
+|---|---|---|
+| Kokoro-82M, the voice model | Apache-2.0 | Downloaded by the browser from Hugging Face; not redistributed here |
+| `kokoro-js` 1.2.1, `@huggingface/transformers` 3.8.1 | Apache-2.0 | In the worker file |
+| ONNX Runtime Web | MIT | In the worker file, and its `.wasm` |
+| `phonemizer` 1.2.1 | Apache-2.0 | In the worker file |
+| eSpeak NG, compiled into `phonemizer` | **GPL-3.0-or-later** | In the worker file |
+
+`phonemizer` declares Apache-2.0, but it contains eSpeak NG as WebAssembly, which
+is GPL. The **built worker file** is therefore offered under GPL-3.0; its own
+source here remains MIT, which allows that. The rest of the app talks to it only
+through `postMessage`, and works without it. The caveats in §1 apply here too.
+
+The license text is the one at `public/stockfish-LICENSE.txt`. Source:
+<https://github.com/espeak-ng/espeak-ng>,
+<https://github.com/xenova/phonemizer.js> and
+<https://github.com/hexgrad/kokoro>.
 
 ---
 

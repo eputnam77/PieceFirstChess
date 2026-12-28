@@ -11,9 +11,9 @@ played, and gives feedback at once, in text and speech.
 - `.dev/PRD.md`: what it should do.
 - `docs/IMPLEMENTATION-PLAN.md`: the plan of record, with a status table. **Check it before starting work.**
 
-**Built so far (Phases 1 to 4):** the coach asks one to three questions, the learner proposes a move,
-serious mistakes are challenged, the move is played, and feedback says why it was good or bad. Not
-built yet: voice (Phase 5), memory between games (6) and optional AI (7). Do not bring back
+**Built so far (Phases 1 to 5):** the coach asks one to three questions, the learner proposes a move,
+serious mistakes are challenged, the move is played, and feedback says why it was good or bad. All of it
+can be read aloud. Not built yet: memory between games (Phase 6) and optional AI (7). Do not bring back
 the old puzzles, drills, curriculum or chat.
 
 Rules for new work:
@@ -96,6 +96,15 @@ waiting -> reading -> asking -> choosing -> verifying -> proposed -> checking
 - `src/pf/proposal.js`: parses typed moves, compares a move with the engine's, and lists the reasons.
 - `src/lib/pf-error-log.js`: which PF step would have caught a mistake, and `looseMaterial`.
 - `src/lib/analyzer.js`: runs the post-game report using the same thresholds.
+
+**Speaking**
+
+- `src/pf/coach-script.js`: which lines are said, and how moves are read. Only what is on screen.
+- `src/pf/use-coach-voice.js`: says new lines, and stops when the learner moves on.
+- `src/pf/speech.js`: the queue and both voices. `src/pf/natural-voice.worker.js` runs Kokoro.
+- Keep the natural voice on `fp32`. The smaller `fp16` model is garbled on a graphics card.
+- Any new script that drives the app in a browser must stub `speechSynthesis`, as
+  `e2e/game.spec.js` does, or it will talk through the speakers.
 
 **Tested but not wired to any screen yet:**
 

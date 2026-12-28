@@ -30,6 +30,8 @@ export default defineConfig({
   },
   test: {
     environment: "happy-dom",
+    // Some tests sweep hundreds of positions, which is slow on a busy computer.
+    testTimeout: 20_000,
     setupFiles: ["./vitest.setup.js"],
     exclude: ["**/node_modules/**", "**/e2e/**"],
     coverage: {

@@ -172,15 +172,17 @@ the evaluation agrees with it. A chess term is explained the first time it is us
 
 ## 6. Voice
 
-The coach speaks its questions, challenges and feedback using the browser's built-in speech.
+The coach speaks its questions, challenges and feedback, and says the opponent's move. It uses the
+computer's own voice, or a more natural one (Kokoro) that is free and runs on the learner's graphics
+card after one download.
 
 - Moves are spoken as words: `Nxf3+` becomes "knight takes f3, check".
 - Everything spoken is also on screen. Voice is never the only channel.
 - Mute, speed and "say it again" are always within reach.
 - Answering or skipping stops the current sentence.
 - If the browser has no speech support, the app works silently and says why once.
-- Some browser voices are processed online by the browser's vendor. Prefer on-device voices and
-  label the others in settings.
+- Voices that would send the text to the browser's maker are never used.
+- The natural voice is offered only where it can keep up.
 
 Speaking *to* the coach is out of scope for now.
 
@@ -230,7 +232,7 @@ Games, and Settings. New Game asks for color, opponent and difficulty. There are
 ## 10. Privacy
 
 Games and training records live in the browser. No account, server or analytics. Data leaves
-the device only for optional AI questions, or if the learner selects an online voice. Games can
+the device only for optional AI questions. Games can
 be exported as PGN and all training data can be deleted from settings.
 
 ---

@@ -11,6 +11,9 @@ const __dirname = path.dirname(__filename)
 export default defineConfig(({ command }) => ({
   base: command === 'build' ? '/chess/' : '/',
   plugins: [react(), tailwindcss()],
+  // The voice worker loads its parts as it needs them.
+  worker: { format: 'es' },
+  optimizeDeps: { include: ['kokoro-js'] },
   resolve: {
     alias: {
       '@': path.resolve(__dirname, 'src'),

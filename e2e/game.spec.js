@@ -24,6 +24,31 @@ const readAutosave = (page) =>
       }),
   );
 
+// Keeps the tests from talking, and records what would have been said.
+test.beforeEach(({ page }) =>
+  page.addInitScript(() => {
+    globalThis.spoken = [];
+    globalThis.SpeechSynthesisUtterance = class {
+      constructor(text) {
+        this.text = text;
+      }
+    };
+    Object.defineProperty(globalThis, "speechSynthesis", {
+      value: {
+        getVoices: () => [{ lang: "en-US", localService: true, default: true }],
+        speak: (line) => {
+          globalThis.spoken.push(line.text);
+          setTimeout(() => line.onend());
+        },
+        cancel: () => {},
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      },
+    });
+  }),
+);
+const spoken = (page) => page.evaluate(() => globalThis.spoken);
+
 const button = (page, name) => page.getByRole("button", { name, exact: true });
 const coach = (page) => page.getByRole("region", { name: "Coach" });
 
@@ -350,6 +375,28 @@ test("a stuck learner is shown pieces, not moves", async ({ page }) => {
   await square(page, "e4").click();
   await expect(starters).toHaveCount(0);
   await expect(page.getByText("No moves yet")).toBeVisible();
+});
+
+test("a game can be followed by ear, or muted", async ({ page }) => {
+  await page.goto("/");
+  await play(page, "e2", "e4");
+  await skipQuestions(page);
+  await expect.poll(() => spoken(page)).toContain("You want E4.");
+  await expect
+    .poll(async () => (await spoken(page)).join(" "))
+    .toMatch(/They played (?:knight to )?[A-H][1-8]\./);
+
+  await button(page, "Coach's voice").click();
+  const before = (await spoken(page)).length;
+  await play(page, "g1", "f3");
+  await skipQuestions(page);
+  expect(await spoken(page)).toHaveLength(before);
+  // The choice is remembered.
+  await page.reload();
+  await expect(button(page, "Coach's voice")).toHaveAttribute(
+    "aria-pressed",
+    "false",
+  );
 });
 
 test("their reply is asked about, and judged only after the move", async ({
