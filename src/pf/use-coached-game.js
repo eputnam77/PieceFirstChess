@@ -2,8 +2,8 @@
  * Owns the live game and the engine, and runs the coached turn.
  *
  * This hook is the engine's only caller, because the engine does one search at
- * a time: read the position, check a proposal, choose the opponent's reply, or
- * write the report. `turn-machine.js` decides what happens; the effects here
+ * a time: read the position, check a proposal, or choose the opponent's reply.
+ * `turn-machine.js` decides what happens; the effects here
  * carry it out.
  */
 
@@ -19,7 +19,6 @@ import {
 import { toast } from "sonner";
 
 import { playSound } from "@/components/board-panel";
-import { analyzeFullGame } from "@/lib/analyzer";
 import { migrateMoveHistory } from "@/lib/chess-helpers";
 import { autoSave, loadAutoSave } from "@/lib/db";
 import { getBestMove } from "@/lib/engine";
@@ -28,6 +27,7 @@ import {
   getStockfishEngine,
   StockfishEngine,
 } from "@/lib/stockfish";
+import { focusFor, missWeights } from "@pf/debrief";
 import { endingAfter, lineFor, priceMove } from "@pf/move-check";
 import {
   buttonMeant,
@@ -46,6 +46,8 @@ import {
   turnReducer,
   visibleStarters,
 } from "@pf/turn-machine";
+import { recordTurn } from "@pf/turn-record";
+import useTraining from "@pf/use-training";
 import { analyzeArguments } from "@pf/verdict";
 
 /** Pause before the opponent replies, so its move reads as a separate event. */
@@ -117,6 +119,10 @@ const toWhiteView = ({ cp, mate, ending }, fen) => {
   return mate ? { cp: null, mate: sign * mate } : { cp: sign * cp, mate: null };
 };
 
+/** Names a game in the training history. Saved with it, so a reload keeps it. */
+const newTrainingId = () =>
+  `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
 const useCoachedGame = () => {
   const gameReference = useRef(new Chess());
   const [fen, setFen] = useState(() => new Chess().fen());
@@ -126,6 +132,8 @@ const useCoachedGame = () => {
   /** Changes with every new or loaded game; stale async work compares against it. */
   const [gameId, setGameId] = useState(0);
   const gameIdReference = useRef(0);
+  const [trainingId, setTrainingId] = useState(newTrainingId);
+  const training = useTraining();
 
   const [opponent, setOpponent] = useState("engine");
   const [difficulty, setDifficulty] = useState("medium");
@@ -137,27 +145,26 @@ const useCoachedGame = () => {
   /** After the learner's last move. The screen hides it while they think. */
   const [evalScore, setEvalScore] = useState(null);
   const [isThinking, setIsThinking] = useState(false);
-  const [report, setReport] = useState(null);
-  /** Percent complete, or null when no analysis is running. */
-  const [analysisProgress, setAnalysisProgress] = useState(null);
+  /** True once a game ends on the board, until another is started. */
+  const [hasJustEnded, setHasJustEnded] = useState(false);
   const autoSaveWarnedReference = useRef(false);
 
   // ── Starting, loading and saving ─────────────────────────────────────────
 
   /** Put a game on the board, abandoning whatever was in progress. */
-  const startGame = useCallback((game, history) => {
+  const startGame = useCallback((game, history, id = newTrainingId()) => {
     destroyStockfishEngine();
     gameReference.current = game;
     gameIdReference.current += 1;
     setGameId(gameIdReference.current);
+    setTrainingId(id);
     setFen(game.fen());
     setMoveHistory(history);
     dispatch({ type: "RESET" });
     setPromotion(null);
     setIsThinking(false);
     setEvalScore(null);
-    setReport(null);
-    setAnalysisProgress(null);
+    setHasJustEnded(false);
   }, []);
 
   const newGame = useCallback(() => startGame(new Chess(), []), [startGame]);
@@ -169,7 +176,11 @@ const useCoachedGame = () => {
         const game = new Chess();
         if (saved.pgn) game.loadPgn(saved.pgn);
         else if (saved.fen) game.load(saved.fen);
-        startGame(game, migrateMoveHistory(saved.moveHistory ?? []));
+        startGame(
+          game,
+          migrateMoveHistory(saved.moveHistory ?? []),
+          saved.trainingId,
+        );
         setOpponent(knownOpponent(saved.opponent));
         setDifficulty(saved.difficulty ?? "medium");
         setPlayerColor(saved.playerColor ?? "white");
@@ -194,61 +205,43 @@ const useCoachedGame = () => {
       opponent,
       difficulty,
       playerColor,
+      trainingId,
     }),
-    [fen, moveHistory, opponent, difficulty, playerColor],
+    [fen, moveHistory, opponent, difficulty, playerColor, trainingId],
   );
 
   // ── Playing ──────────────────────────────────────────────────────────────
 
-  const analyzeFinishedGame = useCallback(async (history) => {
-    const id = gameIdReference.current;
-    const isCurrent = () => gameIdReference.current === id;
-    setAnalysisProgress(0);
-    try {
-      const result = await analyzeFullGame(history, null, (done, total) => {
-        if (isCurrent()) setAnalysisProgress(Math.round((done / total) * 100));
-      });
-      if (isCurrent() && result) setReport(result);
-    } catch (error) {
-      console.error("Post-game analysis failed:", error);
-    } finally {
-      if (isCurrent()) setAnalysisProgress(null);
-    }
-  }, []);
-
   /** The only place a move reaches the live game. Returns null when illegal. */
-  const playMove = useCallback(
-    (input) => {
-      const game = gameReference.current;
-      let move;
-      try {
-        move = game.move(input);
-      } catch {
-        return null;
-      }
+  const playMove = useCallback((input) => {
+    const game = gameReference.current;
+    let move;
+    try {
+      move = game.move(input);
+    } catch {
+      return null;
+    }
 
-      const history = game.history({ verbose: true }).map((entry) => ({
-        san: entry.san,
-        fen: entry.after,
-        from: entry.from,
-        to: entry.to,
-      }));
-      setFen(game.fen());
-      setMoveHistory(history);
+    const history = game.history({ verbose: true }).map((entry) => ({
+      san: entry.san,
+      fen: entry.after,
+      from: entry.from,
+      to: entry.to,
+    }));
+    setFen(game.fen());
+    setMoveHistory(history);
 
-      if (game.isGameOver()) {
-        playSound("end");
-        setEvalScore(null);
-        analyzeFinishedGame(history);
-      } else if (game.inCheck()) {
-        playSound("check");
-      } else {
-        playSound(move.captured ? "capture" : "move");
-      }
-      return move;
-    },
-    [analyzeFinishedGame],
-  );
+    if (game.isGameOver()) {
+      playSound("end");
+      setEvalScore(null);
+      setHasJustEnded(true);
+    } else if (game.inCheck()) {
+      playSound("check");
+    } else {
+      playSound(move.captured ? "capture" : "move");
+    }
+    return move;
+  }, []);
 
   // The opponent replies whenever it is on move, however that came about: after
   // your move, when you choose Black, or when a restored game left off there.
@@ -291,8 +284,9 @@ const useCoachedGame = () => {
     memoryReference.current = {
       lastCp: turn.lastCp,
       recent: turn.recent.flat(),
+      misses: missWeights(training.rows),
     };
-  }, [turn.lastCp, turn.recent]);
+  }, [turn.lastCp, turn.recent, training.rows]);
 
   // Read the position as soon as it is the learner's turn, then choose what to
   // ask about it.
@@ -403,12 +397,16 @@ const useCoachedGame = () => {
   }, [needsCheck, proposal, lines, turn.fen]);
 
   // The one transition that touches the board.
+  const { add: addTurn, load: loadTraining } = training;
   useEffect(() => {
-    if (stage !== "playing" || gameReference.current.fen() !== turn.fen) return;
+    const game = gameReference.current;
+    if (stage !== "playing" || game.fen() !== turn.fen) return;
     setEvalScore(toWhiteView(check, turn.fen));
+    const ply = game.history().length;
+    addTurn(recordTurn(turn, { gameId: trainingId, ply, at: Date.now() }));
     playMove(proposal.san);
     dispatch({ type: "PLAYED", knownTerms: readKnownTerms() });
-  }, [stage, turn.fen, check, proposal, playMove]);
+  }, [stage, turn, check, proposal, playMove, addTurn, trainingId]);
 
   const explained = turn.feedback?.term?.name;
   useEffect(() => {
@@ -565,10 +563,15 @@ const useCoachedGame = () => {
 
   // ── Storage ──────────────────────────────────────────────────────────────
 
-  /** Reads the autosave once. Resolves to it when a game was restored. */
+  /**
+   * Reads the training history and the autosave once. Resolves to the autosave
+   * when there is a game to restore.
+   */
   const restore = useCallback(async () => {
+    const history = loadTraining();
     try {
       const saved = await loadAutoSave();
+      await history;
       return saved?.moveHistory?.length ? saved : null;
     } catch (error) {
       console.error("Failed to read the autosave:", error);
@@ -577,7 +580,7 @@ const useCoachedGame = () => {
       });
       return null;
     }
-  }, []);
+  }, [loadTraining]);
 
   const save = useCallback((snapshot) => {
     const timer = setTimeout(() => {
@@ -596,6 +599,12 @@ const useCoachedGame = () => {
     return () => clearTimeout(timer);
   }, []);
 
+  // Said at the start of a game: what the last one showed.
+  const focus = useMemo(
+    () => (moveHistory.length < 2 ? focusFor(training.rows, trainingId) : null),
+    [moveHistory.length, training.rows, trainingId],
+  );
+
   return {
     game: settings,
     isReady,
@@ -609,8 +618,9 @@ const useCoachedGame = () => {
     setPlayerColor,
     isThinking,
     evalScore,
-    report,
-    analysisProgress,
+    training,
+    focus,
+    hasJustEnded,
     turn,
     canPropose: canPropose(turn),
     canAskWhere: canAskWhere(turn),

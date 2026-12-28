@@ -94,7 +94,7 @@ export const QUALITY_LEVELS = Object.freeze(
  */
 export const DEFAULT_QUALITY = QUALITY_LEVELS[2];
 
-/** Largest cpLoss any single move is credited with, matching `analyzer.js`. */
+/** Largest cpLoss any single move is credited with. */
 export const MAX_CP_LOSS = 1000;
 
 /** Scalar magnitude standing in for a forced mate. */
@@ -265,13 +265,6 @@ export const ANALYSIS_BUDGETS = Object.freeze({
    * because a reply nearly as good as the best one is a right answer too.
    */
   replyRead: { depth: 12, multiPV: 4, movetimeMs: 1_200, timeoutMs: 10_000 },
-
-  /**
-   * Post-game report, once per position of a finished game. Depth-led rather
-   * than time-led — this is a batch job behind a progress bar — but still
-   * ceilinged, because sixty unbounded searches is how a report never finishes.
-   */
-  postGame: { depth: 10, multiPV: 1, movetimeMs: 1_000, timeoutMs: 15_000 },
 });
 
 /**

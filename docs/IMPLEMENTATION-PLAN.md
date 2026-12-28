@@ -15,8 +15,8 @@ The previous 18-step plan is retired: `git show pre-coach-pivot:docs/IMPLEMENTAT
 | 3. Questions | Done 2026-12-28 |
 | 4. Explanations | Done 2026-12-28 |
 | 5. Voice | Done 2026-12-28 |
-| 6. Memory and debrief | **Next** |
-| 7. Optional AI and finish | Not started |
+| 6. Memory and debrief | Done 2026-12-28 |
+| 7. Optional AI and finish | **Next** |
 
 Work happens on the `coached-game` branch. Pushing `main` deploys the site. Phase 2 is the first
 version fit to merge; until then the live site keeps the old app.
@@ -135,16 +135,22 @@ The coach reads its lines aloud, and says the opponent's move. Two voices:
 
 ---
 
-## Phase 6: Memory and debrief
+## Phase 6: Memory and debrief (done)
 
-- `src/pf/training-db.js`: a new `piecefirst-training` database, one row per turn (PRD §7).
-  Weak steps are computed from recent rows, not stored separately.
-- Turn `game-report-dialog.jsx` into the debrief. Use the evaluations already recorded during
-  play instead of re-analyzing the whole game.
-- Settings: delete all training data.
+Every turn is saved in the `piecefirst-training` database, one row each (`turn-record.js`).
+`debrief.js` works everything out from the rows: what to ask more, the review, and the focus.
 
-**Done when:** a step the learner keeps missing is asked more often next game, shown by a test;
-the debrief names three moments and one focus; the next game restates it.
+**Decisions made while building**
+
+- A mistake counts twice as much as a wrong answer. Right answers bring a step back down, and no
+  step is asked more than four times its usual weight. Skips are counted but are not misses.
+- Only the first choice is blamed for a mistake, because that is what the learner saw unaided.
+- The focus comes from the last game played, finished or not. If it was clean, from recent games.
+- Rows are keyed by a `trainingId` saved with the game, so a reload carries on the same game, and a
+  turn played again replaces its row.
+- The debrief replaces the old report, and needs no engine. The accuracy scores, the graph and the
+  opponent's mistakes went with it; they are in the git history (`src/lib/analyzer.js`).
+- It says how often "Where do I start?" was used, next to the game before.
 
 ---
 

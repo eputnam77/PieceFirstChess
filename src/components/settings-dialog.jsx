@@ -22,7 +22,14 @@ const OPENAI_MODELS = [
 /**
  *
  */
-const SettingsDialog = ({ open, onOpenChange }) => {
+const SettingsDialog = ({
+  open,
+  onOpenChange,
+  hasTraining,
+  onDeleteTraining,
+}) => {
+  /** Deleting takes a second click. */
+  const [isSure, setIsSure] = useState(false);
   const [provider, setProvider] = useState("google");
   const [googleApiKey, setGoogleApiKey] = useState("");
   const [googleModel, setGoogleModel] = useState("gemini-2.5-flash");
@@ -31,6 +38,7 @@ const SettingsDialog = ({ open, onOpenChange }) => {
   const [elo, setElo] = useState("1000");
 
   useEffect(() => {
+    setIsSure(false);
     if (!open) return;
     setProvider(localStorage.getItem("chess-ai-provider") || "google");
     setGoogleApiKey(localStorage.getItem("chess-google-api-key") || "");
@@ -179,6 +187,26 @@ const SettingsDialog = ({ open, onOpenChange }) => {
               </div>
             </>
           )}
+
+          <div className="space-y-2 border-t border-border pt-4">
+            <p className="text-sm font-medium">Training history</p>
+            <p className="text-xs text-muted-foreground">
+              What you answered and played, kept only in this browser. The coach
+              uses it to choose questions. Deleting it doesn&apos;t touch your
+              saved games.
+            </p>
+            <Button
+              variant={isSure ? "destructive" : "outline"}
+              size="sm"
+              disabled={!hasTraining}
+              onClick={() => {
+                if (isSure) onDeleteTraining();
+                setIsSure(!isSure);
+              }}
+            >
+              {isSure ? "Yes, delete all of it" : "Delete training history"}
+            </Button>
+          </div>
 
           {/* Actions */}
           <div className="flex justify-end gap-2 pt-2">

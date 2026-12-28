@@ -331,6 +331,7 @@ const placeholderFor = (question) => {
 const CoachPanel = ({
   voice,
   result,
+  focus,
   turn,
   question,
   onAnswerText,
@@ -436,6 +437,17 @@ const CoachPanel = ({
     >
       <VoiceControls voice={voice} />
       <div aria-live="polite" className="space-y-4">
+        {focus && !isReviewing && (
+          <div
+            className="rounded-md border border-primary/50 bg-primary/10 px-3 py-2"
+            data-testid="focus"
+          >
+            <p className="text-xs text-muted-foreground">
+              One thing for this game
+            </p>
+            <p className="text-sm font-medium">{focus.habit}</p>
+          </div>
+        )}
         {turn.feedback && <Feedback feedback={turn.feedback} />}
         {turn.response && !isReviewing && (
           <p

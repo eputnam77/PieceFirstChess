@@ -10,7 +10,6 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { classifyMove as analyzerClassify } from "@lib/analyzer.js";
 import {
   ANALYSIS_BUDGETS,
   DEFAULT_QUALITY,
@@ -79,16 +78,6 @@ describe("verdictFor", () => {
       expect(level.emoji).toBeTruthy();
       expect(level.color).toBeTruthy();
       expect(typeof level.score).toBe("number");
-    }
-  });
-});
-
-describe("the one-adjudicator invariant", () => {
-  it("gives the game report and the module the same verdict at every boundary", () => {
-    // analyzer.js is the migration source for these numbers; if it ever grows a
-    // second table again, this fails.
-    for (const cpLoss of [0, 15, 16, 30, 31, 70, 71, 150, 151, 300, 301, 900]) {
-      expect(analyzerClassify(cpLoss).label).toBe(verdictFor(cpLoss).label);
     }
   });
 });

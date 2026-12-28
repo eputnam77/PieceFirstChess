@@ -5,24 +5,23 @@ import { getBestMove } from "../src/lib/engine.js";
 
 /** The game as the app has saved it, which is also proof that saving works. */
 const readAutosave = (page) =>
-  page.evaluate(
-    () =>
-      new Promise((resolve) => {
-        const open = indexedDB.open("chess-games-db");
-        open.onsuccess = () => {
-          const database = open.result;
-          const [store] = database.objectStoreNames;
-          const request = database
-            .transaction(store)
-            .objectStore(store)
-            .getAll();
-          request.onsuccess = () => {
-            database.close();
-            resolve(request.result.find((row) => row.isAutosave) ?? null);
-          };
+  page.evaluate(async () => {
+    // Opening it before the app has made it would leave it empty for good.
+    const databases = await indexedDB.databases();
+    if (!databases.some(({ name }) => name === "chess-games-db")) return null;
+    return new Promise((resolve) => {
+      const open = indexedDB.open("chess-games-db");
+      open.onsuccess = () => {
+        const database = open.result;
+        const [store] = database.objectStoreNames;
+        const request = database.transaction(store).objectStore(store).getAll();
+        request.onsuccess = () => {
+          database.close();
+          resolve(request.result.find((row) => row.isAutosave) ?? null);
         };
-      }),
-  );
+      };
+    });
+  });
 
 // Keeps the tests from talking, and records what would have been said.
 test.beforeEach(({ page }) =>
@@ -208,7 +207,7 @@ test("a saved game can be loaded back after starting another", async ({
   expect(loaded.fen()).toBe(saved.fen());
 });
 
-test("checkmate ends the game and opens the report", async ({ page }) => {
+test("checkmate ends the game and opens the debrief", async ({ page }) => {
   await seed(page, ["e4", "e5", "Bc4", "Nc6", "Qh5", "Nf6"], {
     playerColor: "white",
   });
@@ -426,6 +425,37 @@ test("naming one move is enough to go ahead with it", async ({ page }) => {
   await button(page, "Go with Bb3").click();
   await skipQuestions(page);
   await expect(coach(page)).toContainText("You want Bb3. Why?");
+});
+
+test("a mistake is reviewed, and becomes the next game's focus", async ({
+  page,
+}) => {
+  // 1.f3 e5 2.g4 allows mate, which Stockfish on Hard will find.
+  await seed(page, ["f3", "e5"], {
+    playerColor: "white",
+    opponent: "engine",
+    difficulty: "hard",
+  });
+  await play(page, "g2", "g4");
+  const debrief = page.getByRole("dialog");
+  await expect(debrief).toContainText("They won by checkmate");
+  await expect(debrief).toContainText("Mistake");
+  const focus = await page.getByTestId("next-focus").textContent();
+  await debrief.getByRole("button", { name: "Show me" }).first().click();
+  await expect(debrief).toHaveCount(0);
+  await expect(square(page, "g2").locator("svg")).toBeVisible();
+
+  await button(page, "New Game").click();
+  await expect(page.getByTestId("focus")).toContainText(focus);
+  await expect.poll(() => plies(page)).toBe(0);
+  await page.reload();
+  await expect(page.getByTestId("focus")).toContainText(focus);
+
+  await page.getByRole("button", { name: /settings/i }).click();
+  await button(page, "Delete training history").click();
+  await button(page, "Yes, delete all of it").click();
+  await button(page, "Cancel").click();
+  await expect(page.getByTestId("focus")).toHaveCount(0);
 });
 
 test("their reply is asked about, and judged only after the move", async ({

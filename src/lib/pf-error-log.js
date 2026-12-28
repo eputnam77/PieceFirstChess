@@ -72,7 +72,8 @@ const isForcing = (san) => typeof san === "string" && /[x+#]/.test(san);
  *
  * Pure: everything it needs is in the arguments, so the whole rulebook is
  * testable without an engine or a database.
- * @param {object} error one entry from `analyzeFullGame().blunders`
+ * @param {{preFen: string, san: string, bestSan: string}} error the position,
+ *   the move played and the engine's choice
  * @returns {string|null} a PF step key, or null when the entry is unusable
  */
 export const classifyFailureStep = (error) => {
@@ -107,67 +108,4 @@ export const classifyFailureStep = (error) => {
 
   // Nothing material was at stake: a quiet move that made things worse.
   return "PF5";
-};
-
-/**
- * Tag every error in a game report with its failure step.
- * @param {object[]} blunders entries from `analyzeFullGame().blunders`
- * @param {object} [options] which side to keep
- * @param {string} [options.side] "w" or "b" to keep only your own errors
- * @returns {object[]} entries with a `pfStep` field, unclassifiable ones dropped
- */
-export const tagErrors = (blunders = [], { side } = {}) =>
-  blunders
-    .filter((error) => !side || error.side === side)
-    .map((error) => ({ ...error, pfStep: classifyFailureStep(error) }))
-    .filter((error) => error.pfStep !== null);
-
-/**
- * Count tagged errors per PieceFirst step, weighted by severity.
- *
- * Blunders count double: one blunder is worth more attention than two
- * inaccuracies, and an unweighted count would say otherwise.
- * @param {object[]} tagged entries from `tagErrors`
- * @returns {Record<string, number>} step key to weight
- */
-export const weighByStep = (tagged = []) => {
-  const weights = {};
-  for (const error of tagged) {
-    const weight = error.quality === "Blunder" ? 2 : 1;
-    weights[error.pfStep] = (weights[error.pfStep] ?? 0) + weight;
-  }
-  return weights;
-};
-
-/**
- * The steps you fail most often, worst first.
- * @param {Record<string, number>} weights output of `weighByStep`
- * @returns {string[]} step keys ordered by weight, descending
- */
-export const rankSteps = (weights = {}) =>
-  Object.entries(weights)
-    .sort(([stepA, a], [stepB, b]) => b - a || stepA.localeCompare(stepB))
-    .map(([step]) => step);
-
-/**
- * Merge a game's errors into a stored tally.
- *
- * Kept as a pure reducer so the store, the tests and any future import path all
- * agree on what merging means.
- * @param {object} tally existing `{ weights, games, updatedAt }` or an empty object
- * @param {object[]} tagged entries from `tagErrors`
- * @param {number} [now] timestamp for `updatedAt`
- * @returns {object} the merged tally
- */
-export const mergeIntoTally = (tally, tagged, now = Date.now()) => {
-  const weights = { ...(tally?.weights ?? {}) };
-  for (const [step, weight] of Object.entries(weighByStep(tagged))) {
-    weights[step] = (weights[step] ?? 0) + weight;
-  }
-  return {
-    weights,
-    games: (tally?.games ?? 0) + 1,
-    errors: (tally?.errors ?? 0) + tagged.length,
-    updatedAt: now,
-  };
 };

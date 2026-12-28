@@ -86,15 +86,17 @@ const startersText = (starters) => {
  * @param {{san: string, ply: number}|null} shown.theirMove the opponent's move,
  *   when it was the last one
  * @param {string|null} shown.result how the game ended
+ * @param {{habit: string}|null} [shown.focus] what to work on this game
  * @returns {Array<{key: string, text: string}>} the lines
  */
 export const spokenLines = (shown) => {
-  const { turn, starters, theirMove, result } = shown;
+  const { turn, starters, theirMove, result, focus } = shown;
   const lines = [];
   const add = (kind, text, id = text) => {
     if (text) lines.push({ key: `${kind}|${id}`, text });
   };
 
+  if (focus) add("focus", `One thing for this game. ${focus.habit}`);
   const { feedback } = turn;
   if (feedback) {
     const text = [feedback.text, feedback.term?.meaning]

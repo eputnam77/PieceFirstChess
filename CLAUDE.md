@@ -11,9 +11,10 @@ played, and gives feedback at once, in text and speech.
 - `.dev/PRD.md`: what it should do.
 - `docs/IMPLEMENTATION-PLAN.md`: the plan of record, with a status table. **Check it before starting work.**
 
-**Built so far (Phases 1 to 5):** the coach asks one to three questions, the learner proposes a move,
+**Built so far (Phases 1 to 6):** the coach asks one to three questions, the learner proposes a move,
 serious mistakes are challenged, the move is played, and feedback says why it was good or bad. All of it
-can be read aloud. Not built yet: memory between games (Phase 6) and optional AI (7). Do not bring back
+can be read aloud. The coach remembers what is missed, asks about it more, and reviews each game. Not
+built yet: optional AI (Phase 7). Do not bring back
 the old puzzles, drills, curriculum or chat.
 
 Rules for new work:
@@ -64,7 +65,7 @@ waiting -> reading -> asking -> choosing -> verifying -> proposed -> checking
   the feedback for the same reason.
 - A question's `fen` can differ from the game's: after a proposed move, or with the opponent to
   move. The board shows it, labeled as a "what if". It never reaches `gameReference`.
-- `attempts` holds every confirmed move, first choice first. Phase 6 will save it, with `answers`.
+- `attempts` holds every confirmed move, first choice first. It is saved with `answers` as the turn ends.
 - The opponent's reply is an effect too: it runs whenever the opponent is to move, which covers a
   move by the learner, choosing Black, and restoring a game mid-turn.
 - `startGame` handles every new or loaded game. It restarts the engine and bumps `gameId`, which
@@ -95,7 +96,13 @@ waiting -> reading -> asking -> choosing -> verifying -> proposed -> checking
 - `src/pf/candidates.js`: the detectors behind PF4, PF4.5 and PF5.
 - `src/pf/proposal.js`: parses typed moves, compares a move with the engine's, and lists the reasons.
 - `src/lib/pf-error-log.js`: which PF step would have caught a mistake, and `looseMaterial`.
-- `src/lib/analyzer.js`: runs the post-game report using the same thresholds.
+
+**Remembering**
+
+- `src/pf/turn-record.js`: a finished turn as the row that is saved.
+- `src/pf/training-db.js`, `src/pf/use-training.js`: the rows, in IndexedDB and in React.
+- `src/pf/debrief.js`: question weights, the review and the focus, all computed from rows. Never store
+  a result of it.
 
 **Speaking**
 
@@ -113,7 +120,7 @@ waiting -> reading -> asking -> choosing -> verifying -> proposed -> checking
   dialog already stores their keys.
 - `src/lib/openings.js`: opening names. Nothing uses it.
 
-**Storage:** `src/lib/db.js` keeps saved games and one autosave in the `chess-games-db` IndexedDB.
+**Storage:** `piecefirst-training` holds the training history (above). `src/lib/db.js` keeps saved games and one autosave in the `chess-games-db` IndexedDB.
 `src/store/use-game-store.js` is only the saved-games list. Older versions also created
 `chess-srs-db` and `chess-progress-db`; nothing reads them, and they are left alone on purpose.
 

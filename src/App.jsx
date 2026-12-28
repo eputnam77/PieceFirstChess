@@ -4,7 +4,6 @@ import { toast } from "sonner";
 
 import BoardPanel from "@/components/board-panel";
 import ControlBar from "@/components/control-bar";
-import GameReportDialog from "@/components/game-report-dialog";
 import MoveHistorySidebar from "@/components/move-history-sidebar";
 import SavedGamesDialog from "@/components/saved-games-dialog";
 import SettingsDialog from "@/components/settings-dialog";
@@ -12,19 +11,21 @@ import { Toaster } from "@/components/ui/sonner";
 import useDarkMode from "@/hooks/use-dark-mode";
 import CoachPanel from "@pf/coach-panel";
 import { resultText, spokenLines } from "@pf/coach-script";
+import { debriefOf } from "@pf/debrief";
+import DebriefDialog from "@pf/debrief-dialog";
 import useCoachVoice from "@pf/use-coach-voice";
 import useCoachedGame from "@pf/use-coached-game";
 
 /** Layout, looking back through the game, and dialogs. The game is in the hook. */
 const App = () => {
   const coached = useCoachedGame();
-  const { game, turn, report, question } = coached;
+  const { game, turn, question, training, focus, hasJustEnded } = coached;
   const { moveHistory, playerColor } = game;
 
   /** Null = the live position, -1 = the start, otherwise a move index. */
   const [viewIndex, setViewIndex] = useState(null);
   const [boardOrientation, setBoardOrientation] = useState("white");
-  const [reportOpen, setReportOpen] = useState(false);
+  const [debriefOpen, setDebriefOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [savedGamesOpen, setSavedGamesOpen] = useState(false);
   const { isDarkMode, toggleDarkMode } = useDarkMode();
@@ -72,8 +73,8 @@ const App = () => {
     [isReady, save, snapshot],
   );
 
-  // Open the report when it arrives; a new game clears it.
-  useEffect(() => setReportOpen(report !== null), [report]);
+  // Open the debrief when a game ends; a new game closes it.
+  useEffect(() => setDebriefOpen(hasJustEnded), [hasJustEnded]);
 
   const { setPlayerColor } = coached;
   const handlePlayerColorChange = useCallback(
@@ -121,6 +122,19 @@ const App = () => {
     return live;
   }, [game.pgn]);
   const isGameOver = liveGame.isGameOver();
+
+  const debrief = useMemo(
+    () =>
+      isGameOver
+        ? debriefOf(training.rows, game.trainingId, moveHistory)
+        : null,
+    [isGameOver, training.rows, game.trainingId, moveHistory],
+  );
+  /** Look at the position a move was chosen in. */
+  const handleShowMove = useCallback((ply) => {
+    setViewIndex(ply - 1);
+    setDebriefOpen(false);
+  }, []);
 
   // A question can be about another position: after a proposed move, or with the
   // opponent to move. Only the board shows it; the game is untouched.
@@ -190,6 +204,7 @@ const App = () => {
       starters,
       promotion,
       result,
+      focus,
       theirMove: isTheirs
         ? { san: lastMove.san, ply: moveHistory.length }
         : null,
@@ -202,6 +217,7 @@ const App = () => {
     starters,
     promotion,
     result,
+    focus,
     moveHistory.length,
   ]);
   const voice = useCoachVoice(lines, isReviewing || !coached.isReady);
@@ -236,10 +252,8 @@ const App = () => {
               setBoardOrientation((o) => (o === "white" ? "black" : "white"))
             }
             onCopyPgn={handleCopyPgn}
-            isAnalyzing={coached.analysisProgress !== null}
-            analysisProgress={coached.analysisProgress ?? 0}
-            gameReport={report}
-            onViewReport={() => setReportOpen(true)}
+            hasDebrief={debrief !== null}
+            onViewDebrief={() => setDebriefOpen(true)}
           />
         </div>
 
@@ -268,6 +282,7 @@ const App = () => {
           <CoachPanel
             voice={voice}
             result={result}
+            focus={focus}
             turn={turn}
             question={question}
             onAnswerText={coached.answerText}
@@ -294,13 +309,18 @@ const App = () => {
         </div>
       </div>
 
-      <SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
-      <GameReportDialog
-        open={reportOpen}
-        onOpenChange={setReportOpen}
-        report={report}
-        moveHistory={moveHistory}
-        onJumpToMove={setViewIndex}
+      <SettingsDialog
+        open={settingsOpen}
+        onOpenChange={setSettingsOpen}
+        hasTraining={training.rows.length > 0}
+        onDeleteTraining={training.clear}
+      />
+      <DebriefDialog
+        open={debriefOpen}
+        onOpenChange={setDebriefOpen}
+        debrief={debrief}
+        result={result}
+        onShowMove={handleShowMove}
       />
       <SavedGamesDialog
         open={savedGamesOpen}

@@ -14,7 +14,8 @@
 > **🚧 Being rebuilt.** PieceFirst is changing from a collection of puzzles, drills and trainers
 > into one thing: a coach for full games. **So far** the coach asks questions before each move,
 > challenges serious mistakes before they are played, and says at once why a move was good or bad.
-> It can read everything aloud. **Still to come:** memory between games. See the
+> It can read everything aloud, and it remembers what you miss: it asks about that more, and reviews
+> each game. See the
 > [plan](docs/IMPLEMENTATION-PLAN.md).
 
 ## The idea

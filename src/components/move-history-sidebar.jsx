@@ -8,7 +8,6 @@ import {
   X,
   Copy,
   BarChart2,
-  Loader2,
 } from "lucide-react";
 import { useRef, useEffect, useMemo } from "react";
 
@@ -128,10 +127,8 @@ const MoveHistorySidebar = ({
   onExitReview,
   onNavigateBack,
   onNavigateForward,
-  isAnalyzing = false,
-  analysisProgress = 0,
-  gameReport = null,
-  onViewReport,
+  hasDebrief = false,
+  onViewDebrief,
 }) => {
   const { capturedPts } = useMemo(() => getCapturedPieces(game), [game]);
 
@@ -367,24 +364,15 @@ const MoveHistorySidebar = ({
         <div ref={endReference} />
       </div>
 
-      {/* Post-game analysis status */}
-      {(isAnalyzing || gameReport) && (
+      {hasDebrief && (
         <div className="shrink-0 border-t border-border px-2 py-2">
-          {isAnalyzing ? (
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <Loader2 className="h-3 w-3 animate-spin text-primary" />
-              <span>Analyzing game…</span>
-              <span className="ml-auto tabular-nums">{analysisProgress}%</span>
-            </div>
-          ) : gameReport ? (
-            <button
-              onClick={onViewReport}
-              className="w-full flex items-center gap-2 px-2 py-1.5 rounded-md bg-primary/10 hover:bg-primary/20 text-primary text-xs font-medium transition-colors"
-            >
-              <BarChart2 className="h-3.5 w-3.5" />
-              View Analysis Report
-            </button>
-          ) : null}
+          <button
+            onClick={onViewDebrief}
+            className="w-full flex items-center gap-2 px-2 py-1.5 rounded-md bg-primary/10 hover:bg-primary/20 text-primary text-xs font-medium transition-colors"
+          >
+            <BarChart2 className="h-3.5 w-3.5" />
+            Review your game
+          </button>
         </div>
       )}
 
