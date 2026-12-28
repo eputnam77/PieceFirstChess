@@ -18,7 +18,7 @@ import { Button } from "@/components/ui/button";
  * Renders the evaluation bar.
  * Accepts score as null | { cp: number|null, mate: number|null }
  */
-const EvalBar = ({ score }) => {
+const EvalBar = ({ score, isHidden }) => {
   // Normalize: extract a numeric centipawn value and optional mate count
   let numericScore = null;
   let mateIn = null;
@@ -49,6 +49,14 @@ const EvalBar = ({ score }) => {
         : numericScore > 0
           ? `+${numericScore.toFixed(1)}`
           : numericScore.toFixed(1);
+
+  if (isHidden) {
+    return (
+      <div className="px-3 py-4 border-t border-border shrink-0 text-xs text-muted-foreground">
+        Evaluation hidden until you move
+      </div>
+    );
+  }
 
   return (
     <div className="p-3 border-t border-border shrink-0">
@@ -111,6 +119,7 @@ const getCapturedPieces = (game) => {
 const MoveHistorySidebar = ({
   moveHistory = [], // { san, fen, from, to }[]
   evalScore = null,
+  isEvalHidden = false,
   onFlipBoard,
   onCopyPgn,
   game,
@@ -173,7 +182,7 @@ const MoveHistorySidebar = ({
 
   return (
     <div className="flex flex-col h-full border-r border-border bg-card">
-      {/* Controls: Flip + quality badge + Undo */}
+      {/* Controls: flip and copy */}
       <div className="flex items-center gap-1 px-2 py-2 border-b border-border shrink-0">
         <Button
           variant="ghost"
@@ -380,7 +389,7 @@ const MoveHistorySidebar = ({
       )}
 
       {/* Evaluation bar pinned at bottom */}
-      <EvalBar score={evalScore} />
+      <EvalBar score={evalScore} isHidden={isEvalHidden} />
     </div>
   );
 };

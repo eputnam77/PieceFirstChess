@@ -18,12 +18,12 @@ import { candidateSpread, practicalLoss, verdictFor } from "@pf/verdict.js";
  * different but defensible reason is not playing a worse move.
  */
 export const REASON_CHIPS = Object.freeze([
-  { step: "PF2", label: "safe?" },
-  { step: "PF3", label: "force" },
-  { step: "PF4", label: "break" },
-  { step: "PF5", label: "worst piece" },
-  { step: "PF6", label: "calc" },
-  { step: "PF7", label: "verify" },
+  { step: "PF2", label: "Keeps me safe" },
+  { step: "PF3", label: "Check, capture or threat" },
+  { step: "PF4", label: "Pawn break" },
+  { step: "PF5", label: "Improves a piece" },
+  { step: "PF6", label: "I calculated it" },
+  { step: "PF7", label: "I checked their replies" },
 ]);
 
 const REASON_STEPS = new Set(REASON_CHIPS.map((chip) => chip.step));

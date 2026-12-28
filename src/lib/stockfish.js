@@ -15,15 +15,7 @@ import { withBaseUrl } from "./base-url.js";
 const SKILL = { easy: 3, medium: 12, hard: 20 };
 const MOVETIME = { easy: 150, medium: 800, hard: 2000 };
 
-/**
- * An opt-in timeout for one engine request.
- *
- * There is a single `_pending` slot, so two overlapping requests can orphan the
- * first: it is neither resolved nor rejected, and whatever awaits it waits
- * forever. Callers driving a UI need a way back from that; callers that do not
- * pass a timeout keep the original behavior.
- * @returns {{wrap: Function, arm: Function}} settler wrapper plus timer starter
- */
+/** An opt-in timeout for one request, cancelled as soon as it settles. */
 const createWatchdog = () => {
   let timer = null;
   return {
@@ -39,6 +31,8 @@ const createWatchdog = () => {
   };
 };
 const INIT_TIMEOUT_MS = 90_000;
+/** How long a stopped search may take to answer before the worker is replaced. */
+const DRAIN_TIMEOUT_MS = 5_000;
 
 export class StockfishEngine {
   constructor() {
@@ -47,6 +41,11 @@ export class StockfishEngine {
     this._initPromise = null;
     this._initTimeoutId = null;
     this._pending = null;
+    /** Counts requests, so only the newest one waiting gets to run. */
+    this._ticket = 0;
+    /** Pending while a stopped search has yet to say `bestmove`. */
+    this._draining = null;
+    this._finishDrain = null;
   }
 
   _clearInitTimeout() {
@@ -99,6 +98,9 @@ export class StockfishEngine {
         this._worker.onerror = (error) => {
           console.error("Stockfish worker error:", error);
           this._resetInitState();
+          this._pending?.reject(new Error("Stockfish worker failed"));
+          this._pending = null;
+          this._finishDrain?.();
           reject(error);
         };
 
@@ -121,6 +123,12 @@ export class StockfishEngine {
 
   // ── Internal message dispatcher ───────────────────────────────────────────
   _dispatch(line) {
+    // The rest of a stopped search belongs to nobody. Its `bestmove` is what
+    // says the engine is free, so it must never reach the next request.
+    if (this._finishDrain) {
+      if (line.startsWith("bestmove")) this._finishDrain();
+      return;
+    }
     if (!this._pending) return;
     const p = this._pending;
 
@@ -170,16 +178,47 @@ export class StockfishEngine {
     }
   }
 
-  // ── Abort any in-flight operation ─────────────────────────────────────────
-  async _abort() {
+  // ── One search at a time ──────────────────────────────────────────────────
+  /** Reject the running search now, and start waiting for the engine to stop. */
+  _cancel(error) {
     if (!this._pending) return;
-    this._worker.postMessage("stop");
-    // Give the engine a tick to reply with bestmove before we stomp on state
-    await new Promise((r) => setTimeout(r, 60));
-    if (this._pending) {
-      this._pending.reject(new Error("Aborted"));
-      this._pending = null;
-    }
+    const { reject } = this._pending;
+    this._pending = null;
+    this._draining = new Promise((resolve) => {
+      const timer = setTimeout(() => {
+        this._resetInitState();
+        this._finishDrain?.();
+      }, DRAIN_TIMEOUT_MS);
+      this._finishDrain = () => {
+        clearTimeout(timer);
+        this._draining = null;
+        this._finishDrain = null;
+        resolve();
+      };
+    });
+    this._worker?.postMessage("stop");
+    reject(error);
+  }
+
+  /**
+   * Take the engine for a new search, replacing whatever was running.
+   *
+   * Resolves only once the engine is idle. If a newer request arrives while
+   * this one waits, this one rejects, so no request is ever left unsettled.
+   */
+  async _acquire() {
+    this._ticket += 1;
+    const ticket = this._ticket;
+    const checkNewest = () => {
+      if (ticket !== this._ticket) throw new Error("Aborted");
+    };
+    await this.init();
+    checkNewest();
+    this._cancel(new Error("Aborted"));
+    if (this._draining) await this._draining;
+    checkNewest();
+    await this.init(); // the worker is replaced if it never stopped
+    checkNewest();
   }
 
   // ── Get best move (game mode) ─────────────────────────────────────────────
@@ -190,8 +229,7 @@ export class StockfishEngine {
    * @returns {Promise<string|null>} UCI move like "e2e4"
    */
   async getMove(fen, difficulty = "medium", timeoutMs = 0) {
-    await this.init();
-    await this._abort();
+    await this._acquire();
 
     const skill = SKILL[difficulty] ?? 12;
     const movetime = MOVETIME[difficulty] ?? 800;
@@ -206,9 +244,7 @@ export class StockfishEngine {
       };
 
       guard.arm(timeoutMs, () => {
-        this._pending = null;
-        this._abort().catch(() => {});
-        reject(new Error("Stockfish move timed out"));
+        this._cancel(new Error("Stockfish move timed out"));
       });
 
       this._worker.postMessage("setoption name MultiPV value 1");
@@ -235,8 +271,7 @@ export class StockfishEngine {
    * @returns {Promise<{ lines, bestMove, scoreCp, isMate, mateIn, pv }>} analysis result with multiple lines and best move
    */
   async analyze(fen, depth = 18, multiPV = 3, timeoutMs = 0, movetimeMs = 0) {
-    await this.init();
-    await this._abort();
+    await this._acquire();
 
     return new Promise((resolve, reject) => {
       const guard = createWatchdog();
@@ -249,9 +284,7 @@ export class StockfishEngine {
       };
 
       guard.arm(timeoutMs, () => {
-        this._pending = null;
-        this._abort().catch(() => {});
-        reject(new Error("Stockfish analysis timed out"));
+        this._cancel(new Error("Stockfish analysis timed out"));
       });
 
       this._worker.postMessage(`setoption name MultiPV value ${multiPV}`);
@@ -283,6 +316,7 @@ export class StockfishEngine {
   // ── Cleanup ───────────────────────────────────────────────────────────────
   destroy() {
     this._clearInitTimeout();
+    this._ticket += 1; // anything still waiting for a turn rejects
     if (this._pending) {
       this._pending.reject(new Error("Engine destroyed"));
       this._pending = null;
@@ -293,6 +327,7 @@ export class StockfishEngine {
     }
     this._ready = false;
     this._initPromise = null;
+    this._finishDrain?.();
   }
 }
 

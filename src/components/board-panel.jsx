@@ -16,6 +16,9 @@ const PLAYER_COLOR_OPTIONS = [
   { value: "black", label: "Black", icon: CircleUser },
 ];
 
+/** One shared empty list, so the default never changes identity. */
+const NO_SQUARES = [];
+
 // ── piece value map for captured material calculation ──
 const PIECE_VALUES = { p: 1, n: 3, b: 3, r: 5, q: 9 };
 
@@ -140,7 +143,9 @@ const BoardPanel = ({
   isGameInProgress,
   isAIThinking = false,
   boardOrientation = "white",
+  canMove = true,
   arrows = [],
+  markedSquares = NO_SQUARES,
   isReviewMode = false,
 }) => {
   const containerReference = useRef(null);
@@ -184,6 +189,8 @@ const BoardPanel = ({
   const isDraw = game.isDraw();
   const isGameOver = game.isGameOver();
   const turn = game.turn(); // 'w' or 'b'
+  const isInteractive =
+    canMove && !isAIThinking && !isReviewMode && !isGameOver;
 
   // ── Game status message ──
   const gameStatus = useMemo(() => {
@@ -226,7 +233,7 @@ const BoardPanel = ({
   // ── Compute legal moves for a square ──
   const getMoveOptions = useCallback(
     (square) => {
-      if (isReviewMode) return false;
+      if (!isInteractive) return false;
       const moves = game.moves({ square, verbose: true });
       if (moves.length === 0) {
         setOptionSquares({});
@@ -251,7 +258,7 @@ const BoardPanel = ({
       setSelectedSquare(square);
       return true;
     },
-    [game, isReviewMode],
+    [game, isInteractive],
   );
 
   // ── Handle square click (click-to-move) ──
@@ -259,7 +266,7 @@ const BoardPanel = ({
    *
    */
   const onSquareClick = ({ square }) => {
-    if (isReviewMode) return;
+    if (!isInteractive) return;
     setRightClickedSquares({});
 
     // A piece is already selected — try to move or reselect
@@ -320,7 +327,7 @@ const BoardPanel = ({
    *
    */
   const onPieceDrag = ({ sourceSquare }) => {
-    if (isReviewMode) return;
+    if (!isInteractive) return;
     getMoveOptions(sourceSquare);
   };
 
@@ -328,14 +335,15 @@ const BoardPanel = ({
   /**
    *
    */
-  const onDrop = (sourceSquare, targetSquare, piece) => {
-    if (isReviewMode) return false;
+  const onDrop = (sourceSquare, targetSquare) => {
+    if (!isInteractive) return false;
     setSelectedSquare(null);
     setOptionSquares({});
     setRightClickedSquares({});
 
-    const result = onMove(sourceSquare, targetSquare, piece);
-    return Boolean(result);
+    // A drop only proposes the move, so the piece always goes back.
+    onMove(sourceSquare, targetSquare);
+    return false;
   };
 
   // ── Right-click to highlight squares ──
@@ -382,6 +390,14 @@ const BoardPanel = ({
       };
     }
 
+    // The squares the coach is pointing at
+    for (const square of markedSquares) {
+      styles[square] = {
+        ...styles[square],
+        boxShadow: "inset 0 0 0 5px #f59e0b",
+      };
+    }
+
     // ── Blocked/invalid move square: shake animation ──
     if (invalidSquare) {
       styles[invalidSquare] = {
@@ -401,6 +417,7 @@ const BoardPanel = ({
   }, [
     lastMoveSquares,
     checkSquare,
+    markedSquares,
     optionSquares,
     rightClickedSquares,
     invalidSquare,
@@ -500,20 +517,16 @@ const BoardPanel = ({
           options={{
             id: "main-board",
             position: fen,
-            onPieceDrop: ({ sourceSquare, targetSquare, piece }) =>
-              onDrop(sourceSquare, targetSquare, piece),
-            onSquareClick:
-              isAIThinking || isReviewMode ? () => {} : onSquareClick,
-            onPieceClick:
-              isAIThinking || isReviewMode
-                ? () => {}
-                : ({ square }) => onSquareClick({ square }),
+            onPieceDrop: ({ sourceSquare, targetSquare }) =>
+              onDrop(sourceSquare, targetSquare),
+            onSquareClick,
+            onPieceClick: ({ square }) => onSquareClick({ square }),
             onSquareRightClick,
             onPieceDrag,
             boardOrientation,
             animationDurationInMs: 200,
-            allowDragging: !isGameOver && !isAIThinking && !isReviewMode,
-            canDragPiece: () => !isGameOver && !isAIThinking && !isReviewMode,
+            allowDragging: isInteractive,
+            canDragPiece: () => isInteractive,
             boardStyle: { borderRadius: "0px" },
             darkSquareStyle: { backgroundColor: "#779952" },
             lightSquareStyle: { backgroundColor: "#edeed1" },

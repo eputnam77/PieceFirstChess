@@ -15,23 +15,3 @@ export const migrateMoveHistory = (moves) => {
     }
   });
 };
-
-/**
- * Turn an `analyze()` result into what the evaluation bar shows.
- *
- * The engine scores from the side to move; the bar is always White's view, so
- * both centipawns and mate distances flip when Black is to move.
- * @param {object} result an `analyze()` result
- * @param {string} fen the position that was analyzed
- * @returns {{cp: number|null, mate: number|null}|null} White's view, or null when unscored
- */
-export const toEvalScore = (result, fen) => {
-  const sign = fen.split(" ")[1] === "b" ? -1 : 1;
-  if (result?.isMate && result.mateIn) {
-    return { cp: null, mate: sign * result.mateIn };
-  }
-  if (typeof result?.scoreCp === "number") {
-    return { cp: sign * result.scoreCp, mate: null };
-  }
-  return null;
-};

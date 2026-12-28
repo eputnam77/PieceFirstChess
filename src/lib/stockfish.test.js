@@ -139,4 +139,84 @@ describe("StockfishEngine", () => {
 
     await expect(engine.init()).resolves.toBe(engine);
   });
+
+  describe("overlapping requests", () => {
+    /** Answers the handshake only; the test decides when a search ends. */
+    class ManualWorker extends MockWorker {
+      postMessage(message) {
+        if (String(message).startsWith("go")) this.messages.push(message);
+        else super.postMessage(message);
+      }
+    }
+
+    const searches = (worker) =>
+      worker.messages.filter((message) => message.startsWith("go")).length;
+
+    beforeEach(() => vi.stubGlobal("Worker", ManualWorker));
+
+    it("never gives a stopped search's answer to the next request", async () => {
+      const engine = getStockfishEngine();
+      const first = engine.analyze("one", 10, 1, 0, 500);
+      const firstRejects = expect(first).rejects.toThrow("Aborted");
+      await vi.advanceTimersByTimeAsync(0);
+      const [worker] = MockWorker.instances;
+
+      const second = engine.analyze("two", 10, 1, 0, 500);
+      await firstRejects;
+      // Long after the old fixed 60ms wait, the engine still has not stopped.
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(searches(worker)).toBe(1);
+
+      worker.emit("bestmove a2a3");
+      await vi.advanceTimersByTimeAsync(0);
+      expect(searches(worker)).toBe(2);
+      worker.emit("bestmove h2h4");
+      await expect(second).resolves.toMatchObject({ bestMove: "h2h4" });
+    });
+
+    it("settles every request when several arrive at once", async () => {
+      const engine = getStockfishEngine();
+      const all = Promise.allSettled([
+        engine.analyze("one"),
+        engine.getMove("two"),
+        engine.analyze("three"),
+      ]);
+      await vi.advanceTimersByTimeAsync(0);
+      MockWorker.instances[0].emit("bestmove c2c4");
+      const results = await all;
+      expect(results.map((result) => result.status)).toEqual([
+        "rejected",
+        "rejected",
+        "fulfilled",
+      ]);
+    });
+
+    it("discards the late answer of a search that timed out", async () => {
+      const engine = getStockfishEngine();
+      const first = expect(engine.analyze("one", 10, 1, 100)).rejects.toThrow(
+        "timed out",
+      );
+      await vi.advanceTimersByTimeAsync(100);
+      await first;
+      const second = engine.getMove("two");
+      await vi.advanceTimersByTimeAsync(0);
+      const [worker] = MockWorker.instances;
+      worker.emit("bestmove a2a3");
+      await vi.advanceTimersByTimeAsync(0);
+      worker.emit("bestmove b2b3");
+      await expect(second).resolves.toBe("b2b3");
+    });
+
+    it("replaces a worker that never stops", async () => {
+      const engine = getStockfishEngine();
+      const first = expect(engine.analyze("one")).rejects.toThrow("Aborted");
+      await vi.advanceTimersByTimeAsync(0);
+      const second = engine.getMove("two");
+      await first;
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(MockWorker.instances[0].terminated).toBe(true);
+      MockWorker.instances[1].emit("bestmove d2d4");
+      await expect(second).resolves.toBe("d2d4");
+    });
+  });
 });

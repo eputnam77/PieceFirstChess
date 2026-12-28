@@ -24,7 +24,7 @@
  * The frozen quality table, in centipawns lost versus the best available move.
  *
  * These numbers are the **migration source**: they are exactly what
- * `analyzer.js` and `intelligence.js` each defined separately before this
+ * `analyzer.js` and the old live coach each defined separately before this
  * module existed, so no verdict shifts under a learner on upgrade. Changing a
  * boundary here re-grades every past game report, so treat the table as frozen
  * unless there is a reason to accept that.
@@ -122,6 +122,26 @@ export const verdictFor = (cpLoss) => {
  * @returns {boolean} true for Mistake and Blunder
  */
 export const isError = (label) => label === "Mistake" || label === "Blunder";
+
+/** Beyond this, in centipawns, a game counts as already won or lost. */
+export const DECISIVE_CP = 600;
+
+/**
+ * Whether a move leaves an already decided game decided the same way.
+ *
+ * Both scores are from the mover's side. Dropping from +12 to +8 costs a lot of
+ * centipawns and changes nothing, so it is not worth stopping the game for.
+ * @param {number|null} cpBefore best score available before the move
+ * @param {number|null} cpAfter score the move reaches
+ * @returns {boolean} true when both are winning, or both are losing
+ */
+export const isAlreadyDecided = (cpBefore, cpAfter) => {
+  if (typeof cpBefore !== "number" || typeof cpAfter !== "number") return false;
+  return (
+    Math.min(cpBefore, cpAfter) >= DECISIVE_CP ||
+    Math.max(cpBefore, cpAfter) <= -DECISIVE_CP
+  );
+};
 
 // ─── Relative loss ───────────────────────────────────────────────────────────
 
@@ -231,8 +251,14 @@ export const candidateSpread = (lines) => {
  * every one is a guess about what a learner will sit through.
  */
 export const ANALYSIS_BUDGETS = Object.freeze({
-  /** Eval bar when it becomes the learner's turn. Cheap, discardable. */
-  evalBar: { depth: 10, multiPV: 1, movetimeMs: 400, timeoutMs: 8_000 },
+  /**
+   * The position on the learner's turn. Several lines, because the same search
+   * prices the move they go on to propose when it is one of them.
+   */
+  turnRead: { depth: 12, multiPV: 3, movetimeMs: 1_500, timeoutMs: 10_000 },
+
+  /** The position after a proposed move that `turnRead` did not cover. */
+  moveCheck: { depth: 12, multiPV: 1, movetimeMs: 1_000, timeoutMs: 10_000 },
 
   /**
    * Post-game report, once per position of a finished game. Depth-led rather
@@ -261,7 +287,7 @@ export const analysisBudget = (useCase) => {
 /**
  * Spread a budget into `analyze()`'s positional arguments.
  *
- * `engine.analyze(fen, ...analyzeArguments("evalBar"))` is the whole call, which is
+ * `engine.analyze(fen, ...analyzeArguments("turnRead"))` is the whole call, which is
  * what keeps the four numbers from drifting apart between call sites.
  * @param {string} useCase a key of {@link ANALYSIS_BUDGETS}
  * @returns {Array<number>} `[depth, multiPV, timeoutMs, movetimeMs]`

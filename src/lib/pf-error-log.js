@@ -65,8 +65,7 @@ export const looseMaterial = (game, color) => {
 };
 
 /** Whether a SAN move is a check or a capture. */
-const isForcing = (san) =>
-  typeof san === "string" && (san.includes("x") || san.includes("+"));
+const isForcing = (san) => typeof san === "string" && /[x+#]/.test(san);
 
 /**
  * Which PieceFirst step would have caught this mistake.

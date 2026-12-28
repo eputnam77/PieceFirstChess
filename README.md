@@ -12,10 +12,10 @@
 </div>
 
 > **🚧 Being rebuilt.** PieceFirst is changing from a collection of puzzles, drills and trainers
-> into one thing: a coach for full games. **The coached game described below is not built yet.**
-> For now the app is a plain game against an engine, with a
-> report at the end. See the [plan](docs/IMPLEMENTATION-PLAN.md) for
-> progress.
+> into one thing: a coach for full games. **So far** you propose a move, the coach challenges
+> serious mistakes before they are played, and you get feedback at once. **Still to come:** the
+> questions before each move, voice, and memory between games. See the
+> [plan](docs/IMPLEMENTATION-PLAN.md).
 
 ## The idea
 

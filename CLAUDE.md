@@ -11,9 +11,10 @@ played, and gives feedback at once, in text and speech.
 - `.dev/PRD.md`: what it should do.
 - `docs/IMPLEMENTATION-PLAN.md`: the plan of record, with a status table. **Check it before starting work.**
 
-**The coach is not built yet.** Phase 1 removed the old puzzles, drills, curriculum and chat, so
-today the app is a plain game against an engine with a post-game report. Do not bring the old
-features back.
+**Built so far (Phase 2):** the learner proposes a move, the coach challenges serious mistakes, the
+move is played, and feedback follows. The coach does not ask questions before the move yet (Phase
+3), speak (Phase 4) or remember anything between games (Phase 5). Do not bring back the old puzzles,
+drills, curriculum or chat.
 
 Rules for new work:
 
@@ -43,11 +44,25 @@ lint, unit tests and the build, not the browser tests: run those before calling 
 
 React 19 + Vite, no backend. Everything runs in the browser.
 
-**`src/App.jsx` owns the game.** The live `chess.js` instance is in `gameReference`; `fen` and
-`moveHistory` mirror it for rendering. `playMove` is the only function that changes it.
+**`src/pf/use-coached-game.js` owns the game** and is the only caller of the engine. The live
+`chess.js` instance is in `gameReference`; `fen` and `moveHistory` mirror it for rendering.
+`playMove` is the only function that changes it. `src/App.jsx` is layout, review and dialogs.
 
-- The opponent's reply is an effect: it runs whenever the opponent is to move, which covers a move
-  by the learner, choosing Black, and restoring a game mid-turn.
+**`src/pf/turn-machine.js` decides what happens in a turn.** It is a pure reducer:
+
+```
+waiting -> choosing -> proposed -> checking -> playing -> waiting
+              ^                       |
+              +---- challenged <------+
+```
+
+- The hook's effects do the work: read the position when the turn starts, check a proposal as soon
+  as it is made, and call `playMove` only in the "playing" stage.
+- `check` may be filled in before the learner confirms. **Never render it.** The screen may show
+  only `proposal`, `challenge` and `feedback`.
+- `attempts` holds every confirmed move, first choice first. Phase 5 will save it.
+- The opponent's reply is an effect too: it runs whenever the opponent is to move, which covers a
+  move by the learner, choosing Black, and restoring a game mid-turn.
 - `startGame` handles every new or loaded game. It restarts the engine and bumps `gameId`, which
   long-running work compares against so a stale result is never applied to a new game.
 
@@ -60,16 +75,18 @@ React 19 + Vite, no backend. Everything runs in the browser.
 
 - `src/pf/verdict.js`: the only place that turns engine numbers into judgements: thresholds,
   `verdictFor`, `candidateSpread`, `practicalLoss`, and every search budget.
-- `src/lib/analyzer.js`: runs the post-game report using those thresholds.
+- `src/pf/move-check.js`: prices one proposed move, from engine output it is given.
+- `src/pf/challenge.js`: whether to challenge, and all the coach's wording.
+- `src/pf/proposal.js`: parses typed moves, compares a move with the engine's, and lists the reasons.
+- `src/lib/pf-error-log.js`: which PF step would have caught a mistake, and `looseMaterial`.
+- `src/lib/analyzer.js`: runs the post-game report using the same thresholds.
 
-**Coaching parts, tested but not wired to any screen yet.** Phases 2 and 3 use them:
+**Tested but not wired to any screen yet:**
 
-- `src/pf/proposal.js`: parses and prices a move the learner has proposed but not played.
-- `src/pf/candidates.js`, `src/pf/readout.js`: board detectors for each PF7 step.
-- `src/lib/pf-error-log.js`: `looseMaterial`, and which PF step would have caught a mistake.
-- `src/lib/intelligence.js`: only its fork, pin and skewer detectors are worth keeping. Uses `openings.js`.
+- `src/pf/candidates.js`, `src/pf/readout.js`, `src/pf/tactics.js`: board detectors, for Phase 3.
 - `src/lib/ai.js`, `src/lib/google-ai.js`: OpenAI and Gemini clients for Phase 6. The settings
   dialog already stores their keys.
+- `src/lib/openings.js`: opening names. Nothing uses it.
 
 **Storage:** `src/lib/db.js` keeps saved games and one autosave in the `chess-games-db` IndexedDB.
 `src/store/use-game-store.js` is only the saved-games list. Older versions also created
@@ -77,13 +94,14 @@ React 19 + Vite, no backend. Everything runs in the browser.
 
 ## Gotchas
 
-- **The engine has one request slot.** A second `analyze()` or `getMove()` aborts the first, which
-  then rejects or, at worst, never settles. Never run two searches at once. In `App.jsx` the
-  evaluation bar searches only on the learner's turn, and the report only after the game.
+- **The engine does one search at a time.** A new `analyze()` or `getMove()` cancels the running one,
+  which rejects with "Aborted", then waits for the engine to stop. Nothing is lost silently, but two
+  callers would keep cancelling each other, so keep all searches in `use-coached-game.js`.
 - **Every search needs a named budget:** `engine.analyze(fen, ...analyzeArguments("<useCase>"))`.
   A depth search has no time limit of its own and can take tens of seconds. ESLint rejects bare
   numbers, and `verdict.test.js` checks that every named budget exists.
-- **Engine scores are from the side to move.** Use `toEvalScore` for White's view.
+- **Engine scores are from the side to move.** `move-check.js` converts them to the mover's side,
+  and `toWhiteView` in the hook converts those for the evaluation bar.
 - **Never rebuild a live game from its FEN.** That forgets earlier positions, so draws by
   repetition are missed. Replay the PGN.
 - **`chess.js` keeps accepting moves after a draw.** Check `isGameOver()` first.

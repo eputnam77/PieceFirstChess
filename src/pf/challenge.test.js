@@ -1,0 +1,174 @@
+import { Chess } from "chess.js";
+import { describe, expect, it } from "vitest";
+
+import {
+  buildChallenge,
+  buildFeedback,
+  shouldChallenge,
+} from "@pf/challenge.js";
+
+const after = (...sans) => {
+  const game = new Chess();
+  for (const san of sans) game.move(san);
+  return game.fen();
+};
+
+/** Qxe5+ here loses the queen to the knight on c6. */
+const QUEEN_FEN = after("e4", "e5", "Qh5", "Nc6");
+const QUEEN = {
+  uci: "h5e5",
+  san: "Qxe5+",
+  ending: null,
+  cp: -850,
+  mate: null,
+  cpLoss: 880,
+  verdict: "Blunder",
+  isBest: false,
+  isOnlyMove: false,
+  changesNothing: false,
+  bestUci: "f1c4",
+  bestSan: "Bc4",
+  replyUci: "c6e5",
+  replySan: "Nxe5",
+};
+const BISHOP = {
+  ...QUEEN,
+  uci: "f1c4",
+  san: "Bc4",
+  cp: 30,
+  cpLoss: 0,
+  verdict: "Brilliant",
+  isBest: true,
+  replyUci: "g7g6",
+  replySan: "g6",
+};
+
+describe("shouldChallenge", () => {
+  it.each([
+    ["a blunder", {}, true],
+    ["a mistake", { verdict: "Mistake" }, true],
+    ["an inaccuracy", { verdict: "Inaccuracy" }, false],
+    ["a move that changes nothing", { changesNothing: true }, false],
+    ["a move it couldn't price", { cpLoss: null }, false],
+  ])("%s: %s", (_name, fields, expected) => {
+    expect(shouldChallenge({ ...QUEEN, ...fields })).toBe(expected);
+  });
+});
+
+describe("buildChallenge", () => {
+  const challenge = (attempt, check = QUEEN, fen = QUEEN_FEN) =>
+    buildChallenge({ fen, check, attempt });
+
+  it("asks first, without giving the problem away", () => {
+    const { text, squares, step } = challenge(1);
+    expect(step).toBe("PF7");
+    expect(text).toBe("Before you play Qxe5+: what could their knight take?");
+    expect(squares).toEqual([]);
+  });
+
+  it("then points at the pieces involved", () => {
+    const { text, squares } = challenge(2);
+    expect(text).toBe("Their knight on c6 can take your queen on e5.");
+    expect(squares).toEqual(["c6", "e5"]);
+  });
+
+  it("warns about the king when the move allows mate", () => {
+    const fen = after("f3", "e5");
+    const check = {
+      ...QUEEN,
+      uci: "g2g4",
+      san: "g4",
+      mate: -1,
+      bestUci: "e2e4",
+      bestSan: "e4",
+      replyUci: "d8h4",
+      replySan: "Qh4#",
+    };
+    expect(challenge(1, check, fen).text).toContain("Look at your king");
+    expect(challenge(2, check, fen).squares).toEqual(["d8"]);
+  });
+
+  it("explains a draw thrown away", () => {
+    const check = { ...QUEEN, ending: "stalemate", replyUci: null };
+    expect(challenge(2, check).text).toContain("stalemate");
+  });
+
+  it("never names the best move, whichever step was missed", () => {
+    const cases = [
+      [QUEEN_FEN, QUEEN],
+      // A missed capture (PF3), and a quiet mistake (PF5).
+      [
+        after("e4", "d5"),
+        {
+          ...QUEEN,
+          uci: "a2a3",
+          san: "a3",
+          bestUci: "e4d5",
+          bestSan: "exd5",
+          replyUci: "d5e4",
+        },
+      ],
+      [
+        after(),
+        {
+          ...QUEEN,
+          uci: "f2f3",
+          san: "f3",
+          bestUci: "e2e4",
+          bestSan: "e4",
+          replyUci: "e7e5",
+        },
+      ],
+    ];
+    for (const [fen, check] of cases) {
+      for (const attempt of [1, 2]) {
+        const words = challenge(attempt, check, fen).text.split(/[\s.,:?]+/);
+        expect(words).not.toContain(check.bestSan);
+      }
+    }
+  });
+});
+
+describe("buildFeedback", () => {
+  it("praises the best move", () => {
+    expect(buildFeedback([BISHOP])).toEqual({
+      san: "Bc4",
+      tone: "good",
+      text: "That's the best move.",
+    });
+  });
+
+  it("explains a blunder that was played anyway", () => {
+    expect(buildFeedback([QUEEN])).toMatchObject({
+      tone: "bad",
+      text: "That's a blunder. It allows Nxe5. Bc4 was stronger.",
+    });
+  });
+
+  it("credits a second look and says what it avoided", () => {
+    const { text, tone } = buildFeedback([QUEEN, BISHOP]);
+    expect(tone).toBe("good");
+    expect(text).toBe(
+      "Good second look. That's the best move. Qxe5+ would have allowed Nxe5.",
+    );
+  });
+
+  it("gives no credit for swapping one blunder for another", () => {
+    const { text } = buildFeedback([QUEEN, { ...QUEEN, uci: "h5f7" }]);
+    expect(text).not.toContain("Good second look");
+  });
+
+  it("says so when the move couldn't be checked", () => {
+    expect(buildFeedback([{ ...QUEEN, cpLoss: null }]).text).toBe(
+      "I couldn't check that move.",
+    );
+  });
+
+  it("doesn't scold when the game was already decided", () => {
+    const winning = { ...QUEEN, changesNothing: true, cp: 900 };
+    expect(buildFeedback([winning])).toMatchObject({
+      tone: "neutral",
+      text: "You're still winning. Bc4 was stronger.",
+    });
+  });
+});

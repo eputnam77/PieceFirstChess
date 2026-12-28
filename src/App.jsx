@@ -1,8 +1,8 @@
 import { Chess } from "chess.js";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
-import BoardPanel, { playSound } from "@/components/board-panel";
+import BoardPanel from "@/components/board-panel";
 import ControlBar from "@/components/control-bar";
 import GameReportDialog from "@/components/game-report-dialog";
 import MoveHistorySidebar from "@/components/move-history-sidebar";
@@ -10,285 +10,77 @@ import SavedGamesDialog from "@/components/saved-games-dialog";
 import SettingsDialog from "@/components/settings-dialog";
 import { Toaster } from "@/components/ui/sonner";
 import useDarkMode from "@/hooks/use-dark-mode";
-import { analyzeFullGame } from "@/lib/analyzer";
-import { migrateMoveHistory, toEvalScore } from "@/lib/chess-helpers";
-import { autoSave, loadAutoSave } from "@/lib/db";
-import { getBestMove } from "@/lib/engine";
-import {
-  destroyStockfishEngine,
-  getStockfishEngine,
-  StockfishEngine,
-} from "@/lib/stockfish";
-import { analyzeArguments } from "@pf/verdict";
+import CoachPanel from "@pf/coach-panel";
+import useCoachedGame from "@pf/use-coached-game";
 
-/** Pause before the opponent replies, so its move reads as a separate event. */
-const REPLY_DELAY_MS = 250;
-const AUTOSAVE_DELAY_MS = 500;
-
-/** Older saves can name opponents that no longer exist, such as "manual". */
-const knownOpponent = (value) => (value === "ai" ? "ai" : "engine");
-
-/** Ask the chosen engine for a move, in a form `chess.js` accepts. */
-const chooseReply = async (fen, opponent, difficulty) => {
-  if (opponent === "ai") return getBestMove(fen, difficulty);
-  const uci = await getStockfishEngine().getMove(fen, difficulty);
-  return StockfishEngine.uciToMove(uci);
-};
-
+/** Layout, looking back through the game, and dialogs. The game is in the hook. */
 const App = () => {
-  const gameReference = useRef(new Chess());
-  const [fen, setFen] = useState(() => new Chess().fen());
-  const [moveHistory, setMoveHistory] = useState([]); // { san, fen, from, to }[]
+  const coached = useCoachedGame();
+  const { game, turn, report } = coached;
+  const { moveHistory, playerColor } = game;
+
   /** Null = the live position, -1 = the start, otherwise a move index. */
   const [viewIndex, setViewIndex] = useState(null);
-  /** False until the autosave has been checked, so nothing moves before then. */
-  const [isReady, setIsReady] = useState(false);
-  /** Changes with every new or loaded game; stale async work compares against it. */
-  const [gameId, setGameId] = useState(0);
-  const gameIdReference = useRef(0);
-
-  const [opponent, setOpponent] = useState("engine");
-  const [difficulty, setDifficulty] = useState("medium");
-  const [playerColor, setPlayerColor] = useState("white");
   const [boardOrientation, setBoardOrientation] = useState("white");
-
-  const [isThinking, setIsThinking] = useState(false);
-  const [evalScore, setEvalScore] = useState(null);
-  const [report, setReport] = useState(null);
   const [reportOpen, setReportOpen] = useState(false);
-  /** Percent complete, or null when no analysis is running. */
-  const [analysisProgress, setAnalysisProgress] = useState(null);
-
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [savedGamesOpen, setSavedGamesOpen] = useState(false);
-  const autoSaveWarnedReference = useRef(false);
   const { isDarkMode, toggleDarkMode } = useDarkMode();
 
   // ── Starting, loading and saving ─────────────────────────────────────────
 
-  /** Put a game on the board, abandoning whatever was in progress. */
-  const startGame = useCallback((game, history) => {
-    destroyStockfishEngine();
-    gameReference.current = game;
-    gameIdReference.current += 1;
-    setGameId(gameIdReference.current);
-    setFen(game.fen());
-    setMoveHistory(history);
-    setViewIndex(null);
-    setIsThinking(false);
-    setEvalScore(null);
-    setReport(null);
-    setReportOpen(false);
-    setAnalysisProgress(null);
-  }, []);
+  const { isReady, markReady, restore, save, newGame, loadGame } = coached;
 
-  const handleNewGame = useCallback(
-    () => startGame(new Chess(), []),
-    [startGame],
-  );
+  const handleNewGame = useCallback(() => {
+    newGame();
+    setViewIndex(null);
+  }, [newGame]);
 
   const handleLoadGame = useCallback(
     (saved) => {
-      try {
-        const game = new Chess();
-        if (saved.pgn) game.loadPgn(saved.pgn);
-        else if (saved.fen) game.load(saved.fen);
-        startGame(game, migrateMoveHistory(saved.moveHistory ?? []));
-        setOpponent(knownOpponent(saved.opponent));
-        setDifficulty(saved.difficulty ?? "medium");
-        setPlayerColor(saved.playerColor ?? "white");
-        setBoardOrientation(
-          saved.boardOrientation ?? saved.playerColor ?? "white",
-        );
-      } catch (error) {
-        console.error("Failed to load a saved game:", error);
-        toast.error("Couldn't load that game.", {
-          description: error?.message,
-        });
-      }
+      if (!loadGame(saved)) return;
+      setViewIndex(null);
+      setBoardOrientation(
+        saved.boardOrientation ?? saved.playerColor ?? "white",
+      );
     },
-    [startGame],
+    [loadGame],
   );
 
   useEffect(() => {
     let cancelled = false;
-    const restore = async () => {
-      try {
-        const saved = await loadAutoSave();
-        if (!cancelled && saved?.moveHistory?.length) handleLoadGame(saved);
-      } catch (error) {
-        console.error("Failed to read the autosave:", error);
-        toast.error("Couldn't access saved-game storage.", {
-          description: error?.message,
-        });
-      }
-      if (!cancelled) setIsReady(true);
+    const start = async () => {
+      const saved = await restore();
+      if (cancelled) return;
+      if (saved) handleLoadGame(saved);
+      markReady();
     };
-    restore();
+    start();
     return () => {
       cancelled = true;
     };
-  }, [handleLoadGame]);
+  }, [restore, handleLoadGame, markReady]);
 
   const snapshot = useMemo(
-    () => ({
-      fen,
-      // `fen` changes with every move, so the mutable game is read in step.
-      pgn: gameReference.current.pgn(),
-      moveHistory,
-      opponent,
-      difficulty,
-      boardOrientation,
-      playerColor,
-    }),
-    [fen, moveHistory, opponent, difficulty, boardOrientation, playerColor],
+    () => ({ ...game, boardOrientation }),
+    [game, boardOrientation],
+  );
+  useEffect(
+    () => (isReady ? save(snapshot) : undefined),
+    [isReady, save, snapshot],
   );
 
-  useEffect(() => {
-    if (!isReady) return undefined;
-    const timer = setTimeout(() => {
-      autoSave({
-        ...snapshot,
-        name: `Auto-save · ${snapshot.moveHistory.length} moves`,
-      }).catch((error) => {
-        console.error("Autosave failed:", error);
-        if (autoSaveWarnedReference.current) return;
-        autoSaveWarnedReference.current = true;
-        toast.error("Autosave isn't working. This game may be lost.", {
-          description: error?.message,
-        });
-      });
-    }, AUTOSAVE_DELAY_MS);
-    return () => clearTimeout(timer);
-  }, [isReady, snapshot]);
+  // Open the report when it arrives; a new game clears it.
+  useEffect(() => setReportOpen(report !== null), [report]);
 
-  // ── Playing ──────────────────────────────────────────────────────────────
-
-  const analyzeFinishedGame = useCallback(async (history) => {
-    const id = gameIdReference.current;
-    const isCurrent = () => gameIdReference.current === id;
-    setAnalysisProgress(0);
-    try {
-      const result = await analyzeFullGame(history, null, (done, total) => {
-        if (isCurrent()) setAnalysisProgress(Math.round((done / total) * 100));
-      });
-      if (isCurrent() && result) {
-        setReport(result);
-        setReportOpen(true);
-      }
-    } catch (error) {
-      console.error("Post-game analysis failed:", error);
-    } finally {
-      if (isCurrent()) setAnalysisProgress(null);
-    }
-  }, []);
-
-  /** The only place a move reaches the live game. Returns null when illegal. */
-  const playMove = useCallback(
-    (input) => {
-      const game = gameReference.current;
-      let move;
-      try {
-        move = game.move(input);
-      } catch {
-        return null;
-      }
-
-      const history = game.history({ verbose: true }).map((entry) => ({
-        san: entry.san,
-        fen: entry.after,
-        from: entry.from,
-        to: entry.to,
-      }));
-      setFen(game.fen());
-      setMoveHistory(history);
-
-      if (game.isGameOver()) {
-        playSound("end");
-        analyzeFinishedGame(history);
-      } else if (game.inCheck()) {
-        playSound("check");
-      } else {
-        playSound(move.captured ? "capture" : "move");
-      }
-      return move;
+  const { setPlayerColor } = coached;
+  const handlePlayerColorChange = useCallback(
+    (color) => {
+      setPlayerColor(color);
+      setBoardOrientation(color);
     },
-    [analyzeFinishedGame],
+    [setPlayerColor],
   );
-
-  const handleMove = useCallback(
-    (from, to) => {
-      const game = gameReference.current;
-      if (viewIndex !== null || game.isGameOver()) return null;
-      if (game.turn() !== playerColor[0]) return null;
-      return playMove({ from, to, promotion: "q" });
-    },
-    [viewIndex, playerColor, playMove],
-  );
-
-  // The opponent replies whenever it is on move, however that came about: after
-  // your move, when you choose Black, or when a restored game left off there.
-  useEffect(() => {
-    const game = gameReference.current;
-    if (!isReady || game.isGameOver() || game.turn() === playerColor[0]) {
-      return undefined;
-    }
-
-    let cancelled = false;
-    const reply = async () => {
-      setIsThinking(true);
-      try {
-        const move = await chooseReply(fen, opponent, difficulty);
-        if (cancelled) return;
-        if (!playMove(move)) throw new Error("No legal reply was returned.");
-      } catch (error) {
-        if (cancelled) return;
-        console.error("The opponent failed to move:", error);
-        toast.error("The engine couldn't move.", {
-          description: "Start a new game, or reload to continue this one.",
-        });
-      } finally {
-        if (!cancelled) setIsThinking(false);
-      }
-    };
-    const timer = setTimeout(reply, REPLY_DELAY_MS);
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-      setIsThinking(false);
-    };
-  }, [isReady, gameId, fen, playerColor, opponent, difficulty, playMove]);
-
-  // The engine has one request slot, so the bar updates only on your turn, when
-  // nothing else is searching.
-  useEffect(() => {
-    const game = gameReference.current;
-    if (!isReady || game.isGameOver() || game.turn() !== playerColor[0]) {
-      return undefined;
-    }
-    let cancelled = false;
-    const evaluate = async () => {
-      try {
-        const result = await getStockfishEngine().analyze(
-          fen,
-          ...analyzeArguments("evalBar"),
-        );
-        if (!cancelled) setEvalScore(toEvalScore(result, fen));
-      } catch {
-        // Superseded by a newer search, or no engine: leave the bar as it is.
-      }
-    };
-    const timer = setTimeout(evaluate, REPLY_DELAY_MS);
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [isReady, gameId, fen, playerColor]);
-
-  const handlePlayerColorChange = useCallback((color) => {
-    setPlayerColor(color);
-    setBoardOrientation(color);
-  }, []);
 
   // ── Looking back through the game ────────────────────────────────────────
 
@@ -319,27 +111,47 @@ const App = () => {
     return () => window.removeEventListener("keydown", onKey);
   }, [handleNavigateBack, handleNavigateForward, handleExitReview]);
 
+  // Replayed rather than loaded from the FEN, which would forget earlier
+  // positions and so miss a draw by repetition.
+  const liveGame = useMemo(() => {
+    const live = new Chess();
+    live.loadPgn(game.pgn);
+    return live;
+  }, [game.pgn]);
+  const isGameOver = liveGame.isGameOver();
+
   const displayGame = useMemo(() => {
-    if (viewIndex === null) {
-      // Replayed rather than loaded from the FEN, which would forget earlier
-      // positions and so miss a draw by repetition.
-      const live = new Chess();
-      live.loadPgn(snapshot.pgn);
-      return live;
-    }
+    if (viewIndex === null) return liveGame;
     return viewIndex < 0 ? new Chess() : new Chess(moveHistory[viewIndex].fen);
-  }, [viewIndex, moveHistory, snapshot.pgn]);
+  }, [viewIndex, moveHistory, liveGame]);
 
   const shownMove = moveHistory[viewIndex ?? lastIndex];
 
   const handleCopyPgn = useCallback(async () => {
     try {
-      await navigator.clipboard.writeText(gameReference.current.pgn());
+      await navigator.clipboard.writeText(game.pgn);
       toast.success("Game copied as PGN.");
     } catch {
       toast.error("Couldn't copy the game.");
     }
-  }, []);
+  }, [game.pgn]);
+
+  // ── The coach's marks on the board ───────────────────────────────────────
+
+  const isReviewing = viewIndex !== null;
+  const arrows = useMemo(
+    () =>
+      turn.proposal && !isReviewing
+        ? [
+            {
+              startSquare: turn.proposal.from,
+              endSquare: turn.proposal.to,
+              color: "#f59e0b",
+            },
+          ]
+        : [],
+    [turn.proposal, isReviewing],
+  );
 
   return (
     <div className="flex flex-col h-screen">
@@ -347,20 +159,21 @@ const App = () => {
         onNewGame={handleNewGame}
         onOpenSettings={() => setSettingsOpen(true)}
         onOpenSavedGames={() => setSavedGamesOpen(true)}
-        opponent={opponent}
-        onOpponentChange={setOpponent}
-        difficulty={difficulty}
-        onDifficultyChange={setDifficulty}
+        opponent={game.opponent}
+        onOpponentChange={coached.setOpponent}
+        difficulty={game.difficulty}
+        onDifficultyChange={coached.setDifficulty}
         isDarkMode={isDarkMode}
         onToggleDarkMode={toggleDarkMode}
       />
 
-      <div className="grid grid-cols-[260px_1fr] flex-1 overflow-hidden">
+      <div className="grid grid-cols-[230px_1fr_320px] flex-1 overflow-hidden">
         <div className="min-w-0 min-h-0">
           <MoveHistorySidebar
             game={displayGame}
             moveHistory={moveHistory}
-            evalScore={evalScore}
+            evalScore={coached.evalScore}
+            isEvalHidden={turn.stage !== "waiting"}
             viewIndex={viewIndex}
             onJumpToMove={setViewIndex}
             onExitReview={handleExitReview}
@@ -370,8 +183,8 @@ const App = () => {
               setBoardOrientation((o) => (o === "white" ? "black" : "white"))
             }
             onCopyPgn={handleCopyPgn}
-            isAnalyzing={analysisProgress !== null}
-            analysisProgress={analysisProgress ?? 0}
+            isAnalyzing={coached.analysisProgress !== null}
+            analysisProgress={coached.analysisProgress ?? 0}
             gameReport={report}
             onViewReport={() => setReportOpen(true)}
           />
@@ -380,14 +193,33 @@ const App = () => {
         <div className="flex items-center justify-center bg-background overflow-hidden p-4">
           <BoardPanel
             game={displayGame}
-            onMove={handleMove}
+            onMove={coached.propose}
+            canMove={coached.canPropose}
+            arrows={arrows}
+            markedSquares={isReviewing ? undefined : turn.challenge?.squares}
             lastMoveSquares={shownMove ?? null}
-            isAIThinking={isThinking}
+            isAIThinking={coached.isThinking}
             boardOrientation={boardOrientation}
-            isReviewMode={viewIndex !== null}
+            isReviewMode={isReviewing}
             playerColor={playerColor}
             onPlayerColorChange={handlePlayerColorChange}
             isGameInProgress={moveHistory.length > 0}
+          />
+        </div>
+
+        <div className="min-w-0 min-h-0">
+          <CoachPanel
+            turn={turn}
+            promotion={coached.promotion}
+            canPropose={coached.canPropose}
+            isGameOver={isGameOver}
+            isReviewing={isReviewing}
+            onExitReview={handleExitReview}
+            onProposeText={coached.proposeText}
+            onChoosePromotion={coached.choosePromotion}
+            onConfirm={coached.confirm}
+            onWithdraw={coached.withdraw}
+            onInsist={coached.insist}
           />
         </div>
       </div>

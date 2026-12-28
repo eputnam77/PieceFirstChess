@@ -20,6 +20,7 @@ import {
   analysisBudget,
   analyzeArguments,
   candidateSpread,
+  isAlreadyDecided,
   isError,
   lineScoreCp,
   practicalLoss,
@@ -90,13 +91,13 @@ describe("the one-adjudicator invariant", () => {
       expect(analyzerClassify(cpLoss).label).toBe(verdictFor(cpLoss).label);
     }
   });
-
 });
 
 describe("isError", () => {
   it("counts only Mistake and Blunder", () => {
-    expect(QUALITY_LEVELS.filter((l) => isError(l.label)).map((l) => l.label))
-      .toEqual(["Mistake", "Blunder"]);
+    expect(
+      QUALITY_LEVELS.filter((l) => isError(l.label)).map((l) => l.label),
+    ).toEqual(["Mistake", "Blunder"]);
   });
 });
 
@@ -212,15 +213,28 @@ describe("the analysis budget contract", () => {
   });
 
   it("spreads into analyze()'s argument order", () => {
-    const { depth, multiPV, timeoutMs, movetimeMs } = analysisBudget("evalBar");
-    expect(analyzeArguments("evalBar")).toEqual([
+    const { depth, multiPV, timeoutMs, movetimeMs } =
+      analysisBudget("turnRead");
+    expect(analyzeArguments("turnRead")).toEqual([
       depth,
       multiPV,
       timeoutMs,
       movetimeMs,
     ]);
   });
+});
 
+describe("isAlreadyDecided", () => {
+  it.each([
+    [1200, 800, true],
+    [-700, -1500, true],
+    [900, 100, false],
+    [700, -700, false],
+    [0, -800, false],
+    [null, 800, false],
+  ])("best %s, played %s: %s", (before, after, expected) => {
+    expect(isAlreadyDecided(before, after)).toBe(expected);
+  });
 });
 
 describe("every budget the app asks for exists", () => {

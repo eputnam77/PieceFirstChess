@@ -11,14 +11,14 @@ The previous 18-step plan is retired: `git show pre-coach-pivot:docs/IMPLEMENTAT
 |---|---|
 | 0. Documents | Done 2026-12-28 |
 | 1. Cut | Done 2026-12-28 |
-| 2. Turn loop | **Next** |
-| 3. Questions | Not started |
+| 2. Turn loop | Done 2026-12-28 |
+| 3. Questions | **Next** |
 | 4. Voice | Not started |
 | 5. Memory and debrief | Not started |
 | 6. Optional AI and finish | Not started |
 
-Work happens on the `coached-game` branch. Pushing `main` deploys the site, so nothing merges to
-`main` before Phase 2 is done; until then the live site keeps the old app.
+Work happens on the `coached-game` branch. Pushing `main` deploys the site. Phase 2 is the first
+version fit to merge; until then the live site keeps the old app.
 
 ---
 
@@ -38,30 +38,23 @@ the `pre-coach-pivot` tag. `App.jsx` was rewritten, from 1,231 lines to about 40
 
 ---
 
-## Phase 2: The turn loop (first usable version)
+## Phase 2: The turn loop (done)
 
-| File | Job |
-|---|---|
-| `src/pf/turn-machine.js` | Pure reducer for the stages in PRD §3. No React, no engine |
-| `src/pf/use-coached-game.js` | Owns the live `Chess` game and the engine; feeds the reducer |
-| `src/pf/challenge.js` | Decides whether to challenge, and what each attempt says |
-| `src/pf/coach-panel.jsx` | The coach's side of the screen |
-| `src/App.jsx` | Rewritten as layout only |
+The first usable version. A move is proposed, checked, challenged if it is a serious mistake, then
+played and explained. `CLAUDE.md` describes how the parts fit.
 
-- Reuse `parseCandidate`, `describePrediction` and `REASON_CHIPS` from `proposal.js`, `isError` from
-  `verdict.js`, and `classifyFailureStep` from `pf-error-log.js`.
-- The board's drop handler dispatches a proposal. Only the Play transition calls `game.move()`.
-- Add a `turnRead` budget to `ANALYSIS_BUDGETS`. A proposal outside the returned lines needs a
-  second search; the tag's `use-commit-gate.js` shows how.
-- Skip the challenge when best and proposed evaluations are both decisive for the same side.
-- Support choosing the promotion piece. Today it is always a queen.
-- Move the fork, pin and skewer detectors out of `intelligence.js` for Phase 3, then delete it.
-- Make `_abort()` in `stockfish.js` wait for the old search to finish. It waits a fixed 60ms, so a
-  slow stop could hand the old answer to the next request.
+**Decisions made while building**
 
-**Done when:** a full game is playable as either color; every mistake or blunder that changes
-the outcome is challenged once or twice; "Play it anyway" always works; nothing about the
-evaluation shows before Play.
+- A proposal needs one more tap: "Play it", or a reason, which plays it too. That is the pause in
+  which Phase 3 asks the PF7 question. Only a confirmed move counts as the first choice.
+- "Already decided" means both scores are beyond six pawns for the same side (`DECISIVE_CP`). Those
+  moves are not challenged; the feedback still mentions the better move.
+- The evaluation bar is hidden on the learner's turn, so during a game it is seen only briefly.
+- The engine wrapper now waits for a cancelled search to finish. Before, a late answer could be
+  taken as the answer to the next request, including after a timeout.
+- The old fork detector could not see a fork by the side that had just moved. `tactics.js` can.
+
+**For Phase 5:** `attempts` is dropped when the turn ends. Save it at the `PLAYED` event.
 
 ---
 
