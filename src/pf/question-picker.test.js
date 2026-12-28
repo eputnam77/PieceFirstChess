@@ -39,6 +39,9 @@ const sample = (context, count = 400) => {
     stepsOf(pickQuestions(context, random, odds)),
   );
 };
+/** The same seed always gives the same turns, so the tests can share them. */
+let quietTurns;
+const sampleQuiet = () => (quietTurns ??= sample(QUIET));
 const share = (turns, test) => turns.filter(test).length / turns.length;
 
 describe("pickQuestions", () => {
@@ -69,23 +72,28 @@ describe("pickQuestions", () => {
     expect(isCritical(QUIET)).toBe(false);
     const several = (steps) => steps.length > 1;
     expect(share(sample(DANGER), several)).toBeGreaterThan(0.7);
-    const quiet = share(sample(QUIET), several);
+    const quiet = share(sampleQuiet(), several);
     expect(quiet).toBeGreaterThan(0.15);
     expect(quiet).toBeLessThan(0.6);
   });
 
   it("goes through candidates only on a turn of their own", () => {
-    const withCandidates = sample(QUIET).filter((s) => s.includes("PF6"));
+    const withCandidates = sampleQuiet().filter((s) => s.includes("PF6"));
     expect(withCandidates.length).toBeGreaterThan(0);
     for (const steps of withCandidates) expect(steps).toEqual(["PF6"]);
   });
 
-  it("leaves recent steps alone, and returns to ones often missed", () => {
-    const asksSafety = (steps) => steps.includes("PF2");
-    const normal = share(sample(QUIET), asksSafety);
+  const asksSafety = (steps) => steps.includes("PF2");
+
+  it("leaves recent steps alone", () => {
+    const normal = share(sampleQuiet(), asksSafety);
     const recent = share(sample({ ...QUIET, recent: ["PF2"] }), asksSafety);
-    const missed = share(sample({ ...QUIET, misses: { PF2: 4 } }), asksSafety);
     expect(recent).toBeLessThan(normal / 2);
+  });
+
+  it("returns to steps often missed", () => {
+    const normal = share(sampleQuiet(), asksSafety);
+    const missed = share(sample({ ...QUIET, misses: { PF2: 4 } }), asksSafety);
     expect(missed).toBeGreaterThan(normal * 1.5);
   });
 

@@ -130,7 +130,9 @@ three, so that a third question does not mean "there is a tactic here".
 
 A learner who is stuck can ask. The coach highlights three pieces worth a look, each with a fact about
 it, such as "can give check". One has the best move, but the coach never says so for a piece, names no
-moves, and shows no scores. It is only there on request, because scanning the board is the skill.
+moves, and shows no scores. It is on offer from the start of the turn until a
+move is proposed, but only on request, because scanning the board is the skill. Asking during a question
+skips that turn's remaining questions, so the pieces can't answer them.
 
 Ratings on hover were considered and left out: sweeping the pieces for the best number would replace
 the thinking the questions are for.

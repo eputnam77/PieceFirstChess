@@ -9,6 +9,7 @@ import {
   initialTurn,
   replyToRead,
   turnReducer,
+  visibleStarters,
 } from "@pf/turn-machine.js";
 
 const FEN = new Chess().fen();
@@ -287,20 +288,41 @@ describe("asking where to start", () => {
     expect(challenged.starters).toBe(asked.starters);
   });
 
-  it("helps to name candidates, but not with other questions", () => {
-    const asking = (step) =>
-      run([
-        start[0],
-        {
-          type: "READ",
-          fen: FEN,
-          lines: [],
-          questions: [buildQuestion(step, { fen: FEN })],
-        },
-        stuck,
-      ]).starters;
-    expect(asking("PF6")).toHaveLength(3);
-    expect(asking("PF5")).toBeNull();
+  const asking = (...steps) =>
+    run([
+      start[0],
+      {
+        type: "READ",
+        fen: FEN,
+        lines: [],
+        questions: steps.map((step) => buildQuestion(step, { fen: FEN })),
+        verify: true,
+      },
+    ]);
+
+  it("helps to name candidates without skipping that question", () => {
+    const asked = run([stuck], asking("PF6"));
+    expect(currentQuestion(asked).kind).toBe("candidates");
+    expect(visibleStarters(asked)).toHaveLength(3);
+  });
+
+  it("skips other questions, so the pieces can't answer them", () => {
+    const before = asking("PF2", "PF5");
+    expect(canAskWhere(before)).toBe(true);
+    const asked = run([stuck], before);
+    expect(asked).toMatchObject({ stage: "choosing", verify: true });
+    expect(visibleStarters(asked)).toHaveLength(3);
+    expect(asked.answers).toMatchObject([{ step: "PF2", result: "skipped" }]);
+  });
+
+  it("hides the pieces while a question is asked about each candidate", () => {
+    const asked = run(
+      [stuck, { type: "PICKED", item: E4 }, { type: "PICKED", item: F3 }],
+      asking("PF6"),
+    );
+    const replying = run([{ type: "SUBMITTED" }], asked);
+    expect(currentQuestion(replying).kind).toBe("reply");
+    expect(visibleStarters(replying)).toBeNull();
   });
 
   it("does nothing once a move is on the table, and is forgotten next turn", () => {

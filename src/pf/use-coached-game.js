@@ -44,6 +44,7 @@ import {
   initialTurn,
   replyToRead,
   turnReducer,
+  visibleStarters,
 } from "@pf/turn-machine";
 import { analyzeArguments } from "@pf/verdict";
 
@@ -604,6 +605,7 @@ const useCoachedGame = () => {
     turn,
     canPropose: canPropose(turn),
     canAskWhere: canAskWhere(turn),
+    starters: visibleStarters(turn),
     askWhere,
     question,
     pickSquare,

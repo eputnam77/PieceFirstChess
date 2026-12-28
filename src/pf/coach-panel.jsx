@@ -228,7 +228,7 @@ const Challenged = ({ challenge, onInsist }) => (
 );
 
 /** For when the learner is stuck: pieces to look at, but not which is best. */
-const Starters = ({ starters, onAsk }) =>
+const Starters = ({ starters, skipsQuestions, onAsk }) =>
   starters ? (
     <div
       className="rounded-md border border-purple-500/50 bg-purple-500/10 p-3"
@@ -253,9 +253,16 @@ const Starters = ({ starters, onAsk }) =>
       )}
     </div>
   ) : (
-    <Button size="sm" variant="outline" onClick={onAsk}>
-      Where do I start?
-    </Button>
+    <div className="space-y-1">
+      <Button size="sm" variant="outline" onClick={onAsk}>
+        Where do I start?
+      </Button>
+      {skipsQuestions && (
+        <p className="text-xs text-muted-foreground">
+          Skips this turn&apos;s questions and shows you pieces to look at.
+        </p>
+      )}
+    </div>
   );
 
 const Promotion = ({ onChoose, onCancel }) => (
@@ -298,6 +305,7 @@ const CoachPanel = ({
   promotion,
   canPropose,
   canAskWhere,
+  starters,
   onAskWhere,
   isGameOver,
   isReviewing,
@@ -399,7 +407,11 @@ const CoachPanel = ({
         )}
         {renderPrompt()}
         {canAskWhere && !promotion && !isReviewing && !isGameOver && (
-          <Starters starters={turn.starters} onAsk={onAskWhere} />
+          <Starters
+            starters={starters}
+            skipsQuestions={question && question.kind !== "candidates"}
+            onAsk={onAskWhere}
+          />
         )}
       </div>
       {canPropose &&

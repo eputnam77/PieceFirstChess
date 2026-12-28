@@ -332,9 +332,12 @@ test("questions about pieces are answered by clicking them", async ({
 });
 
 test("a stuck learner is shown pieces, not moves", async ({ page }) => {
+  // Zero always takes the first choice, so the turn opens with a question.
+  await fixRandom(page, 0);
   await page.goto("/");
-  await skipQuestions(page);
+  await expect(page.getByTestId("question")).toBeVisible();
   await button(page, "Where do I start?").click();
+  await expect(page.getByTestId("question")).toHaveCount(0);
   const starters = page.getByTestId("starters");
   await expect(starters.getByRole("listitem")).toHaveCount(3);
   await expect(button(page, "Where do I start?")).toHaveCount(0);
@@ -342,7 +345,7 @@ test("a stuck learner is shown pieces, not moves", async ({ page }) => {
   await square(page, "e2").click();
   await square(page, "e4").click();
   await expect(starters).toHaveCount(0);
-  expect(await plies(page)).toBe(0);
+  await expect(page.getByText("No moves yet")).toBeVisible();
 });
 
 test("their reply is asked about, and judged only after the move", async ({

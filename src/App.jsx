@@ -164,8 +164,7 @@ const App = () => {
     () => (isPickingSquares && !isReviewing ? turn.draft : []),
     [isPickingSquares, isReviewing, turn.draft],
   );
-  const starters =
-    coached.canAskWhere && !isReviewing && !isGameOver ? turn.starters : null;
+  const starters = isReviewing || isGameOver ? null : coached.starters;
   const suggestedSquares = useMemo(
     () => starters?.map(({ square }) => square),
     [starters],
@@ -245,6 +244,7 @@ const App = () => {
             promotion={coached.promotion}
             canPropose={coached.canPropose}
             canAskWhere={coached.canAskWhere}
+            starters={starters}
             onAskWhere={coached.askWhere}
             isGameOver={isGameOver}
             isReviewing={isReviewing}

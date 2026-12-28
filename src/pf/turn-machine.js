@@ -82,14 +82,19 @@ export const currentQuestion = (turn) => {
   return turn.stage === "verifying" ? turn.verifyQuestion : null;
 };
 
-/**
- * Whether the learner is choosing among moves, so may ask where to start. Not
- * during other questions, where the pieces could give the answer away.
- */
-export const canAskWhere = (turn) =>
+/** Whether the learner is choosing among moves. */
+const isChoosingMoves = (turn) =>
   turn.stage === "choosing" ||
   turn.stage === "challenged" ||
-  (currentQuestion(turn)?.kind === "candidates" && !turn.pendingAnswer);
+  currentQuestion(turn)?.kind === "candidates";
+
+/** Whether "Where do I start?" is on offer: any time before a move is proposed. */
+export const canAskWhere = (turn) =>
+  isChoosingMoves(turn) || turn.stage === "asking";
+
+/** The pieces to point at now. Hidden from questions they could give away. */
+export const visibleStarters = (turn) =>
+  isChoosingMoves(turn) ? turn.starters : null;
 
 /** The candidate whose replies the engine should be searching, or null. */
 export const replyToRead = (turn) => {
@@ -271,11 +276,18 @@ const handlers = {
     return isWaiting ? answerQuestion(read, state.pendingAnswer) : read;
   },
 
-  /** "Where do I start?" Kept for the turn, so it also records the asking. */
-  STUCK: (state) =>
-    canAskWhere(state) && !state.starters
-      ? { ...state, starters: startersFor(state.fen, state.lines ?? []) }
-      : state,
+  /**
+   * "Where do I start?" During a question, it skips the ones left, so the pieces
+   * can't answer them. Kept for the turn, so it also records the asking.
+   */
+  STUCK: (state) => {
+    if (!canAskWhere(state)) return state;
+    const starters =
+      state.starters ?? startersFor(state.fen, state.lines ?? []);
+    if (isChoosingMoves(state)) return { ...state, starters };
+    const skipped = advance(state, { result: "skipped" });
+    return { ...skipped, stage: "choosing", questions: [], starters };
+  },
 
   PROPOSED: (state, { proposal }) => {
     if (!canPropose(state)) return state;
