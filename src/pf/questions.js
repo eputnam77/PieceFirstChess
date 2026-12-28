@@ -226,6 +226,7 @@ const builders = {
           kind: "candidates",
           fen,
           text: "Which two or three moves are you considering?",
+          help: "Move a piece to add it to your list. Nothing is played yet.",
           input: "moves",
           min: MIN_CANDIDATES,
           max: MAX_CANDIDATES,

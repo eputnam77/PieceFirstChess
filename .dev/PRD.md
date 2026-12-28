@@ -104,6 +104,9 @@ answering it in real games.
 **PF6 is where the coach goes through each possible move.** The learner names the candidates
 and the coach asks about them one at a time.
 
+A learner who is already sure is never held up: after naming one move they can go with it, and it is
+proposed like any other.
+
 "None" is a real answer and is often the correct one.
 
 **Plain words are welcome.** Every question can be answered in words, such as "my queen", "knight takes

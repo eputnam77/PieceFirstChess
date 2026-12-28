@@ -52,11 +52,14 @@ const Question = ({
   draft,
   isPending,
   onSubmit,
+  onUnpick,
+  onDecide,
   onNone,
   onSkip,
   onWithdraw,
 }) => {
   const isMultiple = question.input.endsWith("s");
+  const isOneCandidate = question.kind === "candidates" && draft.length === 1;
   return (
     <div className="space-y-3" data-testid="question">
       <div>
@@ -69,15 +72,35 @@ const Question = ({
         )}
       </div>
       {draft.length > 0 && (
-        <p className="text-sm">
-          {draft.map((item) => item.san ?? item).join(", ")}
-        </p>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-xs text-muted-foreground">Your list:</span>
+          {draft.map((item) => (
+            <Button
+              key={item.uci ?? item}
+              size="sm"
+              variant="outline"
+              className="h-7 px-2 text-xs"
+              aria-label={`Remove ${item.san ?? item}`}
+              onClick={() => onUnpick(item)}
+            >
+              {item.san ?? item} ×
+            </Button>
+          ))}
+        </div>
+      )}
+      {isOneCandidate && !isPending && (
+        <div className="space-y-2 text-sm">
+          <p>Add another move to compare it with, or go with this one.</p>
+          <Button size="sm" onClick={onDecide}>
+            Go with {draft[0].san}
+          </Button>
+        </div>
       )}
       {isPending ? (
         <p className="text-sm text-muted-foreground">Let me check…</p>
       ) : (
         <div className="flex flex-wrap gap-2">
-          {isMultiple && (
+          {isMultiple && !isOneCandidate && (
             <Button
               size="sm"
               onClick={onSubmit}
@@ -312,6 +335,8 @@ const CoachPanel = ({
   question,
   onAnswerText,
   onSubmitAnswer,
+  onUnpick,
+  onDecide,
   onAnswerNone,
   onSkip,
   promotion,
@@ -351,6 +376,8 @@ const CoachPanel = ({
           draft={turn.draft}
           isPending={turn.pendingAnswer !== null}
           onSubmit={onSubmitAnswer}
+          onUnpick={onUnpick}
+          onDecide={onDecide}
           onNone={onAnswerNone}
           onSkip={onSkip}
           onWithdraw={onWithdraw}

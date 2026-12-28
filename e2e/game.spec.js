@@ -399,6 +399,35 @@ test("a game can be followed by ear, or muted", async ({ page }) => {
   );
 });
 
+test("naming one move is enough to go ahead with it", async ({ page }) => {
+  await seed(page, ["e4", "e5", "Nf3", "Nc6", "Bc4", "Bc5", "d3", "d6"], {
+    playerColor: "white",
+    opponent: "engine",
+  });
+  // Restart with other luck until the coach asks for candidates.
+  const list = page.getByText("moves are you considering?");
+  for (let luck = 0.5; luck < 1 && !(await list.isVisible()); luck += 0.04) {
+    await fixRandom(page, luck);
+    await page.reload();
+    await expect(
+      page
+        .getByTestId("question")
+        .or(page.getByText(/^Your move/))
+        .first(),
+    ).toBeVisible();
+  }
+  await expect(list).toBeVisible();
+  // Making the move twice, as anyone would when nothing seems to happen.
+  for (let time = 0; time < 2; time += 1) {
+    await square(page, "c4").click();
+    await square(page, "b3").click();
+  }
+  await expect(button(page, "Remove Bb3")).toBeVisible();
+  await button(page, "Go with Bb3").click();
+  await skipQuestions(page);
+  await expect(coach(page)).toContainText("You want Bb3. Why?");
+});
+
 test("their reply is asked about, and judged only after the move", async ({
   page,
 }) => {

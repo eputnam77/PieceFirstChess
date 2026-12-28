@@ -342,3 +342,33 @@ describe("asking where to start", () => {
     expect(next.starters).toBeNull();
   });
 });
+
+describe("naming candidate moves", () => {
+  const asked = [
+    start[0],
+    {
+      type: "READ",
+      fen: FEN,
+      lines: [],
+      questions: [buildQuestion("PF6", { fen: FEN })],
+      verify: true,
+    },
+  ];
+  const pick = (item) => ({ type: "PICKED", item });
+
+  it("keeps a move that is made twice, until it is taken off", () => {
+    const twice = run([...asked, pick(E4), pick(E4)]);
+    expect(twice.draft).toEqual([E4]);
+    expect(run([{ type: "UNPICKED", item: E4 }], twice).draft).toEqual([]);
+  });
+
+  it("lets a learner who is sure go straight to the move", () => {
+    const decided = run([...asked, pick(E4), { type: "DECIDED" }]);
+    // Going with it still gets the "what will they do?" question.
+    expect(decided).toMatchObject({ stage: "verifying", proposal: E4 });
+    expect(decided.answers).toMatchObject([
+      { step: "PF6", answer: { items: [E4] } },
+    ]);
+    expect(run([...asked, { type: "DECIDED" }]).stage).toBe("asking");
+  });
+});

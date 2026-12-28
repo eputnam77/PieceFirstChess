@@ -495,6 +495,11 @@ const useCoachedGame = () => {
   );
 
   const submitAnswer = useCallback(() => dispatch({ type: "SUBMITTED" }), []);
+  const unpick = useCallback(
+    (item) => dispatch({ type: "UNPICKED", item }),
+    [],
+  );
+  const decide = useCallback(() => dispatch({ type: "DECIDED" }), []);
   const answerNone = useCallback(() => dispatch({ type: "ANSWERED_NONE" }), []);
   const askWhere = useCallback(() => dispatch({ type: "STUCK" }), []);
   const hideStarters = useCallback(
@@ -617,6 +622,8 @@ const useCoachedGame = () => {
     pickMove,
     answerText,
     submitAnswer,
+    unpick,
+    decide,
     answerNone,
     skip,
     promotion,

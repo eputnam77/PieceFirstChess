@@ -272,6 +272,8 @@ const App = () => {
             question={question}
             onAnswerText={coached.answerText}
             onSubmitAnswer={coached.submitAnswer}
+            onUnpick={coached.unpick}
+            onDecide={coached.decide}
             onAnswerNone={coached.answerNone}
             onSkip={coached.skip}
             promotion={coached.promotion}

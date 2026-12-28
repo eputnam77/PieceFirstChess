@@ -227,18 +227,42 @@ const handlers = {
         }
       : state,
 
-  /** A square or move was picked. Picking it again removes it. */
+  /**
+   * A square or move was picked. Picking a square again removes it. A move stays,
+   * since making it twice means they want it; UNPICKED removes it.
+   */
   PICKED: (state, { item }) => {
     const question = currentQuestion(state);
     if (!question || state.pendingAnswer) return state;
     const isMultiple = question.input.endsWith("s");
     if (!isMultiple) return submit(state, { items: [item] });
-    const draft = state.draft.some((picked) => sameItem(picked, item))
-      ? state.draft.filter((picked) => !sameItem(picked, item))
-      : [...state.draft, item];
+    if (state.draft.some((picked) => sameItem(picked, item))) {
+      return item.uci ? state : handlers.UNPICKED(state, { item });
+    }
+    const draft = [...state.draft, item];
     return draft.length === question.max
       ? submit(state, { items: draft })
       : { ...state, draft };
+  },
+
+  UNPICKED: (state, { item }) =>
+    state.pendingAnswer
+      ? state
+      : {
+          ...state,
+          draft: state.draft.filter((picked) => !sameItem(picked, item)),
+        },
+
+  /** Only one candidate, and they are sure: go straight to proposing it. */
+  DECIDED: (state) => {
+    const [move] = state.draft;
+    if (currentQuestion(state)?.kind !== "candidates" || !move) return state;
+    const answer = { items: state.draft };
+    const decided = advance(state, { result: "advice", answer });
+    return handlers.PROPOSED(
+      { ...decided, stage: "choosing", questions: [] },
+      { proposal: move },
+    );
   },
 
   /** "That's all". */
