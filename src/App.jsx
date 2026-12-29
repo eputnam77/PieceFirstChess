@@ -19,6 +19,8 @@ import DebriefDialog from "@pf/debrief-dialog";
 import LearnPanel from "@pf/learn-panel";
 import useCoachVoice from "@pf/use-coach-voice";
 import useCoachedGame from "@pf/use-coached-game";
+import WinGraph from "@pf/win-graph";
+import { winHistory } from "@pf/win-history.js";
 
 /** Layout, looking back through the game, and dialogs. The game is in the hook. */
 const App = () => {
@@ -134,6 +136,19 @@ const App = () => {
         : null,
     [isGameOver, training.rows, game.trainingId, moveHistory],
   );
+  const graphPoints = useMemo(() => {
+    const drawOrLoss = liveGame.isCheckmate() ? 0 : 0.5;
+    const hasWon = liveGame.isCheckmate() && liveGame.turn() !== playerColor[0];
+    const outcome = isGameOver ? (hasWon ? 1 : drawOrLoss) : null;
+    return winHistory(training.rows, game.trainingId, moveHistory, outcome);
+  }, [
+    liveGame,
+    isGameOver,
+    playerColor,
+    training.rows,
+    game.trainingId,
+    moveHistory,
+  ]);
   /** Look at the position a move was chosen in. */
   const handleShowMove = useCallback((ply) => {
     setViewIndex(ply - 1);
@@ -334,6 +349,12 @@ const App = () => {
             onConfirm={coached.confirm}
             onWithdraw={coached.withdraw}
             onInsist={coached.insist}
+          />
+          <WinGraph
+            points={graphPoints}
+            moveCount={moveHistory.length}
+            viewIndex={viewIndex}
+            onJumpToMove={setViewIndex}
           />
           <MoveHistorySidebar
             game={question ? liveGame : displayGame}

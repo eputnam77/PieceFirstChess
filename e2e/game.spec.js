@@ -629,6 +629,10 @@ test("a mistake is reviewed, and becomes the next game's focus", async ({
   const debrief = page.getByRole("dialog");
   await expect(debrief).toContainText("They won by checkmate");
   await expect(debrief).toContainText("Big mistake.");
+  // The graph keeps the mistake after the review is closed.
+  await expect(
+    page.getByTestId("win-graph").locator("[data-mistake]"),
+  ).toHaveCount(1);
   // The game is decided, so there is no chance left to show.
   await expect(page.getByTestId("win-bar")).toHaveCount(0);
   const focus = await page.getByTestId("next-focus").textContent();

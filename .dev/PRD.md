@@ -240,7 +240,7 @@ learner can type a free-form question to the coach about the current position. W
 
 ## 9. Screen
 
-One screen: the board, the coach panel, and a compact move list. The top bar holds New Game,
+One screen: the board, the coach panel, a graph of your chance to win, and a compact move list. The top bar holds New Game,
 Games, and Settings. It also shows who is playing: your color and
 captures, and the opponent, its estimated rating and its captures. There are no modes.
 
