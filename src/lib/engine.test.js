@@ -23,8 +23,8 @@ describe("getBestMove", () => {
       expect(check.isStalemate()).toBe(true);
 
       expect(getBestMove(STALEMATE_FEN)).toBeNull();
-      expect(getBestMove(STALEMATE_FEN, "easy")).toBeNull();
-      expect(getBestMove(STALEMATE_FEN, "hard")).toBeNull();
+      expect(getBestMove(STALEMATE_FEN, 0)).toBeNull();
+      expect(getBestMove(STALEMATE_FEN, 3)).toBeNull();
     });
 
     it("returns null for a checkmate position", () => {
@@ -36,25 +36,25 @@ describe("getBestMove", () => {
     });
   });
 
-  describe("legal move selection per difficulty", () => {
-    it.each(["easy", "medium", "hard"])(
-      "returns a legal SAN move for difficulty=%s on a mid-game position",
-      (difficulty) => {
+  describe("legal move selection per depth", () => {
+    it.each([0, 2, 3])(
+      "returns a legal SAN move for depth %s on a mid-game position",
+      (depth) => {
         const legalMoves = new Chess(START_FEN).moves();
-        const move = getBestMove(START_FEN, difficulty);
+        const move = getBestMove(START_FEN, depth);
         expect(typeof move).toBe("string");
         expect(legalMoves).toContain(move);
       },
     );
 
-    it("defaults to medium behavior when no difficulty is passed", () => {
+    it("looks two half-moves ahead unless told otherwise", () => {
       const legalMoves = new Chess(START_FEN).moves();
       const move = getBestMove(START_FEN);
       expect(legalMoves).toContain(move);
     });
   });
 
-  describe("easy difficulty is pure random selection", () => {
+  describe("depth 0 is a random move", () => {
     it("deterministically picks moves[Math.floor(random * length)] with a mocked Math.random", () => {
       const game = new Chess(START_FEN);
       const legalMoves = game.moves();
@@ -65,7 +65,7 @@ describe("getBestMove", () => {
       const expectedMove =
         legalMoves[Math.floor(fixedRandom * legalMoves.length)];
 
-      const move = getBestMove(START_FEN, "easy");
+      const move = getBestMove(START_FEN, 0);
 
       expect(move).toBe(expectedMove);
     });
@@ -75,23 +75,23 @@ describe("getBestMove", () => {
       const legalMoves = game.moves();
 
       vi.spyOn(Math, "random").mockReturnValue(0);
-      const firstMove = getBestMove(START_FEN, "easy");
+      const firstMove = getBestMove(START_FEN, 0);
       expect(firstMove).toBe(legalMoves[0]);
 
       vi.spyOn(Math, "random").mockReturnValue(0.999);
-      const lastMove = getBestMove(START_FEN, "easy");
+      const lastMove = getBestMove(START_FEN, 0);
       expect(lastMove).toBe(legalMoves[legalMoves.length - 1]);
     });
   });
 
-  describe("minimax difficulties find tactically sound moves", () => {
-    it("finds the mating move for medium (depth 2)", () => {
-      const move = getBestMove(MATE_IN_ONE_FEN, "medium");
+  describe("looking ahead finds tactically sound moves", () => {
+    it("finds the mating move at depth 2", () => {
+      const move = getBestMove(MATE_IN_ONE_FEN, 2);
       expect(move).toBe("Rd8#");
     });
 
-    it("finds the mating move for hard (depth 3)", () => {
-      const move = getBestMove(MATE_IN_ONE_FEN, "hard");
+    it("finds the mating move at depth 3", () => {
+      const move = getBestMove(MATE_IN_ONE_FEN, 3);
       expect(move).toBe("Rd8#");
     });
 
@@ -101,7 +101,7 @@ describe("getBestMove", () => {
       const legalMoves = new Chess(fen).moves();
       expect(legalMoves).toContain("Qxd8+");
 
-      const move = getBestMove(fen, "hard");
+      const move = getBestMove(fen, 3);
       expect(legalMoves).toContain(move);
       expect(move).toBe("Qxd8+");
     });
@@ -116,19 +116,6 @@ describe("getBestMove", () => {
       expect(() =>
         getBestMove("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w ZZZZ - 0 1"),
       ).toThrow();
-    });
-  });
-
-  describe("unknown difficulty string", () => {
-    it("falls back to hard-depth behavior and still returns a legal move", () => {
-      const legalMoves = new Chess(START_FEN).moves();
-      const move = getBestMove(START_FEN, "expert");
-      expect(legalMoves).toContain(move);
-    });
-
-    it("still finds mate-in-one with an unrecognized difficulty label", () => {
-      const move = getBestMove(MATE_IN_ONE_FEN, "nonsense");
-      expect(move).toBe("Rd8#");
     });
   });
 });

@@ -6,6 +6,8 @@ import {
   StockfishEngine,
 } from "@/lib/stockfish";
 
+const RATED = { elo: 1500, time: 300 };
+
 class MockWorker {
   static instances = [];
 
@@ -82,7 +84,7 @@ describe("StockfishEngine", () => {
     );
     expect(MockWorker.instances[0].messages).toContain("uci");
 
-    await expect(engine.getMove("startpos", "medium")).resolves.toBe("e2e4");
+    await expect(engine.getMove("startpos", RATED)).resolves.toBe("e2e4");
 
     const analysis = await engine.analyze("startpos", 18, 3);
 
@@ -96,6 +98,25 @@ describe("StockfishEngine", () => {
       to: "e8",
       promotion: "q",
     });
+  });
+
+  it("picks among every move for a loose level, at full strength", async () => {
+    const engine = getStockfishEngine();
+    const move = await engine.getMove("startpos", { spread: 100 });
+    expect(["e2e4", "d2d4"]).toContain(move);
+    const sent = MockWorker.instances[0].messages;
+    expect(sent).toContain("setoption name Clear Hash");
+    expect(sent).toContain("setoption name UCI_LimitStrength value false");
+  });
+
+  it("goes back to full strength to coach after a rated move", async () => {
+    const engine = getStockfishEngine();
+    await engine.getMove("startpos", RATED);
+    const sent = MockWorker.instances[0].messages;
+    expect(sent).toContain("setoption name UCI_Elo value 1500");
+    sent.length = 0;
+    await engine.analyze("startpos", 18, 3);
+    expect(sent).toContain("setoption name UCI_LimitStrength value false");
   });
 
   it("destroys the singleton engine and terminates its worker", async () => {
@@ -178,7 +199,7 @@ describe("StockfishEngine", () => {
       const engine = getStockfishEngine();
       const all = Promise.allSettled([
         engine.analyze("one"),
-        engine.getMove("two"),
+        engine.getMove("two", RATED),
         engine.analyze("three"),
       ]);
       await vi.advanceTimersByTimeAsync(0);
@@ -198,7 +219,7 @@ describe("StockfishEngine", () => {
       );
       await vi.advanceTimersByTimeAsync(100);
       await first;
-      const second = engine.getMove("two");
+      const second = engine.getMove("two", RATED);
       await vi.advanceTimersByTimeAsync(0);
       const [worker] = MockWorker.instances;
       worker.emit("bestmove a2a3");
@@ -211,7 +232,7 @@ describe("StockfishEngine", () => {
       const engine = getStockfishEngine();
       const first = expect(engine.analyze("one")).rejects.toThrow("Aborted");
       await vi.advanceTimersByTimeAsync(0);
-      const second = engine.getMove("two");
+      const second = engine.getMove("two", RATED);
       await first;
       await vi.advanceTimersByTimeAsync(5_000);
       expect(MockWorker.instances[0].terminated).toBe(true);

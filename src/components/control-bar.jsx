@@ -1,7 +1,5 @@
 import {
-  Bot,
   ChevronDown,
-  Cpu,
   FolderOpen,
   Moon,
   RotateCcw,
@@ -105,26 +103,13 @@ export const Dropdown = ({
   );
 };
 
-const OPPONENT_OPTIONS = [
-  { value: "engine", label: "Stockfish", icon: Cpu, desc: "strongest" },
-  { value: "ai", label: "Classic", icon: Bot, desc: "simpler engine" },
-];
-
-const DIFFICULTY_OPTIONS = [
-  { value: "easy", label: "Easy" },
-  { value: "medium", label: "Medium" },
-  { value: "hard", label: "Hard" },
-];
-
-/** The top bar: who you play, and the three things you can open. */
+/** The top bar: who is playing, and the three things you can open. */
 const ControlBar = ({
   onNewGame,
   onOpenSettings,
   onOpenSavedGames,
-  opponent,
-  onOpponentChange,
-  difficulty,
-  onDifficultyChange,
+  /** The player chips. */
+  children,
   isDarkMode,
   onToggleDarkMode,
 }) => (
@@ -134,35 +119,23 @@ const ControlBar = ({
     </h1>
 
     <div className="order-last flex w-full items-center gap-1.5 flex-wrap min-[820px]:order-none min-[820px]:w-auto min-[820px]:gap-2">
-      <Dropdown
-        label="Opponent"
-        isLabelHiddenOnPhones
-        icon={opponent === "ai" ? Bot : Cpu}
-        options={OPPONENT_OPTIONS}
-        value={opponent}
-        onChange={onOpponentChange}
-      />
-      <Dropdown
-        label="Difficulty"
-        isLabelHiddenOnPhones
-        options={DIFFICULTY_OPTIONS}
-        value={difficulty}
-        onChange={onDifficultyChange}
-      />
+      {children}
 
       <div className="hidden w-px h-4 bg-border mx-1 min-[820px]:block" />
 
       <Button size="sm" onClick={onNewGame}>
         <RotateCcw className="h-4 w-4" />
-        New Game
-      </Button>
-      <Button variant="ghost" size="sm" onClick={onOpenSavedGames}>
-        <FolderOpen className="h-4 w-4" />
-        <span className="max-[820px]:sr-only">Games</span>
+        <span>
+          New<span className="max-[820px]:sr-only"> Game</span>
+        </span>
       </Button>
     </div>
 
     <div className="flex items-center gap-1 shrink-0">
+      <Button variant="ghost" size="sm" onClick={onOpenSavedGames}>
+        <FolderOpen className="h-4 w-4" />
+        <span className="max-[820px]:sr-only">Games</span>
+      </Button>
       <Button
         variant="ghost"
         size="icon"

@@ -1,4 +1,4 @@
-import { Key } from "lucide-react";
+import { Settings } from "lucide-react";
 import { useState, useEffect } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { GEMINI_MODELS } from "@/lib/google-ai";
+import VoiceSettings from "@pf/voice-settings";
 
 const OPENAI_MODELS = [
   { id: "gpt-4o-mini", label: "GPT-4o Mini" },
@@ -27,6 +28,7 @@ const SettingsDialog = ({
   onOpenChange,
   hasTraining,
   onDeleteTraining,
+  voice,
 }) => {
   /** Deleting takes a second click. */
   const [isSure, setIsSure] = useState(false);
@@ -71,16 +73,25 @@ const SettingsDialog = ({
       <DialogContent className="max-h-[90svh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Key className="h-4 w-4" />
+            <Settings className="h-4 w-4" />
             Settings
           </DialogTitle>
           <DialogDescription>
-            Optional. A key will let you ask the coach free-form questions,
-            which is not built yet. Keys are stored only in your browser.
+            Everything here is stored only in your browser.
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
+          <VoiceSettings voice={voice} />
+
+          <div className="space-y-1 border-t border-border pt-4">
+            <p className="text-sm font-medium">AI key (optional)</p>
+            <p className="text-xs text-muted-foreground">
+              For asking the coach your own questions, which isn&apos;t built
+              yet.
+            </p>
+          </div>
+
           {/* ELO Rating */}
           <div className="space-y-2">
             <label className="text-sm font-medium">Your ELO Rating</label>

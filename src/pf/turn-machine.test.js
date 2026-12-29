@@ -65,7 +65,7 @@ describe("a coached turn", () => {
     expect(playing.feedback).toBeNull();
     const done = run([{ type: "PLAYED" }], playing);
     expect(done.stage).toBe("waiting");
-    expect(done.feedback.text).toBe("That's the best move.");
+    expect(done.feedback.text).toBe("Best. Nothing was stronger.");
   });
 
   it("waits for the check when the learner confirms first", () => {

@@ -5,11 +5,13 @@ import { toast } from "sonner";
 import BoardPanel from "@/components/board-panel";
 import ControlBar from "@/components/control-bar";
 import MoveHistorySidebar from "@/components/move-history-sidebar";
+import PlayerChips from "@/components/player-chips";
 import SavedGamesDialog from "@/components/saved-games-dialog";
 import SettingsDialog from "@/components/settings-dialog";
 import { Toaster } from "@/components/ui/sonner";
 import useDarkMode from "@/hooks/use-dark-mode";
 import BoardNav from "@pf/board-nav";
+import { capturesBySide } from "@pf/captures.js";
 import CoachPanel from "@pf/coach-panel";
 import { resultText, spokenLines } from "@pf/coach-script";
 import { debriefOf } from "@pf/debrief";
@@ -17,6 +19,8 @@ import DebriefDialog from "@pf/debrief-dialog";
 import LearnPanel from "@pf/learn-panel";
 import useCoachVoice from "@pf/use-coach-voice";
 import useCoachedGame from "@pf/use-coached-game";
+import WinGraph from "@pf/win-graph";
+import { winHistory } from "@pf/win-history.js";
 
 /** Layout, looking back through the game, and dialogs. The game is in the hook. */
 const App = () => {
@@ -132,6 +136,19 @@ const App = () => {
         : null,
     [isGameOver, training.rows, game.trainingId, moveHistory],
   );
+  const graphPoints = useMemo(() => {
+    const drawOrLoss = liveGame.isCheckmate() ? 0 : 0.5;
+    const hasWon = liveGame.isCheckmate() && liveGame.turn() !== playerColor[0];
+    const outcome = isGameOver ? (hasWon ? 1 : drawOrLoss) : null;
+    return winHistory(training.rows, game.trainingId, moveHistory, outcome);
+  }, [
+    liveGame,
+    isGameOver,
+    playerColor,
+    training.rows,
+    game.trainingId,
+    moveHistory,
+  ]);
   /** Look at the position a move was chosen in. */
   const handleShowMove = useCallback((ply) => {
     setViewIndex(ply - 1);
@@ -240,13 +257,21 @@ const App = () => {
         onNewGame={handleNewGame}
         onOpenSettings={() => setSettingsOpen(true)}
         onOpenSavedGames={() => setSavedGamesOpen(true)}
-        opponent={game.opponent}
-        onOpponentChange={coached.setOpponent}
-        difficulty={game.difficulty}
-        onDifficultyChange={coached.setDifficulty}
         isDarkMode={isDarkMode}
         onToggleDarkMode={toggleDarkMode}
-      />
+      >
+        <PlayerChips
+          playerColor={playerColor}
+          captures={capturesBySide(liveGame, viewIndex)}
+          sideToMove={
+            isGameOver ? null : liveGame.turn() === "w" ? "white" : "black"
+          }
+          opponent={game.opponent}
+          onOpponentChange={coached.setOpponent}
+          difficulty={game.difficulty}
+          onDifficultyChange={coached.setDifficulty}
+        />
+      </ControlBar>
 
       {/* One column on phones, with the coach right under the board. From `lg`
           up, the board and Learn on the left, the coach and moves on the right.
@@ -291,7 +316,7 @@ const App = () => {
         <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-3.5">
           <CoachPanel
             evalScore={coached.evalScore}
-            isEvalHidden={turn.stage !== "waiting"}
+            playerColor={playerColor}
             voice={voice}
             result={result}
             focus={focus}
@@ -325,6 +350,12 @@ const App = () => {
             onWithdraw={coached.withdraw}
             onInsist={coached.insist}
           />
+          <WinGraph
+            points={graphPoints}
+            moveCount={moveHistory.length}
+            viewIndex={viewIndex}
+            onJumpToMove={setViewIndex}
+          />
           <MoveHistorySidebar
             game={question ? liveGame : displayGame}
             moveHistory={moveHistory}
@@ -341,6 +372,7 @@ const App = () => {
         onOpenChange={setSettingsOpen}
         hasTraining={training.rows.length > 0}
         onDeleteTraining={training.clear}
+        voice={voice}
       />
       <DebriefDialog
         open={debriefOpen}

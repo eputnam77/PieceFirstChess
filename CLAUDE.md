@@ -36,6 +36,7 @@ npm run test:run          # vitest once; npm test to watch
 npx vitest run path/to/file.test.js
 npm run test:e2e          # plays real games in a browser; starts the dev server if needed
 npm run audit:coach       # plays games and checks what the coach says against full Stockfish (minutes)
+node tools/levels.mjs 64 900:1100   # level against level, after changing src/pf/levels.js (minutes)
 npx playwright test --grep-invert @slow   # skip the two full-length games (over a minute)
 ```
 
@@ -127,6 +128,18 @@ waiting -> reading -> asking -> choosing -> verifying -> proposed -> checking
 - `src/pf/learn-panel.jsx` and `learn-content.js`: Learn, with the picture guide. The browser tests find the
   game's state by its text, so Learn must not say "Your move", "The game is over" or the like.
 
+**Opponent's strength**
+
+- `src/pf/levels.js` has the levels. Ratings are estimates, shown as "~900": from 1300 up on Stockfish's own scale
+  (`UCI_Elo`, set against other engines), below that measured with `tools/levels.mjs`. Never give a level a number that wasn't measured.
+- The engine is shared with the coach, so every search sets its own strength. `analyze` always turns the limit off.
+
+**Coach's words**
+
+- Short, plain American English, the same as in the sibling trainers: a grade (Best, Good, Not the best,
+  Mistake, Big mistake), bullets that start with a verb ("Develops a knight."), then "Better: e5."
+- `buildFeedback` returns those parts for the screen and `text`, one line for speech and the review.
+
 **Speaking**
 
 - `src/pf/coach-script.js`: which lines are said, and how moves are read. Only what is on screen.
@@ -156,7 +169,8 @@ waiting -> reading -> asking -> choosing -> verifying -> proposed -> checking
   A depth search has no time limit of its own and can take tens of seconds. ESLint rejects bare
   numbers, and `verdict.test.js` checks that every named budget exists.
 - **Engine scores are from the side to move.** `move-check.js` converts them to the mover's side,
-  and `toWhiteView` in the hook converts those for the evaluation bar.
+  and `toWhiteView` in the hook converts those for the win bar (`win-bar.jsx`),
+  which shows a chance (`winChance`), never centipawns, and only for the last move played.
 - **Never rebuild a live game from its FEN.** That forgets earlier positions, so draws by
   repetition are missed. Replay the PGN.
 - **`chess.js` keeps accepting moves after a draw.** Check `isGameOver()` first.

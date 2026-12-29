@@ -72,8 +72,9 @@ game over -> DEBRIEF
 ### Requirements
 
 - **A proposed move never changes the game.** Only Play does.
-- **Nothing leaks before Play.** The evaluation bar, best-move arrows, threat warnings and move
-  verdicts stay hidden while the learner is thinking.
+- **Nothing leaks before Play.** Best-move arrows, threat warnings and move verdicts stay hidden
+  while the learner is thinking. The win bar keeps the result of their last move: it never shows
+  the position they are thinking about, or a move they have only proposed.
 - **At least one question every turn, at most three.** The PF7 question asked after a proposal
   counts toward the three. Two exceptions: with only one legal move there is nothing to ask, and
   PF6 counts as one question though it has a part for each candidate.
@@ -239,8 +240,9 @@ learner can type a free-form question to the coach about the current position. W
 
 ## 9. Screen
 
-One screen: the board, the coach panel, and a compact move list. The top bar holds New Game,
-Games, and Settings. New Game asks for color, opponent and difficulty. There are no modes.
+One screen: the board, the coach panel, a graph of your chance to win, and a compact move list. The top bar holds New Game,
+Games, and Settings. It also shows who is playing: your color and
+captures, and the opponent, its estimated rating and its captures. There are no modes.
 
 ---
 
@@ -255,7 +257,7 @@ be exported as PGN and all training data can be deleted from settings.
 ## 11. Not in this product
 
 Puzzles, drills, lessons, opening or endgame trainers, spaced repetition, a curriculum, clocks,
-two-player games, starting from a custom position, streaks, points, rating estimates, accounts,
+two-player games, starting from a custom position, streaks, points, rating the learner, accounts,
 multiplayer, and voice input.
 
 ---
@@ -271,7 +273,7 @@ multiplayer, and voice input.
 | Games finished ÷ games started | The simplest sign that it is worth using |
 
 There are no targets yet. The first ten games set the baseline. Compare games played at the same
-opponent and difficulty.
+opponent and strength.
 
 **First checkpoint:** three full games once questions exist, then adjust how many are asked
 before building anything else.

@@ -2,18 +2,17 @@
  * Stockfish 18 UCI wrapper.
  * Loads the lite single-threaded WASM build from the app base path.
  *
- * Difficulty → Skill Level + movetime mapping:
- * easy   → Skill Level  3,  movetime  150 ms
- * medium → Skill Level 12,  movetime  800 ms
- * hard   → Skill Level 20,  movetime 2000 ms
+ * How strong each level plays is in `src/pf/levels.js`.
  *
  * Analysis (full strength, depth-based, multi-PV).
  */
 
+import { pickLoosely, READ_DEPTH } from "../pf/levels.js";
+
 import { withBaseUrl } from "./base-url.js";
 
-const SKILL = { easy: 3, medium: 12, hard: 20 };
-const MOVETIME = { easy: 150, medium: 800, hard: 2000 };
+/** Enough lines for every legal move in any position. */
+const EVERY_MOVE = 250;
 
 /** An opt-in timeout for one request, cancelled as soon as it settles. */
 const createWatchdog = () => {
@@ -224,15 +223,27 @@ export class StockfishEngine {
   // ── Get best move (game mode) ─────────────────────────────────────────────
   /**
    * @param {string} fen fen string representing the position
-   * @param {'easy'|'medium'|'hard'} difficulty controls skill level and movetime
+   * @param {{elo?: number, spread?: number, time?: number}} level from `levels.js`
    * @param {number} [timeoutMs] reject if the worker does not answer in time
    * @returns {Promise<string|null>} UCI move like "e2e4"
    */
-  async getMove(fen, difficulty = "medium", timeoutMs = 0) {
+  async getMove(fen, level, timeoutMs = 0) {
+    if (level.spread) {
+      const { lines } = await this.analyze(
+        fen,
+        READ_DEPTH,
+        EVERY_MOVE,
+        timeoutMs,
+        0,
+        [],
+        true,
+      );
+      return pickLoosely(
+        lines.map((line) => ({ ...line, uci: line.pv[0] })),
+        level.spread,
+      );
+    }
     await this._acquire();
-
-    const skill = SKILL[difficulty] ?? 12;
-    const movetime = MOVETIME[difficulty] ?? 800;
 
     return new Promise((resolve, reject) => {
       const guard = createWatchdog();
@@ -248,9 +259,15 @@ export class StockfishEngine {
       });
 
       this._worker.postMessage("setoption name MultiPV value 1");
-      this._worker.postMessage(`setoption name Skill Level value ${skill}`);
+      this._worker.postMessage("setoption name Skill Level value 20");
+      this._worker.postMessage(
+        `setoption name UCI_LimitStrength value ${Boolean(level.elo)}`,
+      );
+      if (level.elo) {
+        this._worker.postMessage(`setoption name UCI_Elo value ${level.elo}`);
+      }
       this._worker.postMessage(`position fen ${fen}`);
-      this._worker.postMessage(`go movetime ${movetime}`);
+      this._worker.postMessage(`go movetime ${level.time}`);
     });
   }
 
@@ -269,6 +286,8 @@ export class StockfishEngine {
    *   an interactive board must set this — see `analysisBudget()` in
    *   `src/pf/verdict.js`, which owns every budget in the app.
    * @param {string[]} [moves] look only at these moves, in UCI
+   * @param {boolean} [isFresh] forget earlier searches first, which would let a
+   *   shallow one see deeper than asked
    * @returns {Promise<{ lines, bestMove, scoreCp, isMate, mateIn, pv }>} analysis result with multiple lines and best move
    */
   async analyze(
@@ -278,6 +297,7 @@ export class StockfishEngine {
     timeoutMs = 0,
     movetimeMs = 0,
     moves = [],
+    isFresh = false,
   ) {
     await this._acquire();
 
@@ -296,7 +316,10 @@ export class StockfishEngine {
       });
 
       this._worker.postMessage(`setoption name MultiPV value ${multiPV}`);
-      this._worker.postMessage("setoption name Skill Level value 20"); // full strength for analysis
+      // Full strength for analysis
+      this._worker.postMessage("setoption name Skill Level value 20");
+      this._worker.postMessage("setoption name UCI_LimitStrength value false");
+      if (isFresh) this._worker.postMessage("setoption name Clear Hash");
       this._worker.postMessage(`position fen ${fen}`);
       // Both limits at once when both are given: UCI stops the search at
       // whichever comes first, so `depth` stays the target and `movetimeMs` is

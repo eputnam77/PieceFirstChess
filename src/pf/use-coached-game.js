@@ -34,6 +34,7 @@ import {
   readTurn,
 } from "@pf/coach-reads";
 import { focusFor, missWeights } from "@pf/debrief";
+import { DEFAULT_RATING, levelFor } from "@pf/levels.js";
 import { priceMove } from "@pf/move-check";
 import {
   buttonMeant,
@@ -69,12 +70,9 @@ const knownOpponent = (value) => (value === "ai" ? "ai" : "engine");
 
 /** Ask the chosen engine for a move, in a form `chess.js` accepts. */
 const chooseReply = async (fen, opponent, difficulty) => {
-  if (opponent === "ai") return getBestMove(fen, difficulty);
-  const uci = await getStockfishEngine().getMove(
-    fen,
-    difficulty,
-    REPLY_TIMEOUT_MS,
-  );
+  const level = levelFor(opponent, difficulty);
+  if (opponent === "ai") return getBestMove(fen, level.depth);
+  const uci = await getStockfishEngine().getMove(fen, level, REPLY_TIMEOUT_MS);
   return StockfishEngine.uciToMove(uci);
 };
 
@@ -131,7 +129,7 @@ const useCoachedGame = () => {
   const training = useTraining();
 
   const [opponent, setOpponent] = useState("engine");
-  const [difficulty, setDifficulty] = useState("medium");
+  const [difficulty, setDifficulty] = useState(DEFAULT_RATING);
   const [playerColor, setPlayerColor] = useState("white");
 
   const [turn, dispatch] = useReducer(turnReducer, initialTurn);
@@ -177,7 +175,9 @@ const useCoachedGame = () => {
           saved.trainingId,
         );
         setOpponent(knownOpponent(saved.opponent));
-        setDifficulty(saved.difficulty ?? "medium");
+        setDifficulty(
+          levelFor(knownOpponent(saved.opponent), saved.difficulty).rating,
+        );
         setPlayerColor(saved.playerColor ?? "white");
         return true;
       } catch (error) {
