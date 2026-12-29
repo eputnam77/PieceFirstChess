@@ -49,10 +49,10 @@ export const Dropdown = ({
         onClick={() => !disabled && setOpen((o) => !o)}
         disabled={disabled}
         title={disabled ? "Cannot change sides during a game" : undefined}
-        className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-secondary border border-border text-xs font-medium transition-colors ${
+        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-card border border-border shadow-sm text-xs font-medium transition-colors ${
           disabled
             ? "opacity-50 cursor-not-allowed"
-            : "hover:bg-secondary/80 cursor-pointer"
+            : "hover:bg-accent cursor-pointer"
         }`}
       >
         {Icon && (
@@ -76,7 +76,7 @@ export const Dropdown = ({
       </button>
 
       {open && !disabled && (
-        <div className="absolute top-full left-0 mt-1 z-50 bg-card border border-border rounded-md shadow-xl min-w-[160px] py-1 overflow-hidden">
+        <div className="absolute top-full left-0 mt-1 z-50 bg-card border border-border rounded-xl shadow-xl min-w-[160px] py-1 overflow-hidden">
           {options.map((opt) => (
             <button
               key={opt.value}
@@ -128,10 +128,10 @@ const ControlBar = ({
   isDarkMode,
   onToggleDarkMode,
 }) => (
-  <div className="flex items-center justify-between px-2 py-1.5 border-b border-border bg-card gap-x-2 gap-y-1 flex-wrap min-[820px]:px-4 min-[820px]:py-2 min-[820px]:gap-2">
-    <span className="text-base font-bold tracking-tight text-primary">
-      ♟ PieceFirst Chess
-    </span>
+  <div className="flex items-center justify-between gap-x-2 gap-y-1 flex-wrap min-[820px]:gap-2">
+    <h1 className="text-xl font-bold">
+      PieceFirst <span className="font-semibold text-primary">Chess</span>
+    </h1>
 
     <div className="order-last flex w-full items-center gap-1.5 flex-wrap min-[820px]:order-none min-[820px]:w-auto min-[820px]:gap-2">
       <Dropdown

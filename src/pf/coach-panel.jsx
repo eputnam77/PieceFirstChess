@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import EvalBar from "@pf/eval-bar";
 import { REASON_CHIPS } from "@pf/proposal";
 import { STEP_NAMES, takesWords } from "@pf/questions";
 import VoiceControls from "@pf/voice-controls";
@@ -40,9 +41,9 @@ const Feedback = ({ feedback }) => (
 );
 
 const RESPONSE_TONES = {
-  right: "text-emerald-500",
-  partial: "text-amber-500",
-  wrong: "text-red-500",
+  right: "text-emerald-700 dark:text-emerald-500",
+  partial: "text-amber-700 dark:text-amber-500",
+  wrong: "text-red-700 dark:text-red-500",
   advice: "text-muted-foreground",
 };
 
@@ -395,8 +396,13 @@ const placeholderFor = (question) => {
     : "Or say it: knight takes pawn";
 };
 
-/** The coach's side of the screen. It shows only what `turn` says may be shown. */
+/**
+ * The coach's side of the screen, in two cards: what to think about before the
+ * move, and how the last one went. It shows only what `turn` says may be shown.
+ */
 const CoachPanel = ({
+  evalScore,
+  isEvalHidden,
   voice,
   result,
   focus,
@@ -515,67 +521,78 @@ const CoachPanel = ({
   };
 
   return (
-    <section
-      aria-label="Coach"
-      className="flex flex-col gap-3 border-t border-border bg-card px-4 py-2 lg:gap-4 lg:p-4 lg:h-full lg:overflow-y-auto lg:border-t-0 lg:border-l"
-    >
-      <VoiceControls voice={voice} />
-      <div aria-live="polite" className="space-y-4">
-        {focus && !isReviewing && (
-          <div
-            className="rounded-md border border-primary/50 bg-primary/10 px-3 py-2"
-            data-testid="focus"
-          >
-            <p className="text-xs text-muted-foreground">
-              One thing for this game
+    <section aria-label="Coach" className="order-2 flex flex-col gap-3.5">
+      <div className="flex flex-col gap-3 rounded-2xl border-2 border-primary bg-card px-4 py-3 shadow-md lg:min-h-64">
+        <VoiceControls voice={voice} />
+        <div aria-live="polite" className="space-y-4">
+          {focus && !isReviewing && (
+            <div
+              className="rounded-md border border-primary/50 bg-primary/10 px-3 py-2"
+              data-testid="focus"
+            >
+              <p className="text-xs text-muted-foreground">
+                One thing for this game
+              </p>
+              <p className="text-sm font-medium">{focus.habit}</p>
+            </div>
+          )}
+          {turn.response && !isReviewing && (
+            <p
+              className={`text-sm ${RESPONSE_TONES[turn.response.result]}`}
+              data-testid="response"
+            >
+              {turn.response.text}
             </p>
-            <p className="text-sm font-medium">{focus.habit}</p>
-          </div>
-        )}
-        {turn.feedback && <Feedback feedback={turn.feedback} />}
-        {turn.response && !isReviewing && (
-          <p
-            className={`text-sm ${RESPONSE_TONES[turn.response.result]}`}
-            data-testid="response"
-          >
-            {turn.response.text}
-          </p>
-        )}
-        {renderPrompt()}
-        {canAskWhere && !promotion && !isReviewing && !isGameOver && (
-          <Help
-            starters={starters}
-            onAskWhere={onAskWhere}
-            onHideStarters={onHideStarters}
-            canAskBest={canAskBest}
-            bestMoves={bestMoves}
-            isReadingBest={isReadingBest}
-            onAskBest={onAskBest}
-            onHideBest={onHideBest}
-            skipsQuestions={question && question.kind !== "candidates"}
+          )}
+          {renderPrompt()}
+          {canAskWhere && !promotion && !isReviewing && !isGameOver && (
+            <Help
+              starters={starters}
+              onAskWhere={onAskWhere}
+              onHideStarters={onHideStarters}
+              canAskBest={canAskBest}
+              bestMoves={bestMoves}
+              isReadingBest={isReadingBest}
+              onAskBest={onAskBest}
+              onHideBest={onHideBest}
+              skipsQuestions={question && question.kind !== "candidates"}
+            />
+          )}
+        </div>
+        {canPropose &&
+          turn.stage !== "proposed" &&
+          !promotion &&
+          !isReviewing && (
+            <TextInput
+              label="Type a move"
+              placeholder="Or say it: knight to f3"
+              action="Propose"
+              onSubmit={onProposeText}
+            />
+          )}
+        {question && !turn.pendingAnswer && !isReviewing && (
+          <TextInput
+            key={question.text}
+            label="Type an answer"
+            placeholder={placeholderFor(question)}
+            action="Answer"
+            onSubmit={onAnswerText}
           />
         )}
       </div>
-      {canPropose &&
-        turn.stage !== "proposed" &&
-        !promotion &&
-        !isReviewing && (
-          <TextInput
-            label="Type a move"
-            placeholder="Or say it: knight to f3"
-            action="Propose"
-            onSubmit={onProposeText}
-          />
-        )}
-      {question && !turn.pendingAnswer && !isReviewing && (
-        <TextInput
-          key={question.text}
-          label="Type an answer"
-          placeholder={placeholderFor(question)}
-          action="Answer"
-          onSubmit={onAnswerText}
-        />
-      )}
+      <div className="space-y-3 rounded-2xl bg-card px-4 py-3.5 shadow-md">
+        <h2 className="text-sm font-semibold">Coach</h2>
+        <EvalBar score={evalScore} isHidden={isEvalHidden} />
+        <div aria-live="polite">
+          {turn.feedback ? (
+            <Feedback feedback={turn.feedback} />
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              After each of your moves I&apos;ll say how good it was, and why.
+            </p>
+          )}
+        </div>
+      </div>
     </section>
   );
 };

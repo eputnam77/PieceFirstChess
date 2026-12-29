@@ -30,7 +30,7 @@ const VoiceControls = ({ voice }) => {
     <div className="space-y-2">
       {/* One row on phones, two in the narrow column beside the board. */}
       <div className="flex items-center gap-1 lg:flex-wrap">
-        <h2 className="mr-auto text-sm font-semibold">Coach</h2>
+        <h2 className="mr-auto text-sm font-semibold">Before you move</h2>
         {voice.isOn && (
           <div className="flex min-w-0 flex-1 gap-2 lg:order-last lg:mt-1 lg:basis-full">
             <select

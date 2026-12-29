@@ -17,6 +17,7 @@ The previous 18-step plan is retired: `git show pre-coach-pivot:docs/IMPLEMENTAT
 | 5. Voice | Done 2026-12-28 |
 | 6. Memory and debrief | Done 2026-12-28 |
 | 6b. Best moves and better reasons | Done 2026-12-28 |
+| 6c. Shared design, and Learn with pictures | Done 2026-12-29 |
 | 7. Optional AI and finish | **Next** |
 
 Work happens on the `coached-game` branch. Phase 2 is the first version fit to

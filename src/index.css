@@ -23,11 +23,8 @@ body {
   width: min(100%, max(280px, 100svh - 350px));
 }
 @media (width >= 64rem) {
-  .board-area {
-    container-type: size;
-  }
   .board-width {
-    width: max(280px, min(100cqw - 48px, 100cqh - 120px));
+    width: min(100%, max(320px, 100svh - 220px));
   }
 }
 
@@ -137,75 +134,76 @@ body {
   --color-sidebar-ring: var(--sidebar-ring);
 }
 
+/* Warm paper and a red accent, shared by the PieceFirst family of trainers. */
 :root {
+  color-scheme: light;
   --radius: 0.625rem;
-  --background: oklch(0.98 0 0);
-  --foreground: oklch(0.14 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.14 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.14 0 0);
-  /* Chess green primary */
-  --primary: oklch(0.46 0.17 145);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.94 0 0);
-  --secondary-foreground: oklch(0.2 0 0);
-  --muted: oklch(0.94 0 0);
-  --muted-foreground: oklch(0.52 0 0);
-  --accent: oklch(0.94 0 0);
-  --accent-foreground: oklch(0.2 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.89 0 0);
-  --input: oklch(0.89 0 0);
-  --ring: oklch(0.46 0.17 145);
+  --background: #f3eee4;
+  --foreground: #2a2620;
+  --card: #fffefa;
+  --card-foreground: #2a2620;
+  --popover: #fffefa;
+  --popover-foreground: #2a2620;
+  --primary: #b3452f;
+  --primary-foreground: #ffffff;
+  --secondary: #f4eee1;
+  --secondary-foreground: #2a2620;
+  --muted: #efe8da;
+  --muted-foreground: #6f6658;
+  --accent: #ebe2d0;
+  --accent-foreground: #2a2620;
+  --destructive: #c5302b;
+  --border: #e2d9c7;
+  --input: #e2d9c7;
+  --ring: #b3452f;
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
   --chart-4: oklch(0.828 0.189 84.429);
   --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.96 0 0);
-  --sidebar-foreground: oklch(0.14 0 0);
-  --sidebar-primary: oklch(0.46 0.17 145);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.94 0 0);
-  --sidebar-accent-foreground: oklch(0.2 0 0);
-  --sidebar-border: oklch(0.89 0 0);
-  --sidebar-ring: oklch(0.46 0.17 145);
+  --sidebar: #fffefa;
+  --sidebar-foreground: #2a2620;
+  --sidebar-primary: #b3452f;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #ebe2d0;
+  --sidebar-accent-foreground: #2a2620;
+  --sidebar-border: #e2d9c7;
+  --sidebar-ring: #b3452f;
 }
 
 .dark {
-  --background: oklch(0.09 0 0);
-  --foreground: oklch(0.97 0 0);
-  --card: oklch(0.13 0 0);
-  --card-foreground: oklch(0.97 0 0);
-  --popover: oklch(0.13 0 0);
-  --popover-foreground: oklch(0.97 0 0);
-  /* Chess green primary — brighter for dark bg */
-  --primary: oklch(0.56 0.19 145);
-  --primary-foreground: oklch(0.09 0 0);
-  --secondary: oklch(0.18 0 0);
-  --secondary-foreground: oklch(0.97 0 0);
-  --muted: oklch(0.19 0 0);
-  --muted-foreground: oklch(0.64 0 0);
-  --accent: oklch(0.19 0 0);
-  --accent-foreground: oklch(0.97 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 9%);
-  --input: oklch(1 0 0 / 13%);
-  --ring: oklch(0.56 0.19 145);
+  color-scheme: dark;
+  --background: #1b1916;
+  --foreground: #ece6db;
+  --card: #26231f;
+  --card-foreground: #ece6db;
+  --popover: #26231f;
+  --popover-foreground: #ece6db;
+  --primary: #d96a50;
+  --primary-foreground: #1b1210;
+  --secondary: #312d27;
+  --secondary-foreground: #ece6db;
+  --muted: #322e28;
+  --muted-foreground: #aaa092;
+  --accent: #3d3831;
+  --accent-foreground: #ece6db;
+  --destructive: #e5665f;
+  --border: #3c372f;
+  --input: #3c372f;
+  --ring: #d96a50;
   --chart-1: oklch(0.488 0.243 264.376);
   --chart-2: oklch(0.696 0.17 162.48);
   --chart-3: oklch(0.769 0.188 70.08);
   --chart-4: oklch(0.627 0.265 303.9);
   --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.13 0 0);
-  --sidebar-foreground: oklch(0.97 0 0);
-  --sidebar-primary: oklch(0.56 0.19 145);
-  --sidebar-primary-foreground: oklch(0.09 0 0);
-  --sidebar-accent: oklch(0.19 0 0);
-  --sidebar-accent-foreground: oklch(0.97 0 0);
-  --sidebar-border: oklch(1 0 0 / 9%);
-  --sidebar-ring: oklch(0.56 0.19 145);
+  --sidebar: #26231f;
+  --sidebar-foreground: #ece6db;
+  --sidebar-primary: #d96a50;
+  --sidebar-primary-foreground: #1b1210;
+  --sidebar-accent: #3d3831;
+  --sidebar-accent-foreground: #ece6db;
+  --sidebar-border: #3c372f;
+  --sidebar-ring: #d96a50;
 }
 
 @layer base {

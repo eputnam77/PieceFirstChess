@@ -9,12 +9,13 @@
       name="description"
       content="Play full games with a chess coach that asks what you see before each move."
     />
-    <!-- Apply dark class immediately to avoid flash of light theme -->
+    <!-- Dark mode, if it was chosen, before anything is drawn -->
     <script>
       (function () {
-        var saved = localStorage.getItem("chess-dark-mode");
-        var dark = saved !== null ? saved === "true" : true;
-        if (dark) document.documentElement.classList.add("dark");
+        try {
+          if (localStorage.getItem("chess-theme") === "dark")
+            document.documentElement.classList.add("dark");
+        } catch (error) {}
       })();
     </script>
   </head>

@@ -1,31 +1,37 @@
 import { useState, useEffect, useCallback } from "react";
 
+// Not the older "chess-dark-mode": that was saved on the first visit, before
+// anyone had chosen, so it doesn't say what the learner wants.
+const KEY = "chess-theme";
+
+const readChoice = () => {
+  try {
+    return localStorage.getItem(KEY) === "dark";
+  } catch {
+    return false;
+  }
+};
+
 /**
- * Manages dark / light mode.
- * - Persists the preference in localStorage under "chess-dark-mode"
- * - Applies / removes the `dark` CSS class on <html>
- * - Defaults to dark mode if no preference has been saved
+ * Light unless the learner has chosen dark. The choice is saved only when they
+ * make it. `index.html` reads it too, before the page is drawn.
  */
 const useDarkMode = () => {
-  const [isDarkMode, setIsDarkMode] = useState(() => {
-    const saved = localStorage.getItem("chess-dark-mode");
-    // Saved preference wins; first visit defaults to dark
-    return saved !== null ? saved === "true" : true;
-  });
+  const [isDarkMode, setIsDarkMode] = useState(readChoice);
 
   useEffect(() => {
-    const html = document.documentElement;
-    if (isDarkMode) {
-      html.classList.add("dark");
-    } else {
-      html.classList.remove("dark");
-    }
-    localStorage.setItem("chess-dark-mode", String(isDarkMode));
+    document.documentElement.classList.toggle("dark", isDarkMode);
   }, [isDarkMode]);
 
   const toggleDarkMode = useCallback(() => {
-    setIsDarkMode((previous) => !previous);
-  }, []);
+    const isDark = !isDarkMode;
+    setIsDarkMode(isDark);
+    try {
+      localStorage.setItem(KEY, isDark ? "dark" : "light");
+    } catch {
+      // Storage is blocked: the choice lasts until the page closes.
+    }
+  }, [isDarkMode]);
 
   return { isDarkMode, toggleDarkMode };
 };

@@ -54,9 +54,9 @@ React 19 + Vite, no backend. Everything runs in the browser.
 `chess.js` instance is in `gameReference`; `fen` and `moveHistory` mirror it for rendering.
 `playMove` is the only function that changes it. `src/App.jsx` is layout, review and dialogs.
 
-**Two layouts, split at Tailwind's `lg`.** Below it, one scrolling column: board, coach, move list.
-From `lg` up, three columns that fill the screen. The board is sized in CSS (`.board-width` in
-`src/index.css`). Never use `scrollIntoView` in a panel: on a phone it scrolls the whole page.
+**Two layouts, split at Tailwind's `lg`.** Below it, one scrolling column: board, coach, move buttons,
+move list, Learn. From `lg` up, the board and Learn on the left and the coach and moves in cards on the
+right. The board is sized in CSS (`.board-width` in `src/index.css`). Never use `scrollIntoView` in a panel: on a phone it scrolls the whole page.
 
 **`src/pf/turn-machine.js` decides what happens in a turn.** It is a pure reducer:
 
@@ -118,6 +118,14 @@ waiting -> reading -> asking -> choosing -> verifying -> proposed -> checking
 - `src/pf/training-db.js`, `src/pf/use-training.js`: the rows, in IndexedDB and in React.
 - `src/pf/debrief.js`: question weights, the review and the focus, all computed from rows. Never store
   a result of it.
+
+**Looks**
+
+- The design matches PieceFirst Checkers, StoneFirst Go and TileFirst Mahjong: warm paper, white cards, a red
+  accent, "Before you move" then "Coach". Those are GPL-3.0 and this is MIT, so never copy their CSS or code here.
+- Light by default. The button in the top bar saves the choice as `chess-theme`; `index.html` reads it too.
+- `src/pf/learn-panel.jsx` and `learn-content.js`: Learn, with the picture guide. The browser tests find the
+  game's state by its text, so Learn must not say "Your move", "The game is over" or the like.
 
 **Speaking**
 

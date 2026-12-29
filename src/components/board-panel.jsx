@@ -123,7 +123,7 @@ const CapturedRow = ({ totalPts, adv }) => (
     {adv > 0 && (
       <span
         className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[11px] font-semibold
-          bg-emerald-500/15 text-emerald-400 border border-emerald-500/25"
+          bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25"
       >
         +{adv}
       </span>
@@ -436,16 +436,16 @@ const BoardPanel = ({
   ]);
 
   return (
-    <div className="board-area flex flex-col items-center justify-center gap-2 w-full lg:h-full">
+    <div className="flex flex-col items-center justify-center gap-2 w-full">
       {/* Game status banner */}
       {gameStatus && (
         <div
           className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium ${
             gameStatus.type === "checkmate"
-              ? "bg-yellow-500/15 text-yellow-400"
+              ? "bg-yellow-500/15 text-yellow-700 dark:text-yellow-400"
               : gameStatus.type === "check"
-                ? "bg-red-500/15 text-red-400"
-                : "bg-blue-500/15 text-blue-400"
+                ? "bg-red-500/15 text-red-700 dark:text-red-400"
+                : "bg-blue-500/15 text-blue-700 dark:text-blue-400"
           }`}
         >
           <gameStatus.icon className="h-4 w-4" />
