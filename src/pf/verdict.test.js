@@ -24,6 +24,7 @@ import {
   lineScoreCp,
   practicalLoss,
   verdictFor,
+  winChance,
 } from "@pf/verdict.js";
 
 const line = (overrides = {}) => ({
@@ -277,5 +278,21 @@ describe("every budget the app asks for exists", () => {
         `"${key}" is asked for in the source but is not a budget`,
       ).toContain(key);
     }
+  });
+});
+
+describe("winChance", () => {
+  it("is even at zero, and the same distance from even for each side", () => {
+    expect(winChance({ cp: 0, mate: null })).toBe(0.5);
+    const ahead = winChance({ cp: 200, mate: null });
+    expect(ahead).toBeGreaterThan(0.6);
+    expect(ahead).toBeLessThan(0.75);
+    expect(winChance({ cp: -200, mate: null })).toBeCloseTo(1 - ahead);
+  });
+
+  it("is certain with a forced mate, and unknown without a score", () => {
+    expect(winChance({ cp: null, mate: 3 })).toBe(1);
+    expect(winChance({ cp: null, mate: -1 })).toBe(0);
+    expect(winChance(null)).toBeNull();
   });
 });

@@ -165,12 +165,16 @@ test.describe("on a phone", () => {
     page,
   }) => {
     await page.goto("/");
+    // A long first question can push the button off the screen, and Playwright
+    // scrolls to what it clicks. Do that first, so any movement is the app's.
+    await button(page, "Show best moves").scrollIntoViewIfNeeded();
+    const scrolled = await scrollTop(page);
     const before = await box(page.getByTestId("board"));
     await askForBest(page);
     expect(await box(page.getByTestId("board"))).toEqual(before);
     const list = await box(page.getByTestId("best-moves"));
     expect(list.x + list.width).toBeLessThanOrEqual(402);
-    expect(await scrollTop(page)).toBe(0);
+    expect(await scrollTop(page)).toBe(scrolled);
     await expect(listed(page).first()).toBeInViewport();
   });
 
@@ -235,6 +239,29 @@ test("Stockfish answers a move, and the game survives a reload", async ({
   expect(after.fen()).toBe(before.fen());
 });
 
+test("the top bar shows who is playing, how strong, and what was captured", async ({
+  page,
+}) => {
+  // An older save, from when strength was easy, medium or hard.
+  await seed(page, ["e4", "d5", "exd5", "Qxd5", "Nc3", "Qd8"], {
+    playerColor: "white",
+    opponent: "engine",
+    difficulty: "easy",
+  });
+  const you = page.getByRole("group", { name: "You, White" });
+  const them = page.getByRole("group", { name: "Opponent, Black" });
+  await expect(you.getByRole("img")).toHaveAccessibleName("Captured: pawn");
+  await expect(them.getByRole("img")).toHaveAccessibleName("Captured: pawn");
+  await expect(page.getByLabel("Strength")).toHaveValue("1700");
+
+  await page.getByLabel("Strength").selectOption("~700");
+  await expect
+    .poll(async () => (await readAutosave(page)).difficulty)
+    .toBe(700);
+  await page.reload();
+  await expect(page.getByLabel("Strength")).toHaveValue("700");
+});
+
 test("choosing Black makes the opponent open", async ({ page }) => {
   await page.goto("/");
   await choose(page, "Play as", "Black");
@@ -250,7 +277,7 @@ test("a new game started while the engine is thinking begins clean", async ({
   page,
 }) => {
   await page.goto("/");
-  await choose(page, "Difficulty", "Hard");
+  await page.getByLabel("Strength").selectOption("Max");
   await play(page, "e2", "e4");
   await page.waitForTimeout(600);
   await page.getByRole("button", { name: "New Game" }).click();
@@ -301,9 +328,8 @@ test("a proposal changes nothing and gives nothing away", async ({ page }) => {
   await page.waitForTimeout(3500);
   await expect(page.getByTestId("challenge")).toHaveCount(0);
   await expect(page.getByTestId("feedback")).toHaveCount(0);
-  await expect(
-    page.getByText("Evaluation hidden until you move"),
-  ).toBeVisible();
+  // The bar never shows a score for a move that hasn't been played.
+  await expect(page.getByTestId("win-bar")).toContainText("Shown after");
   expect(await plies(page)).toBe(4);
 
   await button(page, "Take it back").click();
@@ -318,6 +344,8 @@ test("a proposal changes nothing and gives nothing away", async ({ page }) => {
   await page.keyboard.press("Enter");
   await waitForTurn(page, "w", 6);
   await expect(page.getByTestId("feedback")).toContainText("You played Nf3");
+  // It stays while the learner thinks about the next move.
+  await expect(page.getByTestId("win-bar")).toContainText(/Black \d+%/);
 });
 
 test("a blunder is challenged twice, and then stands", async ({ page }) => {
@@ -328,9 +356,8 @@ test("a blunder is challenged twice, and then stands", async ({ page }) => {
   await expect(challenge).toContainText("what could their knight take?", {
     timeout: 15_000,
   });
-  await expect(
-    page.getByText("Evaluation hidden until you move"),
-  ).toBeVisible();
+  // The bar never shows a score for a move that hasn't been played.
+  await expect(page.getByTestId("win-bar")).toContainText("Shown after");
 
   await propose(page, "h5", "e5");
   await button(page, "Play it").click();
@@ -504,7 +531,9 @@ test("the best moves are shown only when asked for, and never challenged", async
   await page.locator(`[data-square="${move.to}"]`).click();
   await expect(listed(page)).toHaveCount(0);
   await button(page, "Play it").click();
-  await expect(page.getByText(/That's the best move\./)).toBeVisible({
+  await expect(
+    page.getByTestId("feedback").getByText("Best", { exact: true }),
+  ).toBeVisible({
     timeout: 15_000,
   });
   await expect(page.getByTestId("challenge")).toHaveCount(0);
@@ -599,7 +628,9 @@ test("a mistake is reviewed, and becomes the next game's focus", async ({
   await play(page, "g2", "g4");
   const debrief = page.getByRole("dialog");
   await expect(debrief).toContainText("They won by checkmate");
-  await expect(debrief).toContainText("Mistake");
+  await expect(debrief).toContainText("Big mistake.");
+  // The game is decided, so there is no chance left to show.
+  await expect(page.getByTestId("win-bar")).toHaveCount(0);
   const focus = await page.getByTestId("next-focus").textContent();
   await debrief.getByRole("button", { name: "Show me" }).first().click();
   await expect(debrief).toHaveCount(0);
@@ -657,13 +688,13 @@ for (const [option, color] of [
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
     await page.goto("/");
-    await choose(page, "Difficulty", "Easy");
-    if (option !== "Stockfish") await choose(page, "Opponent", option);
+    await page.getByLabel("Opponent", { exact: true }).selectOption(option);
+    await page.getByLabel("Strength").selectOption({ index: 0 });
     if (color === "Black") await choose(page, "Play as", "Black");
     const side = color[0].toLowerCase();
     let game = await waitForTurn(page, side, 0);
     while (!game.isGameOver()) {
-      const move = getBestMove(game.fen(), "medium");
+      const move = getBestMove(game.fen(), 2);
       const { from, to, promotion } = new Chess(game.fen()).move(move);
       await play(page, from, to, promotion && "Queen");
       game = await waitForTurn(page, side, game.history().length + 1);

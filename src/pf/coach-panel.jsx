@@ -2,15 +2,17 @@ import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import EvalBar from "@pf/eval-bar";
 import { REASON_CHIPS } from "@pf/proposal";
 import { STEP_NAMES, takesWords } from "@pf/questions";
 import VoiceControls from "@pf/voice-controls";
+import WinBar from "@pf/win-bar";
 
-const TONES = {
-  good: "border-l-emerald-500",
-  neutral: "border-l-muted-foreground",
-  bad: "border-l-red-500",
+const GRADE_COLORS = {
+  best: "bg-emerald-500",
+  good: "bg-lime-500",
+  inaccuracy: "bg-amber-400",
+  mistake: "bg-orange-400",
+  blunder: "bg-red-400",
 };
 
 const PROMOTIONS = [
@@ -20,25 +22,39 @@ const PROMOTIONS = [
   ["n", "Knight"],
 ];
 
-const Feedback = ({ feedback }) => (
-  <div
-    className={`rounded-md border border-border border-l-4 bg-secondary/40 px-3 py-2 ${TONES[feedback.tone]}`}
-    data-testid="feedback"
-  >
-    <p className="text-xs text-muted-foreground">You played {feedback.san}</p>
-    {feedback.said && (
-      <p className="mt-0.5 text-xs text-muted-foreground">
-        Your reason: “{feedback.said}”
+/** How good the move was, why, and the better move if there was one. */
+const Feedback = ({ feedback }) => {
+  const { san, said, grade, points, better, term } = feedback;
+  return (
+    <div className="space-y-2 text-sm" data-testid="feedback">
+      <p className="flex flex-wrap items-center gap-2">
+        <span
+          className={`rounded-full px-2.5 py-0.5 text-xs font-semibold text-black ${GRADE_COLORS[grade.key] ?? "bg-stone-300"}`}
+        >
+          {grade.label}
+        </span>
+        <span className="font-semibold">You played {san}</span>
       </p>
-    )}
-    <p className="mt-0.5 text-sm text-foreground">{feedback.text}</p>
-    {feedback.term && (
-      <p className="mt-1 text-xs text-muted-foreground">
-        {feedback.term.meaning}
-      </p>
-    )}
-  </div>
-);
+      {said && (
+        <p className="text-xs text-muted-foreground">Your reason: “{said}”</p>
+      )}
+      {points.length > 0 && (
+        <ul className="list-disc space-y-1 pl-5 marker:text-primary">
+          {points.map((point) => (
+            <li key={point}>{point}</li>
+          ))}
+        </ul>
+      )}
+      {better && (
+        <p>
+          <span className="font-semibold">Better: {better.name}.</span>
+          {better.why && ` ${better.why}`}
+        </p>
+      )}
+      {term && <p className="text-xs text-muted-foreground">{term.meaning}</p>}
+    </div>
+  );
+};
 
 const RESPONSE_TONES = {
   right: "text-emerald-700 dark:text-emerald-500",
@@ -91,7 +107,7 @@ const Question = ({
       )}
       {isOneCandidate && !isPending && (
         <div className="space-y-2 text-sm">
-          <p>Add another move to compare it with, or go with this one.</p>
+          <p>Add a move to compare, or go with this one.</p>
           <Button size="sm" onClick={onDecide}>
             Go with {draft[0].san}
           </Button>
@@ -265,19 +281,19 @@ const Starters = ({ starters, onHide }) => (
   >
     <p className="text-sm font-medium">
       {starters.length > 1
-        ? "Take a look at these pieces:"
+        ? "Look at these pieces:"
         : "Only one of your pieces can move:"}
     </p>
-    <ul className="mt-1 space-y-0.5 text-sm">
+    <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm marker:text-primary">
       {starters.map(({ square, name, fact }) => (
         <li key={square}>
-          {name} <span className="text-muted-foreground">{fact}</span>
+          <span className="font-semibold">{name}</span> {fact}.
         </li>
       ))}
     </ul>
     {starters.length > 1 && (
       <p className="mt-2 text-xs text-muted-foreground">
-        Where could each one go, and what would they do about it?
+        Where can each one go? What would they do?
       </p>
     )}
     <Button
@@ -303,7 +319,7 @@ const BestMoves = ({ moves, onHide }) => (
         ? "The best moves here:"
         : "I couldn't check the best moves this time."}
     </p>
-    <ul className="mt-1 space-y-0.5 text-sm">
+    <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm marker:text-primary">
       {moves.map(({ uci, san, isBest, why }) => (
         <li key={uci}>
           <span className="font-medium">{san}</span> ({isBest ? "best" : "good"}
@@ -313,7 +329,7 @@ const BestMoves = ({ moves, onHide }) => (
     </ul>
     {moves.length > 0 && (
       <p className="mt-2 text-xs text-muted-foreground">
-        Can you see why? Make one of them on the board, or choose your own.
+        Can you see why? Play one, or choose your own.
       </p>
     )}
     <Button
@@ -361,7 +377,7 @@ const Help = ({
     {!starters && !bestMoves && !isReadingBest && (
       <p className="text-xs text-muted-foreground">
         A clue shows where to look. Best moves shows the answer.
-        {skipsQuestions && " Either one skips this turn's questions."}
+        {skipsQuestions && " Both skip the questions."}
       </p>
     )}
   </div>
@@ -402,7 +418,7 @@ const placeholderFor = (question) => {
  */
 const CoachPanel = ({
   evalScore,
-  isEvalHidden,
+  playerColor,
   voice,
   result,
   focus,
@@ -484,11 +500,7 @@ const CoachPanel = ({
         );
       }
       case "choosing": {
-        return (
-          <p className="text-base font-medium">
-            Your move. What do you want to play?
-          </p>
-        );
+        return <p className="text-base font-medium">Your move.</p>;
       }
       case "proposed": {
         return (
@@ -582,7 +594,7 @@ const CoachPanel = ({
       </div>
       <div className="space-y-3 rounded-2xl bg-card px-4 py-3.5 shadow-md">
         <h2 className="text-sm font-semibold">Coach</h2>
-        <EvalBar score={evalScore} isHidden={isEvalHidden} />
+        {!isGameOver && <WinBar score={evalScore} playerColor={playerColor} />}
         <div aria-live="polite">
           {turn.feedback ? (
             <Feedback feedback={turn.feedback} />

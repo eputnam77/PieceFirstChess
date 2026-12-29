@@ -63,7 +63,7 @@ const promptText = ({ turn, question, promotion, result }) => {
   if (result) return result;
   if (promotion) return "Promote to which piece?";
   if (question) return question.text;
-  if (turn.stage === "choosing") return "Your move. What do you want to play?";
+  if (turn.stage === "choosing") return "Your move.";
   if (turn.stage === "proposed") return `You want ${turn.proposal.san}. Why?`;
   return turn.stage === "challenged" ? turn.challenge.text : null;
 };
@@ -71,7 +71,7 @@ const promptText = ({ turn, question, promotion, result }) => {
 const startersText = (starters) => {
   const pieces = starters.map(({ name, fact }) => `${name} ${fact}.`).join(" ");
   return starters.length > 1
-    ? `Take a look at these pieces. ${pieces}`
+    ? `Look at these pieces. ${pieces}`
     : `Only one of your pieces can move. ${pieces}`;
 };
 

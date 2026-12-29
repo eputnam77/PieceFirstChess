@@ -11,8 +11,9 @@ const KINDS = {
   caught: { label: "You caught it", tone: "border-l-emerald-500" },
   helped: { label: "Fixed with help", tone: "border-l-amber-500" },
   good: { label: "Well found", tone: "border-l-emerald-500" },
-  slip: { label: "Could be better", tone: "border-l-amber-500" },
-  mistake: { label: "Mistake", tone: "border-l-red-500" },
+  // The coach's words under these already open with the grade.
+  slip: { label: null, tone: "border-l-amber-500" },
+  mistake: { label: null, tone: "border-l-red-500" },
 };
 
 const times = (count, word) => `${count} ${word}${count === 1 ? "" : "s"}`;
@@ -24,7 +25,8 @@ const Moment = ({ moment, onShow }) => {
       <div className="flex items-start justify-between gap-2">
         <div>
           <p className="text-xs text-muted-foreground">
-            Move {moment.moveNumber} · {label}
+            Move {moment.moveNumber}
+            {label && ` · ${label}`}
           </p>
           <p className="text-sm font-medium">
             {moment.first !== moment.san

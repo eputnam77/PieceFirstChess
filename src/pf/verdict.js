@@ -143,6 +143,31 @@ export const isAlreadyDecided = (cpBefore, cpAfter) => {
   );
 };
 
+// ─── Chance to win ───────────────────────────────────────────────────────────
+
+/** How far from even a chance must be to be called more than "about even". */
+export const WINNING_CHANCE = Object.freeze({
+  even: 0.08,
+  better: 0.2,
+  ahead: 0.38,
+});
+
+/** How fast a centipawn lead turns into wins. Lichess fitted it to real games. */
+const CHANCE_PER_CP = 0.003_682_08;
+
+/**
+ * White's chance to win, estimated from the engine's score. For showing only:
+ * moves are graded on centipawns.
+ * @param {{cp: number|null, mate: number|null}|null} score from White's side
+ * @returns {number|null} 0 to 1, or null without a score
+ */
+export const winChance = (score) => {
+  if (!score) return null;
+  if (score.mate) return score.mate > 0 ? 1 : 0;
+  if (typeof score.cp !== "number") return null;
+  return 1 / (1 + Math.exp(-CHANCE_PER_CP * score.cp));
+};
+
 // ─── Relative loss ───────────────────────────────────────────────────────────
 
 /**

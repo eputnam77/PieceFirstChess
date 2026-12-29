@@ -1,8 +1,7 @@
 /**
  * Chess AI engine using minimax with alpha-beta pruning.
- * Easy   → random move
- * Medium → minimax depth 2
- * Hard   → minimax depth 3
+ * Its levels are search depths, and depth 0 plays any legal move. See
+ * `src/pf/levels.js`.
  */
 
 import { Chess } from "chess.js";
@@ -118,20 +117,18 @@ const minimax = (game, depth, alpha, beta, isMaximizing) => {
 /**
  * Returns the best SAN move string for the current position.
  * @param {string} fen - Current board FEN
- * @param {'easy'|'medium'|'hard'} difficulty - Difficulty level
+ * @param {number} depth - Half-moves to look ahead, or 0 for a random move
  * @returns {string|null} SAN move string or null if no moves
  */
-export const getBestMove = (fen, difficulty = "medium") => {
+export const getBestMove = (fen, depth = 2) => {
   const game = new Chess(fen);
   const moves = game.moves();
   if (!moves.length) return null;
 
-  // Easy: pure random
-  if (difficulty === "easy") {
+  if (depth === 0) {
     return moves[Math.floor(Math.random() * moves.length)];
   }
 
-  const depth = difficulty === "medium" ? 2 : 3;
   const isWhite = game.turn() === "w";
 
   let bestMove = moves[0];

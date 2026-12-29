@@ -171,7 +171,10 @@ describe("buildFeedback", () => {
       san: "Bc4",
       said: null,
       tone: "good",
-      text: "That's the best move.",
+      grade: { key: "best", label: "Best" },
+      points: ["Nothing was stronger."],
+      better: null,
+      text: "Best. Nothing was stronger.",
       term: null,
     });
   });
@@ -179,7 +182,10 @@ describe("buildFeedback", () => {
   it("explains a blunder that was played anyway", () => {
     expect(buildFeedback([QUEEN])).toMatchObject({
       tone: "bad",
-      text: "That's a blunder. It allows Nxe5. Bc4 was stronger.",
+      grade: { label: "Big mistake" },
+      points: ["Allows Nxe5."],
+      better: { name: "Bc4", why: null },
+      text: "Big mistake. Allows Nxe5. Better: Bc4.",
     });
   });
 
@@ -199,14 +205,14 @@ describe("buildFeedback", () => {
 
   it("tells apart two moves with the same name", () => {
     const check = { ...QUEEN, bestSan: "a4", replySan: "a4" };
-    expect(buildFeedback([check]).text).toContain("Playing a4 yourself");
+    expect(buildFeedback([check]).text).toContain("play a4 yourself");
   });
 
   it("credits a second look and says what it avoided", () => {
     const { text, tone } = buildFeedback([QUEEN, BISHOP]);
     expect(tone).toBe("good");
     expect(text).toBe(
-      "Good second look. That's the best move. Qxe5+ would have allowed Nxe5.",
+      "Best. Good second look. Nothing was stronger. Qxe5+ would have allowed Nxe5.",
     );
   });
 
@@ -217,7 +223,7 @@ describe("buildFeedback", () => {
 
   it("says so when the move couldn't be checked", () => {
     expect(buildFeedback([{ ...QUEEN, cpLoss: null }]).text).toBe(
-      "I couldn't check that move.",
+      "Not checked. I couldn't check this move.",
     );
   });
 
@@ -229,7 +235,7 @@ describe("buildFeedback", () => {
     };
     const { text, term } = buildFeedback([check]);
     expect(text).toBe(
-      "That's a blunder. Nxe5 wins your queen. Bc4 was stronger: it forks their king and rook.",
+      "Big mistake. Nxe5 wins your queen. Better: Bc4. Forks their king and rook.",
     );
     expect(term).toMatchObject({ name: "fork" });
     expect(buildFeedback([check], null, ["fork"]).term).toBeNull();
@@ -242,7 +248,7 @@ describe("buildFeedback", () => {
     const winning = { ...QUEEN, changesNothing: true, cp: 900 };
     expect(buildFeedback([winning])).toMatchObject({
       tone: "neutral",
-      text: "You're still winning. Bc4 was stronger.",
+      text: "Not the best. You're still winning. Better: Bc4.",
     });
   });
 });

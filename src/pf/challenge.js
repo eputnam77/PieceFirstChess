@@ -169,84 +169,125 @@ export const buildChallenge = ({ fen, check, attempt }) => {
     : { step, ...pointAt({ fen, check, step, reply }) };
 };
 
-/** What went wrong with a poor move, in one sentence. */
+/** The learner's name for each grade. The same words as the sibling trainers. */
+const GRADES = Object.freeze({
+  best: "Best",
+  good: "Good",
+  inaccuracy: "Not the best",
+  mistake: "Mistake",
+  blunder: "Big mistake",
+  only: "Only move",
+  unread: "Not checked",
+});
+
+/** The grade of a move that cost something. */
+const keyOf = ({ verdict }) => verdict.toLowerCase();
+
+const sentence = (text) => `${text[0].toUpperCase()}${text.slice(1)}.`;
+
+/** What went wrong with a poor move, in one sentence, or null. */
 const consequence = (check) => {
   if (check.replyIdea) return `${check.replySan} ${check.replyIdea.text}.`;
-  if (check.mate !== null && check.mate < 0) return "It allows a forced mate.";
-  return check.replySan ? `It allows ${check.replySan}.` : "";
+  if (check.mate !== null && check.mate < 0) return "Allows a forced mate.";
+  return check.replySan ? `Allows ${check.replySan}.` : null;
 };
 
-const better = (check) => {
-  if (!check.bestSan) return "";
-  const reason = check.bestIdea ? `: it ${check.bestIdea.text}` : "";
-  // Both sides can have a move written the same way, such as a4.
-  return check.bestSan === check.replySan
-    ? `Playing ${check.bestSan} yourself was stronger${reason}.`
-    : `${check.bestSan} was stronger${reason}.`;
+/** The move that was better, and why when there is something to say. */
+const betterThan = (check) => {
+  if (!check.bestSan) return null;
+  return {
+    // Both sides can have a move written the same way, such as a4.
+    name:
+      check.bestSan === check.replySan
+        ? `play ${check.bestSan} yourself`
+        : check.bestSan,
+    why: check.bestIdea ? sentence(check.bestIdea.text) : null,
+  };
 };
 
-/** What a sound move is good for, if there is something to say. */
-const itDoes = ({ isBest, idea, bestIdea }) => {
+/** What a sound move is good for, or the plain fact that it is sound. */
+const itDoes = ({ isBest, idea, bestIdea }, otherwise) => {
   const found = isBest ? (bestIdea ?? idea) : idea;
-  return found ? `It ${found.text}.` : null;
+  return found ? sentence(found.text) : otherwise;
 };
 
 /** The verdict on the move that was played, without mentioning earlier tries. */
 const judge = (check) => {
   if (check.ending === "checkmate") {
-    return { tone: "good", parts: ["Checkmate. Well played!"] };
+    return { tone: "good", grade: "best", points: ["Checkmate. Well played!"] };
   }
   if (check.cpLoss === null) {
-    return { tone: "neutral", parts: ["I couldn't check that move."] };
+    return {
+      tone: "neutral",
+      grade: "unread",
+      points: ["I couldn't check this move."],
+    };
   }
   if (check.isOnlyMove) {
-    return { tone: "neutral", parts: ["That was your only legal move."] };
+    return {
+      tone: "neutral",
+      grade: "only",
+      points: ["You had no other legal move."],
+    };
   }
   if (check.isBest) {
-    return { tone: "good", parts: ["That's the best move.", itDoes(check)] };
+    return {
+      tone: "good",
+      grade: "best",
+      points: [itDoes(check, "Nothing was stronger.")],
+    };
   }
   if (check.cpLoss <= NEAR_BEST_CP) {
-    // "Strong move" just before being mated is true only on paper.
+    // Praise just before being mated is true only on paper.
     if (check.changesNothing && check.cp < 0) {
       return {
         tone: "neutral",
-        parts: ["It's a hard position. Nothing was much better."],
+        grade: "good",
+        points: ["A hard position. Nothing was much better."],
       };
     }
     return {
       tone: "good",
-      parts: ["Strong move, about as good as any.", itDoes(check)],
+      grade: "good",
+      points: [itDoes(check, "About as strong as any.")],
     };
   }
   if (check.ending) {
-    return { tone: "bad", parts: ["That's a draw.", better(check)] };
+    return {
+      tone: "bad",
+      grade: check.verdict === "Good" ? "inaccuracy" : keyOf(check),
+      points: ["Makes the game a draw."],
+      better: betterThan(check),
+    };
   }
   if (check.changesNothing) {
     return {
       tone: "neutral",
-      parts: [
+      grade: "inaccuracy",
+      points: [
         check.cp > 0
           ? "You're still winning."
-          : "It was already a hard position.",
-        better(check),
+          : "The position was already hard.",
       ],
+      better: betterThan(check),
     };
   }
   if (check.verdict === "Good") {
-    return { tone: "good", parts: ["Good move.", itDoes(check)] };
+    return {
+      tone: "good",
+      grade: "good",
+      points: [itDoes(check, "A sound move.")],
+    };
   }
-  if (check.verdict === "Inaccuracy") {
-    // "Playable" would sit badly beside "wins your knight".
-    const opening = check.replyIdea ? consequence(check) : "Playable.";
-    return { tone: "neutral", parts: [opening, better(check)] };
-  }
+  const isSlip = check.verdict === "Inaccuracy";
   return {
-    tone: "bad",
-    parts: [
-      check.verdict === "Blunder" ? "That's a blunder." : "That's a mistake.",
-      consequence(check),
-      better(check),
+    tone: isSlip ? "neutral" : "bad",
+    grade: keyOf(check),
+    points: [
+      // "Playable" would sit badly beside "wins your knight".
+      isSlip && !check.replyIdea ? "Playable." : consequence(check),
     ],
+    better: betterThan(check),
   };
 };
 
@@ -264,7 +305,9 @@ const newTerm = (text, ideas, knownTerms) => {
     .map((idea) => idea?.term)
     .find(
       (term) =>
-        term && !knownTerms.includes(term) && text.includes(term.slice(0, 4)),
+        term &&
+        !knownTerms.includes(term) &&
+        text.toLowerCase().includes(term.slice(0, 4)),
     );
   return name ? { name, meaning: TERMS[name] } : null;
 };
@@ -285,7 +328,7 @@ export const gradeExpectation = (check, { question, answer }) => {
       return { result: "wrong", text: "There was something to worry about." };
     }
     return check.cpLoss <= SOUND_CP
-      ? { result: "right", text: "And you were right not to worry." }
+      ? { result: "right", text: "You were right not to worry." }
       : { result: "advice", text: null };
   }
   const lines = check.replyLines ?? [];
@@ -309,12 +352,12 @@ export const gradeExpectation = (check, { question, answer }) => {
  *   last is the one played
  * @param {string|null} [prediction] a sentence about their PF7 answer
  * @param {string[]} [knownTerms] chess words already explained
- * @returns {{san: string, said: string|null, term: object|null, tone: "good"|"neutral"|"bad", text: string}} feedback
+ * @returns {{san: string, said: string|null, term: object|null, tone: "good"|"neutral"|"bad", text: string, grade: {key: string, label: string}, points: string[], better: {name: string, why: string|null}|null}} feedback
  */
 export const buildFeedback = (attempts, prediction = null, knownTerms = []) => {
   const [first] = attempts;
   const played = attempts.at(-1);
-  const { tone, parts } = judge(played);
+  const { tone, grade, points, better = null } = judge(played);
 
   const recovered =
     played.uci !== first.uci &&
@@ -322,15 +365,28 @@ export const buildFeedback = (attempts, prediction = null, knownTerms = []) => {
     !shouldChallenge(played);
   if (recovered && played.cpLoss !== null) {
     // Looking the answer up is not a second look.
-    if (!played.isShown) parts.unshift("Good second look.");
-    parts.push(avoided(first));
+    if (!played.isShown) points.unshift("Good second look.");
+    points.push(avoided(first));
   }
-  if (prediction) parts.push(prediction);
-  const text = parts.filter(Boolean).join(" ");
+  if (prediction) points.push(prediction);
+  const said = points.filter(Boolean);
+  const label = GRADES[grade];
+  const text = [
+    `${label}.`,
+    ...said,
+    better && `Better: ${better.name}.`,
+    better?.why,
+  ]
+    .filter(Boolean)
+    .join(" ");
   return {
     san: played.san,
     said: played.said ?? null,
     tone,
+    grade: { key: grade, label },
+    points: said,
+    better,
+    /** All of it in one line, for speech and the review. */
     text,
     term: newTerm(
       text,
