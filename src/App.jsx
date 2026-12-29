@@ -9,10 +9,12 @@ import SavedGamesDialog from "@/components/saved-games-dialog";
 import SettingsDialog from "@/components/settings-dialog";
 import { Toaster } from "@/components/ui/sonner";
 import useDarkMode from "@/hooks/use-dark-mode";
+import BoardNav from "@pf/board-nav";
 import CoachPanel from "@pf/coach-panel";
 import { resultText, spokenLines } from "@pf/coach-script";
 import { debriefOf } from "@pf/debrief";
 import DebriefDialog from "@pf/debrief-dialog";
+import LearnPanel from "@pf/learn-panel";
 import useCoachVoice from "@pf/use-coach-voice";
 import useCoachedGame from "@pf/use-coached-game";
 
@@ -233,7 +235,7 @@ const App = () => {
   const voice = useCoachVoice(lines, isReviewing || !coached.isReady);
 
   return (
-    <div className="flex flex-col min-h-svh lg:h-screen">
+    <div className="mx-auto flex min-h-svh max-w-[1320px] flex-col gap-2.5 px-3 pt-2 pb-10 lg:px-5 lg:pt-3">
       <ControlBar
         onNewGame={handleNewGame}
         onOpenSettings={() => setSettingsOpen(true)}
@@ -246,15 +248,33 @@ const App = () => {
         onToggleDarkMode={toggleDarkMode}
       />
 
-      {/* One scrolling column on phones, with the coach right under the board;
-          three columns that fill the screen from `lg` up. */}
-      <div className="flex flex-col flex-1 lg:grid lg:grid-cols-[230px_1fr_320px] lg:overflow-hidden">
-        <div className="order-3 min-w-0 min-h-0 lg:order-none">
-          <MoveHistorySidebar
-            game={question ? liveGame : displayGame}
+      {/* One column on phones, with the coach right under the board. From `lg`
+          up, the board and Learn on the left, the coach and moves on the right.
+          `contents` lets the phone order mix the two. */}
+      <div className="flex flex-col gap-3.5 lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-5">
+        <main className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-3.5">
+          <div className="order-1">
+            <BoardPanel
+              game={displayGame}
+              onMove={question ? coached.pickMove : coached.propose}
+              canMove={question ? !turn.pendingAnswer : coached.canPropose}
+              onPickSquare={isPickingSquares ? coached.pickSquare : null}
+              pickedSquares={pickedSquares}
+              suggestedSquares={suggestedSquares}
+              notice={notice}
+              arrows={arrows}
+              markedSquares={isReviewing ? undefined : turn.challenge?.squares}
+              lastMoveSquares={shownMove ?? null}
+              isAIThinking={coached.isThinking}
+              boardOrientation={boardOrientation}
+              isReviewMode={isReviewing}
+              playerColor={playerColor}
+              onPlayerColorChange={handlePlayerColorChange}
+              isGameInProgress={moveHistory.length > 0}
+            />
+          </div>
+          <BoardNav
             moveHistory={moveHistory}
-            evalScore={coached.evalScore}
-            isEvalHidden={turn.stage !== "waiting"}
             viewIndex={viewIndex}
             onJumpToMove={setViewIndex}
             onExitReview={handleExitReview}
@@ -264,34 +284,14 @@ const App = () => {
               setBoardOrientation((o) => (o === "white" ? "black" : "white"))
             }
             onCopyPgn={handleCopyPgn}
-            hasDebrief={debrief !== null}
-            onViewDebrief={() => setDebriefOpen(true)}
           />
-        </div>
+          <LearnPanel />
+        </main>
 
-        <div className="order-1 flex items-center justify-center bg-background p-2 lg:order-none lg:overflow-hidden lg:p-4">
-          <BoardPanel
-            game={displayGame}
-            onMove={question ? coached.pickMove : coached.propose}
-            canMove={question ? !turn.pendingAnswer : coached.canPropose}
-            onPickSquare={isPickingSquares ? coached.pickSquare : null}
-            pickedSquares={pickedSquares}
-            suggestedSquares={suggestedSquares}
-            notice={notice}
-            arrows={arrows}
-            markedSquares={isReviewing ? undefined : turn.challenge?.squares}
-            lastMoveSquares={shownMove ?? null}
-            isAIThinking={coached.isThinking}
-            boardOrientation={boardOrientation}
-            isReviewMode={isReviewing}
-            playerColor={playerColor}
-            onPlayerColorChange={handlePlayerColorChange}
-            isGameInProgress={moveHistory.length > 0}
-          />
-        </div>
-
-        <div className="order-2 min-w-0 min-h-0 lg:order-none">
+        <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-3.5">
           <CoachPanel
+            evalScore={coached.evalScore}
+            isEvalHidden={turn.stage !== "waiting"}
             voice={voice}
             result={result}
             focus={focus}
@@ -324,6 +324,14 @@ const App = () => {
             onConfirm={coached.confirm}
             onWithdraw={coached.withdraw}
             onInsist={coached.insist}
+          />
+          <MoveHistorySidebar
+            game={question ? liveGame : displayGame}
+            moveHistory={moveHistory}
+            viewIndex={viewIndex}
+            onJumpToMove={setViewIndex}
+            hasDebrief={debrief !== null}
+            onViewDebrief={() => setDebriefOpen(true)}
           />
         </div>
       </div>

@@ -13,6 +13,8 @@
 
 </div>
 
+![A game in progress, with a clue marking three pieces to consider](pics/game.png)
+
 > **🚧 Being rebuilt.** PieceFirst is changing from a collection of puzzles, drills and trainers
 > into one thing: a coach for full games. **So far** the coach asks questions before each move,
 > challenges serious mistakes before they are played, and says at once why a move was good or bad.

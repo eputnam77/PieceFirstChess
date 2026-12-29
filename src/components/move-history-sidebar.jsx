@@ -1,86 +1,5 @@
-import {
-  ArrowDownUp,
-  ChevronLeft,
-  BookOpen,
-  SkipBack,
-  SkipForward,
-  ChevronRight,
-  X,
-  Copy,
-  BarChart2,
-} from "lucide-react";
+import { BookOpen, BarChart2 } from "lucide-react";
 import { useRef, useEffect, useMemo } from "react";
-
-import { Button } from "@/components/ui/button";
-
-/**
- * Renders the evaluation bar.
- * Accepts score as null | { cp: number|null, mate: number|null }
- */
-const EvalBar = ({ score, isHidden }) => {
-  // Normalize: extract a numeric centipawn value and optional mate count
-  let numericScore = null;
-  let mateIn = null;
-
-  if (score !== null && typeof score === "object") {
-    if (score.mate !== null && score.mate !== undefined) {
-      mateIn = score.mate;
-      // Push bar to the winning edge
-      numericScore = score.mate > 0 ? 5 : -5;
-    } else if (score.cp !== null && score.cp !== undefined) {
-      numericScore = score.cp / 100;
-    }
-  } else if (typeof score === "number") {
-    // Backward-compat: plain number
-    numericScore = score;
-  }
-
-  const clamped =
-    numericScore === null ? 0 : Math.max(-5, Math.min(5, numericScore));
-  const whitePercent = Math.round(50 + (clamped / 5) * 40);
-  const label =
-    mateIn !== null
-      ? mateIn > 0
-        ? `+M${Math.abs(mateIn)}`
-        : `-M${Math.abs(mateIn)}`
-      : numericScore === null
-        ? "—"
-        : numericScore > 0
-          ? `+${numericScore.toFixed(1)}`
-          : numericScore.toFixed(1);
-
-  if (isHidden) {
-    return (
-      <div className="px-3 py-4 border-t border-border shrink-0 text-xs text-muted-foreground">
-        Evaluation hidden until you move
-      </div>
-    );
-  }
-
-  return (
-    <div className="p-3 border-t border-border shrink-0">
-      <div className="flex items-center justify-between mb-1.5">
-        <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
-          Evaluation
-        </span>
-        <span className="text-xs font-semibold tabular-nums text-foreground">
-          {label}
-        </span>
-      </div>
-      <div className="relative h-2 rounded-full overflow-hidden bg-black border border-border/40">
-        <div
-          className="absolute right-0 top-0 bottom-0 bg-white transition-all duration-500 ease-out"
-          style={{ width: `${whitePercent}%` }}
-        />
-      </div>
-      <div className="flex justify-between mt-1">
-        <span className="text-[10px] text-muted-foreground">Black</span>
-        <span className="text-[10px] text-muted-foreground">Equal</span>
-        <span className="text-[10px] text-muted-foreground">White</span>
-      </div>
-    </div>
-  );
-};
 
 const PIECE_VALUES = { p: 1, n: 3, b: 3, r: 5, q: 9 };
 
@@ -117,16 +36,9 @@ const getCapturedPieces = (game) => {
  */
 const MoveHistorySidebar = ({
   moveHistory = [], // { san, fen, from, to }[]
-  evalScore = null,
-  isEvalHidden = false,
-  onFlipBoard,
-  onCopyPgn,
   game,
   viewIndex, // null = live, -1 = start, 0..n-1 = historical
   onJumpToMove,
-  onExitReview,
-  onNavigateBack,
-  onNavigateForward,
   hasDebrief = false,
   onViewDebrief,
 }) => {
@@ -186,93 +98,11 @@ const MoveHistorySidebar = ({
   };
 
   return (
-    <div className="flex flex-col border-t border-border bg-card lg:h-full lg:border-t-0 lg:border-r">
-      {/* Controls: flip and copy */}
-      <div className="flex items-center gap-1 px-2 py-2 border-b border-border shrink-0">
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={onFlipBoard}
-          title="Flip board"
-          className="text-muted-foreground h-7 px-2 text-xs"
-        >
-          <ArrowDownUp className="h-3 w-3" />
-          Flip
-        </Button>
-
-        <div className="flex-1" />
-
-        {moveHistory.length > 0 && (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={onCopyPgn}
-            title="Copy game as PGN"
-            className="text-muted-foreground h-7 px-2 text-xs"
-          >
-            <Copy className="h-3 w-3" />
-          </Button>
-        )}
-      </div>
-
-      {/* Review mode nav bar */}
-      {isReviewMode && (
-        <div className="flex items-center gap-0.5 px-1.5 py-1.5 border-b border-border bg-primary/5 shrink-0">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => onJumpToMove(-1)}
-            title="Go to start"
-            className="h-6 w-6 p-0 text-muted-foreground hover:text-foreground"
-          >
-            <SkipBack className="h-3 w-3" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={onNavigateBack}
-            title="Previous move (←)"
-            className="h-6 w-6 p-0 text-muted-foreground hover:text-foreground"
-          >
-            <ChevronLeft className="h-3 w-3" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={onNavigateForward}
-            title="Next move (→)"
-            className="h-6 w-6 p-0 text-muted-foreground hover:text-foreground"
-          >
-            <ChevronRight className="h-3 w-3" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => onJumpToMove(moveHistory.length - 1)}
-            title="Go to end"
-            className="h-6 w-6 p-0 text-muted-foreground hover:text-foreground"
-          >
-            <SkipForward className="h-3 w-3" />
-          </Button>
-          <div className="flex-1" />
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={onExitReview}
-            title="Return to live game (Esc)"
-            className="h-6 px-2 text-[10px] text-primary hover:text-primary gap-1"
-          >
-            <X className="h-3 w-3" />
-            Live
-          </Button>
-        </div>
-      )}
+    <div className="order-4 flex flex-col overflow-hidden rounded-2xl bg-card shadow-md">
+      <h2 className="px-4 pt-3.5 pb-2 text-sm font-semibold">Moves</h2>
 
       {/* Move list */}
-      <div
-        ref={listReference}
-        className="max-h-64 flex-1 overflow-y-auto min-h-0 lg:max-h-none"
-      >
+      <div ref={listReference} className="max-h-64 overflow-y-auto pb-2">
         {pairs.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full text-center text-muted-foreground p-4">
             <BookOpen className="h-8 w-8 mb-2 opacity-20" />
@@ -385,9 +215,6 @@ const MoveHistorySidebar = ({
           </button>
         </div>
       )}
-
-      {/* Evaluation bar pinned at bottom */}
-      <EvalBar score={evalScore} isHidden={isEvalHidden} />
     </div>
   );
 };
